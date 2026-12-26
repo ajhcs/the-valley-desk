@@ -134,6 +134,10 @@ Look for `directory_reads` in Worker logs. These events cover the public directo
 
 Use the updated `ops/research-summary.sql` with `ops/daily_summary.py` on directory schema 0059 or later. This refresh installs the journal projection and three roster invalidation triggers. No new migration is needed. Run a full recount even when the daily deltas are empty. The study site labels also require the [site label refresh](clinical-studies.md#site-label-refresh). Complete those changes before the final recount.
 
+The `journal-index` row in `research_summary_publications` carries the current generation, date and index version. Version 1 includes the eligible journal works. Version 2 adds journal title totals, topic counts by institution and `research_journal_terms`, keyed by heading and page with up to 256 work IDs per page. The four heading ranges keep the refresh sorts separate. The refresh prunes empty pages before publishing version 2. Between papers intersects these lists and checks the original headings and titles again. A valid older generation with version 1 uses the full work lookup. A missing or invalid generation suspends the result, including cached pages.
+
+Rebuild the summary as a unit. Never edit the version flag separately. For rollback, the previous reader can use the same works table. An earlier writer publishes version 1 again and the reader ignores any remaining heading rows.
+
 For an isolated local rehearsal with migrations and a populated fixture already installed in the disposable D1 directory, run from the release checkout.
 
 ```sh
@@ -165,13 +169,16 @@ SELECT count(*) AS current,
  (SELECT count(*) FROM sqlite_master WHERE type='trigger'
   AND name IN ('invalidate_snapshot_roster_insert','invalidate_snapshot_roster_update',
                'invalidate_snapshot_roster_delete')) AS triggers,
- (SELECT count(*) FROM research_journal_works) AS works
+ (SELECT count(*) FROM research_journal_works) AS works,
+ (SELECT count(*) FROM research_journal_terms) AS pages,
+ (SELECT count(*) FROM research_journal_terms WHERE json_array_length(ids) NOT BETWEEN 1 AND 256) AS bad_pages
 FROM research_current_snapshot s JOIN research_summary_publications p
- ON p.field='journal-index' AND p.value=s.generation
+ ON p.field='journal-index' AND p.value=s.generation AND p.n=2
 """, "journal generation")
 print(proof)
 if (db.revision() != revision or db.rows(PROGRESS, "remaining summary")
-        or proof[0]["current"] != 1 or proof[0]["triggers"] != 3 or not proof[0]["works"]):
+        or proof[0]["current"] != 1 or proof[0]["triggers"] != 3 or not proof[0]["works"]
+        or not proof[0]["pages"] or proof[0]["bad_pages"]):
     raise SystemExit("Journal refresh verification failed")
 PY
 ```

@@ -67,6 +67,12 @@ INSERT INTO research_summary_kinds SELECT s.field,s.value,v.kind,count(DISTINCT 
 -- Stamp the exact snapshot counted above. Migration 0059 clears the stamp on any
 -- subsequent membership change, even one during the remainder of this refresh.
 UNION ALL SELECT 'snapshot','','directory',0,lower(hex(randomblob(16))),NULL,NULL,0;
+-- Exact single-label listing and work counts. No extra pair or page scopes.
+INSERT INTO research_summary_kinds(scope_field,scope_value,kind,works,first,last,added,n)
+SELECT 'label',s.value,v.kind,count(DISTINCT v.group_id),NULL,NULL,NULL,count(*)
+FROM research_facets s JOIN research_visible v ON v.id=s.id
+WHERE s.field='label' AND s.value IS NOT NULL
+GROUP BY s.value,v.kind;
 -- Non-dataset facet counts keep the off switch cheap even before the next refresh.
 DROP TABLE IF EXISTS research_summary_facets_without_datasets;
 CREATE TABLE research_summary_facets_without_datasets(
@@ -278,6 +284,106 @@ WHERE (published,venue COLLATE BINARY,topic,title,type,authors,terms,roots) IS N
  (excluded.published,excluded.venue,excluded.topic,excluded.title,excluded.type,excluded.authors,excluded.terms,excluded.roots);
 INSERT INTO research_summary_publications SELECT 'journal-index',first,date('now'),1 FROM research_summary_kinds
  WHERE scope_field='snapshot' AND scope_value='' AND kind='directory';
+-- Between papers needs exact membership, including headings omitted by keyword search.
+-- Match the reader's first 12 terms, trim and case rules. Each sorted page holds at
+-- most 256 IDs. Four disjoint ranges keep each sort under the loader's memory limit.
+-- Stage vanished pages as empty, then prune. An unchanged page costs no rewrite.
+CREATE TABLE IF NOT EXISTS research_journal_terms(
+ term TEXT NOT NULL, part INTEGER NOT NULL, ids TEXT NOT NULL, PRIMARY KEY(term,part)
+) WITHOUT ROWID;
+WITH grouped AS MATERIALIZED (
+ SELECT term,part,json_group_array(id ORDER BY id) ids FROM (
+  SELECT lower(trim(t.value)) term,j.id,
+     (row_number() OVER (PARTITION BY lower(trim(t.value)) ORDER BY j.id)-1)/256 part
+  FROM research_journal_works j CROSS JOIN json_each(j.terms) t
+  WHERE lower(trim(t.value))<'e' AND t.key<12 AND lower(trim(t.value))<>''
+  GROUP BY term,j.id
+ )
+ GROUP BY term,part
+)
+INSERT INTO research_journal_terms
+SELECT term,part,ids FROM grouped
+UNION ALL SELECT term,part,'[]' FROM (
+ SELECT term,part FROM research_journal_terms WHERE term<'e'
+ EXCEPT SELECT term,part FROM grouped
+) WHERE 1
+ON CONFLICT(term,part) DO UPDATE SET ids=excluded.ids WHERE research_journal_terms.ids<>excluded.ids;
+
+WITH grouped AS MATERIALIZED (
+ SELECT term,part,json_group_array(id ORDER BY id) ids FROM (
+  SELECT lower(trim(t.value)) term,j.id,
+     (row_number() OVER (PARTITION BY lower(trim(t.value)) ORDER BY j.id)-1)/256 part
+  FROM research_journal_works j CROSS JOIN json_each(j.terms) t
+  WHERE lower(trim(t.value))>='e' AND lower(trim(t.value))<'m' AND t.key<12 AND lower(trim(t.value))<>''
+  GROUP BY term,j.id
+ )
+ GROUP BY term,part
+)
+INSERT INTO research_journal_terms
+SELECT term,part,ids FROM grouped
+UNION ALL SELECT term,part,'[]' FROM (
+ SELECT term,part FROM research_journal_terms WHERE term>='e' AND term<'m'
+ EXCEPT SELECT term,part FROM grouped
+) WHERE 1
+ON CONFLICT(term,part) DO UPDATE SET ids=excluded.ids WHERE research_journal_terms.ids<>excluded.ids;
+
+WITH grouped AS MATERIALIZED (
+ SELECT term,part,json_group_array(id ORDER BY id) ids FROM (
+  SELECT lower(trim(t.value)) term,j.id,
+     (row_number() OVER (PARTITION BY lower(trim(t.value)) ORDER BY j.id)-1)/256 part
+  FROM research_journal_works j CROSS JOIN json_each(j.terms) t
+  WHERE lower(trim(t.value))>='m' AND lower(trim(t.value))<'s' AND t.key<12 AND lower(trim(t.value))<>''
+  GROUP BY term,j.id
+ )
+ GROUP BY term,part
+)
+INSERT INTO research_journal_terms
+SELECT term,part,ids FROM grouped
+UNION ALL SELECT term,part,'[]' FROM (
+ SELECT term,part FROM research_journal_terms WHERE term>='m' AND term<'s'
+ EXCEPT SELECT term,part FROM grouped
+) WHERE 1
+ON CONFLICT(term,part) DO UPDATE SET ids=excluded.ids WHERE research_journal_terms.ids<>excluded.ids;
+
+WITH grouped AS MATERIALIZED (
+ SELECT term,part,json_group_array(id ORDER BY id) ids FROM (
+  SELECT lower(trim(t.value)) term,j.id,
+     (row_number() OVER (PARTITION BY lower(trim(t.value)) ORDER BY j.id)-1)/256 part
+  FROM research_journal_works j CROSS JOIN json_each(j.terms) t
+  WHERE lower(trim(t.value))>='s' AND t.key<12 AND lower(trim(t.value))<>''
+  GROUP BY term,j.id
+ )
+ GROUP BY term,part
+)
+INSERT INTO research_journal_terms
+SELECT term,part,ids FROM grouped
+UNION ALL SELECT term,part,'[]' FROM (
+ SELECT term,part FROM research_journal_terms WHERE term>='s'
+ EXCEPT SELECT term,part FROM grouped
+) WHERE 1
+ON CONFLICT(term,part) DO UPDATE SET ids=excluded.ids WHERE research_journal_terms.ids<>excluded.ids;
+DELETE FROM research_journal_terms WHERE ids='[]';
+-- Shelves group journal names case insensitively. A new selection can reuse the
+-- title totals while preserving the spelling chosen from the venue index.
+INSERT INTO research_summary_publications
+SELECT 'journal-shelf',venue,'',count(*) FROM research_journal_works INDEXED BY research_journal_venue
+WHERE venue IS NOT NULL AND type<>'preprint' GROUP BY venue;
+-- Keep the total for each topic even when no root institution is named. The
+-- other rows store [root, all topics at that root, distinct papers on this topic].
+INSERT INTO research_summary_publications
+WITH cutoff AS (SELECT substr(other,1,4) yr FROM research_summary_publications WHERE field='journal-index'),
+counts AS (
+ SELECT j.topic,f.value root,count(*) n,count(DISTINCT j.id) papers
+ FROM research_journal_works j CROSS JOIN json_each(j.roots) f
+ WHERE j.published<(SELECT yr FROM cutoff) GROUP BY j.topic,f.value
+)
+SELECT 'journal-topic',topic,json_array(root,sum(n) OVER (PARTITION BY root),papers),n FROM counts
+UNION ALL
+SELECT 'journal-topic',topic,'',count(*) FROM research_journal_works
+WHERE published<(SELECT yr FROM cutoff) GROUP BY topic;
+-- Version 1 supplies works only. Publish version 2 once all three projections
+-- reflect the same generation. An older writer will restore version 1.
+UPDATE research_summary_publications SET n=2 WHERE field='journal-index';
 -- End journal drawing.
 -- Written last for this table: the pages read it only once the total is there.
 INSERT INTO research_summary_publications SELECT 'total','','',count(DISTINCT group_id) FROM research_summary_publication_base;

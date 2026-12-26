@@ -104,6 +104,95 @@ test("union counts follow resolved filters and the current visibility snapshot a
   assert.equal((await read(scope, true)).total, removed.total);
 });
 
+test("a single label preserves exact works and listings through paging, old summaries and removals", async t => {
+  const { sqlite, db, refresh, queries } = directory(t);
+  sqlite.exec(`
+    UPDATE research_listings SET work_id='publication:0001' WHERE id='publication:0002';
+    INSERT INTO research_facets SELECT 'label','verified',id FROM research_listings;
+    INSERT INTO research_facets SELECT 'label','listed',id FROM research_listings WHERE id IN ('publication:0001','publication:0002');
+  `);
+  refresh();
+  const read = async (query: string, count: boolean) => {
+    queries.length = 0;
+    const result = await researchQuery(db, new URLSearchParams(query), []);
+    assert.equal(queries.some(sql => sql.includes("count(DISTINCT group_id)")), count, query);
+    return result;
+  };
+  const label = "label=verified", papers = label + "&kind=publication";
+  const first = await read(papers, false);
+  const next = await read("label=Verified&kind=publication&page=2&sort=added", false);
+  assert.ok(first.total > 6000);
+  assert.deepEqual(first.counts, [{ kind: "publication", n: first.total, works: first.total-1 }]);
+  assert.deepEqual(next.counts, first.counts);
+  assert.equal((await read(label, true)).total, 7297);
+  assert.equal((await read("label=listed", true)).total, 2);
+  assert.equal((await read(papers+"&type=article", true)).total, 0);
+  assert.equal((await read(papers+"&date_from=2027", true)).total, 0);
+  assert.equal((await read("label=absent", true)).total, 0);
+
+  // One missing count must never shrink the page to the remaining kinds.
+  sqlite.exec("DELETE FROM research_summary_kinds WHERE scope_field='label' AND kind='publication'");
+  assert.equal((await read(label, true)).total, 7297);
+  assert.equal((await read(papers, true)).total, first.total);
+
+  // A previous writer had no label totals. Cache distinct counts only for
+  // the exact filter and current generation, including when requests overlap.
+  sqlite.exec("DELETE FROM research_summary_kinds WHERE scope_field='label'");
+  const kept = new Map<string, Response>();
+  db.projections = { build: "same-build", directoryDb: db, store: {
+    async match(key) { return kept.get(key.url)?.clone(); },
+    async put(key, value) { kept.set(key.url, value); },
+  } };
+  queries.length = 0;
+  const [a,b] = await Promise.all([papers,papers+"&page=2&sort=added"].map(q => researchQuery(db, new URLSearchParams(q), [])));
+  assert.equal(queries.filter(sql => sql.includes("count(DISTINCT group_id)")).length, 1);
+  assert.equal(a.total, first.total);
+  assert.equal(b.total, first.total);
+  assert.equal((await read(papers+"&sort=name", false)).total, first.total);
+  assert.equal((await read(label, true)).total, 7297);
+  assert.equal((await read("label=listed", true)).total, 2);
+  assert.equal((await read(papers+"&type=article", true)).total, 0);
+  sqlite.exec("INSERT INTO publication_removals(id) VALUES('publication:0002')");
+  const removed = await read(papers, true);
+  assert.equal(removed.total, first.total-1);
+  assert.equal(removed.counts[0].works, first.total-1);
+  refresh();
+  assert.equal((await read(papers, false)).total, removed.total);
+  sqlite.exec("UPDATE study_visibility SET enabled=0");
+  assert.equal((await read(label, true)).total, removed.total);
+  refresh();
+  assert.equal((await read(label, true)).total, removed.total);
+});
+
+test("a withdrawal between the label count and the page refreshes both together", async t => {
+  const { sqlite, db, refresh, queries } = directory(t);
+  sqlite.exec("INSERT INTO research_facets SELECT 'label','verified',id FROM research_listings");
+  const prepare = db.prepare;
+  for (const sort of ["activity", "name"]) {
+    refresh();
+    const query = new URLSearchParams("label=verified&kind=publication&sort=" + sort);
+    const before = await researchQuery(db, query, []);
+    const id = before.items[0].record.id;
+    let planned = false, removed = false;
+    db.prepare = sql => {
+      if (planned && !removed) {
+        sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(id);
+        removed = true;
+      }
+      if (sql.startsWith("SELECT scope_field,scope_value,kind,n,works")) planned = true;
+      return prepare(sql);
+    };
+    queries.length = 0;
+    const after = await researchQuery(db, query, []);
+    db.prepare = prepare;
+    assert.ok(removed);
+    assert.equal(queries.filter(sql => sql.includes("count(DISTINCT group_id)")).length, 1);
+    assert.equal(after.total, before.total - 1);
+    assert.ok(after.items.every(item => item.record.id !== id));
+    assert.deepEqual(after, await researchQuery(db, query, []));
+  }
+});
+
 test("a large but sparse facet avoids walking past unrelated dates", async (t) => {
   const { sqlite, db, refresh, queries } = directory(t);
   const params = new URLSearchParams("county=philadelphia&county=camden&kind=publication&page=21");
