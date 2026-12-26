@@ -113,7 +113,7 @@
     {
       "graphic": "hospital-inspections",
       "date": "2026-12-26",
-      "note": "The original download labels six inspections “deficiencies cited” because the only tag marked as a standard was K0000, an opening comment. That tag alone cannot tell us the outcome. The chart and its CSV already show all six as unclear. Excluding K0000 from the standard counts for all 42 affected visits leaves the number of hospitals with repeated serious citations unchanged.",
+      "note": "The original download labels six inspections “deficiencies cited” because the only tag marked as a standard was K0000, an opening comment. That comment covers the Life Safety Code only, and in all six it reports compliance or no deficiencies. We do not use it to decide the outcome of the whole inspection. The chart and its CSV already show all six as unclear. Excluding K0000 from the standard counts for all 42 affected visits leaves the number of hospitals with repeated serious citations unchanged.",
       "sources": [
         "cms-2567"
       ]

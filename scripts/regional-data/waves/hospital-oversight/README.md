@@ -14,7 +14,7 @@ Run `python3 collect.py /workspace/tmp/builderbob/tvd-hospital-oversight` to reg
 
 ## Survey visit outcomes (added December 23, 2026)
 
-The outcome projection covers 735 CMS Form 2567 visits. Of the 425 visits classified as deficiencies cited, 416 have a citation tag and nine have a finding in A0000 opening text alone. Another 289 have opening text stating compliance or no deficiencies. The outcome for the remaining 21 visits is not stated. Tags ending in 0000 are opening comments, even if the workbook calls them a standard. A description explicitly identifying a noncitation also excludes a tag.
+The outcome projection covers 735 CMS Form 2567 visits. Of the 425 visits classified as deficiencies cited, 416 have a citation tag and nine have a finding in A0000 opening text alone. Another 289 have opening text stating compliance or no deficiencies. The remaining 21 visits are marked not stated, because they have no citation tag and no A0000 text. Most of them have an opening comment under another tag, usually reporting compliance with one set of rules. This projection does not read those comments. Tags ending in 0000 are opening comments, even if the workbook calls them a standard. A description explicitly identifying a noncitation also excludes a tag.
 
 Each `*_tags_cited` field counts source rows for that level after excluding opening comments. Six visits contain 44 repeated standard rows. The inspection chart counts each distinct code and level once per visit. The survey records give each tag’s `source_rows` for comparison.
 
