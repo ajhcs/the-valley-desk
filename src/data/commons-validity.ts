@@ -8,6 +8,7 @@ import geography from "../../scripts/regional-data/provenance/geography.json" wi
 import releases from "../../scripts/regional-data/provenance/releases.json" with { type: "json" };
 import { rankingMeta, waterCounty } from "./commons-units";
 
+export const costReportMargin = "cms-hospital-cost-report-history/total-margin";
 export const operations = ["difference", "ratio", "sum", "per-capita", "rank", "trend", "association"] as const;
 export type Operation = (typeof operations)[number];
 export type UnitClass = "percent" | "proportion" | "rate" | "currency" | "average-currency" | "ratio" | "rank" | "ordinal" | "index" | "years" | "count" | "unstated";
@@ -142,6 +143,9 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
     case "rank": {
       if (b && (b.measure_id !== a.measure_id || b.period !== a.period)) return no("A ranking needs one measure and one period.");
       if (b && b.geo_type && a.geo_type && boundaryOf(a.geo_type) !== boundaryOf(b.geo_type)) return no("A ranking needs one boundary.");
+      if (a.measure_id === costReportMargin) {
+        return yes("A Medicare provider can cover several campuses. Compare identical fiscal periods. Exclude short, long and review-flagged reports from rankings. Check whether the result changes if you require reported other income.");
+      }
       return yes(a.scope === "medicare-provider" ? "Ranks Medicare providers; a provider can cover several campuses." : undefined);
     }
     case "trend": {

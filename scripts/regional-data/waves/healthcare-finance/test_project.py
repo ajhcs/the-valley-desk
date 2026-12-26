@@ -92,6 +92,21 @@ class CostReportAgreement(unittest.TestCase):
             ours = {report: r for (y, report), r in self.finance.items() if y == year}
             self.assertEqual(ours, rebuilt)
 
+    def test_altered_or_wrong_year_extract_cannot_replace_the_reviewed_file(self):
+        import project
+        pins = json.loads(RELEASES.read_text())
+        for year in sorted(self.editions):
+            with self.subTest(year=year):
+                _, config = project.commons_cost_report(year)
+                self.assertEqual(config["sha256"], pins[str(year)]["sha256"])
+                kept = project.kept_cost_report_rows(str(year))
+                other = project.kept_cost_report_rows("2023" if year == 2022 else "2022")
+                for body in (kept[:-1], other):
+                    with self.assertRaisesRegex(ValueError, "reviewed CSV digest changed"):
+                        project.cms_records(str(year), body)
+                _, original = project.commons_cost_report(year)
+                self.assertEqual(original, config)
+
     @unittest.skipUnless(os.environ.get("TVD_CMS_COST_REPORTS"), "set TVD_CMS_COST_REPORTS to the retained CMS files")
     def test_every_amount_matches_the_pinned_source_rows(self):
         import project
