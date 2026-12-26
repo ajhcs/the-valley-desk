@@ -19,6 +19,9 @@
   .answer-lookup { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .answer-lookup :is(label:first-child,button) { grid-column: 1 / -1; }
 }
+@media(max-width: 23rem) {
+  .answer-lookup { grid-template-columns: minmax(0,1fr); }
+}
 @media(max-width: 38rem) {
   .data-answer .answer-range { display: none; }
   .joint-answer .data-table { min-width: 22rem; }

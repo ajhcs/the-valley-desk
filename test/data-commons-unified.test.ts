@@ -73,13 +73,12 @@ function fixture(t: test.TestContext, loaded = true) {
       return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
     },
   };
-  const kept = new Map<string, string>();
+  const kept = new Map<string, Response>();
   const store = {
     async match(key: Request) {
-      const cached = kept.get(key.url);
-      return cached ? new Response(cached, { headers: { "content-type": "application/json" } }) : undefined;
+      return kept.get(key.url)?.clone();
     },
-    async put(key: Request, value: Response) { kept.set(key.url, await value.text()); },
+    async put(key: Request, value: Response) { kept.set(key.url, value.clone()); },
   };
   const api = async (path: string, cached = false) => serveCommonsApi(new Request(origin + "/api/data/v1" + path),
     { VALLEY_DATA_DB: db as never, ...(cached ? { CF_VERSION_METADATA: { id: "build" } } : {}) }, origin, cached ? { store } : {});
@@ -341,6 +340,22 @@ test("an identical restage issues fresh event cursors even after a cache hit", a
   assert.notEqual(fresh.next_after, old.next_after);
   assert.equal((await api(old.next.slice((origin + "/api/data/v1").length), true)).status, 400);
   assert.equal((await api(fresh.next.slice((origin + "/api/data/v1").length), true)).status, 200);
+});
+
+test("escaped 340B event paths respect the same cursor and hospital membership cache rules", async t => {
+  const { api } = fixture(t);
+  for (const spelling of ["events", "%65vents", "even%74s"]) {
+    for (const paired of [false, true]) {
+      const path = "/340b/" + spelling + "?size=1" + (paired ? "&county=42101&subject_id=facility:390174" : "");
+      for (const warm of [false, true]) {
+        const result = await api(path, true);
+        assert.equal(result.status, 200);
+        assert.equal(result.headers.get("cache-control"), "no-store");
+        assert.equal(result.headers.get("cdn-cache-control"), "no-store");
+        assert.equal(result.headers.get("x-directory-cache") === "hit", warm && !paired);
+      }
+    }
+  }
 });
 
 test("a legacy start date alone cannot resolve an issuer document tie", async t => {

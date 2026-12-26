@@ -500,11 +500,14 @@ export async function unifiedApi(request: Request, db: CommonsDb, route: string,
   const url = new URL(request.url);
   const current = await release(db);
   if (!current) return unavailable();
+  // program340b decodes path segments. Escaped spellings of the same endpoint
+  // must obey the same generation and membership checks as its canonical URL.
+  const events = route.startsWith("/340b/") && decodeURIComponent(route.slice("/340b/".length)) === "events";
   const make = async () => {
     const result = await dispatch(db, current, route, url, origin);
     // A browser cannot recheck the current generation before following an event cursor.
     // The internal cache below can, even when an identical restage retains its digest.
-    if (route === "/340b/events") {
+    if (events) {
       result.headers.set("cache-control", "no-store");
       result.headers.set("cdn-cache-control", "no-store");
     }
@@ -515,7 +518,7 @@ export async function unifiedApi(request: Request, db: CommonsDb, route: string,
     || (route === "/resolve" && params.get("id")?.trim().toLowerCase().startsWith("regional:"));
   // The unified revision alone cannot prove that a dataset or a reviewed hospital link
   // is still present. These answers need current membership, including on a warm cache.
-  if (liveCatalog || (route === "/340b/events" && params.has("subject_id") && params.has("county"))) {
+  if (liveCatalog || (events && params.has("subject_id") && params.has("county"))) {
     const response = await make();
     response.headers.set("cache-control", "no-store");
     response.headers.set("cdn-cache-control", "no-store");
