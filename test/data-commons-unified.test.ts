@@ -358,6 +358,16 @@ test("escaped 340B event paths respect the same cursor and hospital membership c
   }
 });
 
+test("malformed encoded paths are client errors even when a cache is available", async t => {
+  const { api } = fixture(t);
+  for (const path of ["/340b/even%ts", "/340b/%C3%28", "/340b/entities/%", "/hospitals/%FF", "/counties/%E2"]) {
+    const response = await api(path, true);
+    assert.equal(response.status, 400, path);
+    assert.equal((await response.json()).error, "invalid_query");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+});
+
 test("a legacy start date alone cannot resolve an issuer document tie", async t => {
   const { api, sql } = fixture(t);
   const put = sql.prepare("INSERT INTO commons_entity_items VALUES(2,'340b','','events',?,?)");

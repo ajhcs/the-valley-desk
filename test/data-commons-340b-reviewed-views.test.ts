@@ -98,11 +98,20 @@ test("D192: disclosed amounts sit under their kind, never ranked across kinds; e
   const content = await page();
   const disclosed = sectionOf(content, "disclosures");
   const headings = [...disclosed.matchAll(/<h3 class="p340b-kind">([^<]+)<\/h3>/g)].map((m) => m[1]!);
-  assert.deepEqual(headings.map((h) => h.replace(/ · \d+$/, "")), [
-    "drug savings a hospital claims (its own estimate)", "Medicare remedy payment (one payment for 2018 to 2022)", "program revenue a hospital reported for a year"]);
+  assert.deepEqual(headings, [
+    "drug savings a hospital claims (its own estimate) · 1", "Medicare remedy payment (one payment for 2018 to 2022) · 2",
+    "No amount stated · 10", "program revenue a hospital reported for a year · 6"]);
+  const filings = jsonl("drug-pricing-340b-disclosures/records.jsonl");
+  assert.equal(filings.length, 19);
+  const unpriced = disclosed.split('<h3 class="p340b-kind">No amount stated')[1]!.split("<h3")[0]!;
+  for (const filing of filings) {
+    const link = "&amp;id=" + encodeURIComponent(filing.id) + '"';
+    assert.equal(occurrences(disclosed, link), 1, filing.id);
+    assert.equal(unpriced.includes(link), filing.fields.amount_usd === null, filing.id);
+  }
   const kinds = disclosed.split('<h3 class="p340b-kind">').slice(1).map((part) => [...part.matchAll(/<b>\$([\d,]+)<\/b>/g)].map((m) => Number(m[1]!.replaceAll(",", ""))));
   for (const amounts of kinds) assert.deepEqual(amounts, [...amounts].sort((p, q) => q - p), "ranked inside a kind only");
-  assert.deepEqual(kinds.map((a) => a.length), [1, 2, 6]);
+  assert.deepEqual(kinds.map((a) => a.length), [1, 2, 0, 6]);
   assert.ok(kinds[0]![0]! > kinds[1]![0]!, "the largest amount overall is not listed first because kinds are not ranked together");
   assert.match(text(disclosed), /Penn|University of Pennsylvania/i);
   const notices = sectionOf(content, "notices");
@@ -219,7 +228,17 @@ test("the page prints no load date, and one chosen hospital adds one indexed rea
   assert.equal(added.length, 1, "one keyed read of the contract list");
   for (const read of reads.filter((r) => /commons_entit/.test(r.text))) {
     const plan = (sql.prepare("EXPLAIN QUERY PLAN " + read.text).all(...read.args as never[]) as { detail: string }[]).map((r) => r.detail);
-    assert.ok(plan.every((line) => !/^SCAN /.test(line)), `${read.text.slice(0, 60)}: ${plan.join(" | ")}`);
+    // A hospital can be one of several on a filing. Inspect only the short list
+    // inside each keyed disclosure. Persistent tables must still use indexes.
+    const scans = plan.filter((line) => /^SCAN /.test(line));
+    if (read.text.includes("json_each(i.body,'$.entity_ids')")) {
+      assert.ok(plan.some(line => /^SEARCH i USING PRIMARY KEY .*generation=\? AND kind=\? AND id=\? AND collection=\? AND key>\? AND key<\?/.test(line)), plan.join(" | "));
+      assert.deepEqual(read.args.slice(1, 3), ["disclosure:", "disclosure;"]);
+      assert.equal(scans.length, 1);
+      assert.match(scans[0]!, /^SCAN json_each VIRTUAL TABLE INDEX /);
+    } else {
+      assert.deepEqual(scans, [], `${read.text.slice(0, 60)}: ${plan.join(" | ")}`);
+    }
   }
   assert.ok(reads.length <= base + 3, `${reads.length} reads against ${base} for the overview`);
 });

@@ -19,6 +19,11 @@ type Body = { body: string };
 type Row = Record<string, unknown>;
 type Cache = { store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void };
 
+function pathSegment(value: string) {
+  try { return decodeURIComponent(value); }
+  catch { throw new QueryError("Invalid percent encoding in the URL path."); }
+}
+
 const base = "/api/data/v1";
 const textLimit = 200;
 const kinds = ["hospital", "price-file", "county", "340b-entity", "drug", "code", "dataset"] as const;
@@ -293,7 +298,7 @@ export async function hospitalDirectoryData(db: CommonsDb, q: string, origin: st
 }
 
 async function hospitals(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length) {
     const county = countyParam(params);
     const n = size(params);
@@ -441,7 +446,7 @@ async function events340b(db: CommonsDb, generation: number, params: URLSearchPa
 }
 
 async function program340b(db: CommonsDb, generation: number, route: string, params: URLSearchParams, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length || (parts.length === 1 && parts[0] === "dsh")) {
     const row = await entity(db, generation, "340b", parts[0] ?? "");
     if (!row) return notFound("340B is not loaded.");
@@ -463,7 +468,7 @@ async function program340b(db: CommonsDb, generation: number, route: string, par
 }
 
 async function counties(db: CommonsDb, generation: number, route: string, origin: string) {
-  const parts = route.split("/").slice(2).map(decodeURIComponent);
+  const parts = route.split("/").slice(2).map(pathSegment);
   if (!parts.length) {
     return answer({ counties: Object.entries(countyNames).map(([fips, name]) => ({ fips, name, href: origin + href("county", fips) })) });
   }
@@ -502,7 +507,7 @@ export async function unifiedApi(request: Request, db: CommonsDb, route: string,
   if (!current) return unavailable();
   // program340b decodes path segments. Escaped spellings of the same endpoint
   // must obey the same generation and membership checks as its canonical URL.
-  const events = route.startsWith("/340b/") && decodeURIComponent(route.slice("/340b/".length)) === "events";
+  const events = route.startsWith("/340b/") && pathSegment(route.slice("/340b/".length)) === "events";
   const make = async () => {
     const result = await dispatch(db, current, route, url, origin);
     // A browser cannot recheck the current generation before following an event cursor.
