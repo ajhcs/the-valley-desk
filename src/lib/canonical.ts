@@ -167,13 +167,13 @@ ${COUNTIES.map(([c, s]) => `- [${c} County, ${s}](${origin}/discover/county/${sl
 ## Data
 
 - [Listings JSON](${origin}/api/directory/listings): 24 kind-tagged records per page (fixed). Filters: q, kind, institution, topic, county, label, access, datatype, repository, date_from and date_to (source dates: publication, code push, registry update, release or publisher update), added_from and added_to (date added to the directory), sort (activity, original, name or added) and page.
-- [OpenAPI](${origin}/api/openapi.json): OpenAPI 3.1 description of every /api/directory route, parameter and response. The JSON API is read-only, needs no key and allows any origin (CORS).
+- [OpenAPI](${origin}/api/openapi.json): OpenAPI 3.1 covers the research directory and Data Commons. Both are read-only and need no key. Browser requests to the optional filing index must use the same origin. For complex filters, POST a JSON body to /api/data/v1/observations or /api/data/v1/places.
 ${publications ? `- [Publication JSON](${origin}/api/directory/publications): 24 records per page. Filters: q, institution, topic, county, kind. Use page=2 for the next page. Append a percent-encoded publication ID for one record.
 ` : ""}${datasets ? `- [Dataset JSON](${origin}/api/directory/datasets): 24 records per page with the datasets page filters. Append a percent-encoded dataset ID for one record.
 ` : ""}${studies ? `- [Clinical study JSON](${origin}/api/directory/studies): 24 records per page with the search filters. Append an NCT number for one record.
 ` : ""}- [Directory JSON](${origin}/api/directory/projects): public project catalog. Use /api/directory/projects/{id} for one repository.
 - [RSS](${origin}/discover/updates.xml): additions, filterable by institution, topic, county or kind.
-- [MCP server](${origin}/mcp): read-only Model Context Protocol endpoint (Streamable HTTP, no sign-in) with search, fetch, whats_new, list_institutions and list_topics_and_counties tools${regional ? " for the directory, and search_commons, get_hospital, query_340b, query_hospital_prices, query_drug_prices, lookup_codes, query_code_context, find_measures, query_data, query_places, trace_value, find_record_sources, query_records and query_history for the Data Commons" : ""}. [Setup for Claude, ChatGPT and other assistants](${origin}/discover/connect).
+- [MCP server](${origin}/mcp): read-only Model Context Protocol endpoint (Streamable HTTP, no sign-in) with search, fetch, whats_new, list_institutions, list_topics_and_counties and find_editions tools${regional ? " for the directory, and search_commons, get_hospital, query_340b, query_hospital_prices, query_drug_prices, lookup_codes, query_code_context, find_measures, query_data, query_places, trace_value, find_record_sources, query_records and query_history for the Data Commons" : ""}. [Setup for Claude, ChatGPT and other assistants](${origin}/discover/connect).
 - [Sitemap](${origin}/sitemap.xml)
 `;
 }

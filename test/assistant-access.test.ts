@@ -541,6 +541,7 @@ test("Connect links the checked Sheets download to the same dated Philadelphia e
     assert.match(section, /does not refresh/);
     assert.match(section, /File → Import → Upload[\s\S]+Create new spreadsheet[\s\S]+Import data/);
     assert.match(section, /Sleep[\s\S]+E9[\s\S]+42\.7%[\s\S]+2022 survey/);
+    assert.match(section, /F9.*G9.*95% confidence interval.*38\.6% to 46\.6%.*H9.*CDC row.*I9.*release record/);
     assert.match(section, /13,582 cells and 762 link targets/);
     assert.doesNotMatch(section, /<script|<iframe|docs\.google|drive\.google/);
     const paths = [...section.matchAll(/href="([^"]+)"/g)].map(m => m[1]!.replaceAll("&amp;", "&"));
@@ -851,6 +852,9 @@ test("connect and terms pages load the versioned WebMCP script and document the 
     assert.match(html, /href="\/api\/openapi\.json"/);
     assert.match(html, /href="\/llms\.txt"/);
     assert.match(html, /returns 24 records a page\. The page size is fixed/);
+    assert.match(html, /href="\/api\/data\/v1">Data Commons index/);
+    assert.match(html, /filing index requires a same-origin browser request/);
+    assert.match(html, /2,000 matching records.*sort=activity/);
     assert.match(html, /MCP sends search words in the request body.*GET request.*URL/);
     const report = html.match(/id="hospital-report"[\s\S]*?href="(\/api\/data\/v1\/observations\?[^"]+)"/);
     assert.ok(report);
@@ -896,6 +900,8 @@ test("static llms.txt and the regional directory generator expose the unified Co
   const origin = "https://thevalleydesk.org";
   assert.equal(llms, llmsTxt(origin, true, true, true, true, true) + regionalDataLlms(origin));
   assert.doesNotMatch(llmsTxt(origin), /search_commons/);
+  assert.match(llmsTxt(origin), /find_editions/);
+  assert.match(llms, /OpenAPI 3\.1 covers the research directory and Data Commons/);
   assert.match(llms, /search_commons, get_hospital, query_340b, query_hospital_prices/);
   assert.match(llms, /api\/data\/v1\/resolve\?id=/);
   assert.match(llms, /kind \(one of publication, project, study, dataset, regional-data\)/);

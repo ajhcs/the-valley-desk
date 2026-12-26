@@ -89,13 +89,10 @@ function fixture(t: test.TestContext, loaded = true, pages = false) {
       return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
     },
   };
-  const kept = new Map<string, string>();
+  const kept = new Map<string, Response>();
   const store = {
-    async match(key: Request) {
-      const cached = kept.get(key.url);
-      return cached ? new Response(cached, { headers: { "content-type": "application/json" } }) : undefined;
-    },
-    async put(key: Request, value: Response) { kept.set(key.url, await value.text()); },
+    async match(key: Request) { return kept.get(key.url)?.clone(); },
+    async put(key: Request, value: Response) { kept.set(key.url, value); },
   };
   const api = async (path: string, cached = false) => {
     const origin = "https://thevalleydesk.org";
@@ -139,6 +136,55 @@ test("code listings page by key and prefix", async t => {
   const counties = await (await api("/code-context?section=county-population&collection=counties&size=2")).json();
   assert.deepEqual(counties.items.map((i: { key: string }) => i.key), ["34005", "34007"]);
   assert.match(counties.next, /after=34007/);
+});
+
+test("code CSV continues with the same system, prefix and page size until all matches are downloaded", async t => {
+  const { api, statements } = fixture(t);
+  const path = "/codes?system=HCPCS&prefix=J92&size=2";
+  const json = await (await api(path)).json();
+  const first = await api(path + "&format=csv", true);
+  assert.equal(first.headers.get("Access-Control-Allow-Origin"), "*");
+  const exposed = first.headers.get("Access-Control-Expose-Headers")!.toLowerCase().split(/,\s*/);
+  for (const name of ["content-disposition", "link", "x-next-after"]) assert.ok(exposed.includes(name));
+  assert.equal(first.headers.get("X-Next-After"), "J9201");
+  assert.equal(first.headers.get("X-Next-After"), json.next_after);
+  const link = new URL(/^<([^>]+)>; rel="next"$/.exec(first.headers.get("Link")!)![1]);
+  const expected = new URL(json.next);
+  expected.searchParams.set("format", "csv");
+  assert.equal(link.href, expected.href);
+  assert.equal(link.origin + link.pathname, "https://thevalleydesk.org/api/data/v1/codes");
+  assert.deepEqual(Object.fromEntries(link.searchParams), { system: "HCPCS", prefix: "J92", size: "2", after: "J9201", format: "csv" });
+  const before = statements.length;
+  const cached = await api(path + "&format=csv", true);
+  assert.equal(statements.length - before, 1);
+  assert.equal(cached.headers.get("X-Directory-Cache"), "hit");
+  for (const name of ["Link", "X-Next-After", "Access-Control-Expose-Headers", "Content-Type"]) {
+    assert.equal(cached.headers.get(name), first.headers.get(name));
+  }
+  const last = await api("/codes" + link.search);
+  assert.match(last.headers.get("Content-Type")!, /^text\/csv/);
+  assert.equal(last.headers.get("Link"), null);
+  assert.equal(last.headers.get("X-Next-After"), null);
+  const codes = async (r: Response) => (await r.text()).trimEnd().split("\r\n").slice(1).map(row => row.split(",")[1]);
+  assert.deepEqual(await codes(first), ["J9200", "J9201"]);
+  assert.deepEqual(await codes(last), ["J9271", "J9299"]);
+});
+
+test("payer CSV flags the same 500-line cutoff as JSON only when more lines exist", async t => {
+  const { api, sql } = fixture(t);
+  const path = `/drug-prices/J9271/${fileA}`;
+  const insert = sql.prepare("INSERT INTO drug_price_lines VALUES (2, 'J9271', ?, ?, ?)");
+  for (let seq = 3; seq < 500; seq++) insert.run(fileA, seq, body({ seq }));
+  const full = await api(path + "?format=csv");
+  assert.equal(full.headers.get("X-Data-Notice"), null);
+  insert.run(fileA, 500, body({ seq: 500 }));
+  const limited = await api(path + "?format=csv");
+  assert.match(limited.headers.get("Access-Control-Expose-Headers")!, /X-Data-Notice/);
+  assert.match(limited.headers.get("X-Data-Notice")!, /first 500/i);
+  assert.equal(await limited.text(), await full.text());
+  const json = await (await api(path)).json();
+  assert.equal(json.truncated, true);
+  assert.equal(json.lines.length, 500);
 });
 
 test("the original code audit preserves missing dates and points to the reviewed inventory", async t => {
@@ -462,4 +508,40 @@ test("the corrected drug names hold no blank, billing code or billing unit", () 
     assert.ok(text.trim(), code + " has a blank name");
     assert.doesNotMatch(text, /\b[A-Z]\d{4}\b|per square centimeter/, code);
   }
+});
+
+test("context pages and key lookups preserve source values alongside object rows", async t => {
+  const { api, sql } = fixture(t, true, true);
+  sql.exec(`UPDATE code_meaning_release SET about=json_set(about,'$.context_sections."county-burden"',json('{}'))`);
+  const rows = [
+    { key: "race", item: "All Races" },
+    { key: "region", item: ["A", "B"] },
+    { key: "rows", item: { count: 2 } },
+    { key: "synthetic-null", item: null },
+    { key: "synthetic-number", item: 0 },
+    { key: "synthetic-flag", item: false },
+  ].sort((a, b) => a.key.localeCompare(b.key));
+  const insert = sql.prepare("INSERT INTO code_meaning_context VALUES (2,'county-burden','cancer',?,?)");
+  const path = "/code-context?section=county-burden&collection=cancer";
+  for (const { key, item } of rows) {
+    insert.run(key, body(item));
+    const response = await api(path + "&key=" + key);
+    assert.equal(response.status, 200, key);
+    assert.deepEqual((await response.json()).item, item);
+  }
+  assert.deepEqual((await (await api(path)).json()).items, rows);
+  insert.run("invalid", "broken");
+  assert.equal((await api(path + "&key=invalid")).status, 503);
+});
+
+test("payer CSV retains median_ratio for rows with a separate sequence key", async t => {
+  const { api, sql } = fixture(t);
+  const line = { amounts: 4, kind: "cash", max_ratio: "16.8919", median_ratio: "10.1534", min_ratio: "1.8572",
+    payer: null, plan: null, plan_group: null, plan_type: null };
+  sql.prepare("UPDATE drug_price_lines SET body=? WHERE generation=2 AND drug='J9271' AND file=? AND seq=0").run(body(line), fileA);
+  const csv = await api(`/drug-prices/J9271/${fileA}?format=csv`);
+  assert.equal(csv.status, 200);
+  const [header, first] = (await csv.text()).split("\r\n");
+  const index = header.split(",").indexOf("median_ratio");
+  assert.equal(first.split(",")[index], line.median_ratio);
 });

@@ -40,9 +40,10 @@ const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body
 });
 const notFound = (message: string) => answer({ error: "not_found", message }, 404);
 /** CSV of a list answer: the named columns first, then every other field in name order (objects as JSON). */
-function csvOf(list: Record<string, unknown>[], first: string[], name: string) {
+function csvOf(list: Record<string, unknown>[], first: string[], name: string, extra: Record<string, string> = {}) {
   const rest = [...new Set(list.flatMap((r) => Object.keys(r)))].filter((k) => !first.includes(k)).sort();
-  return new Response(toCsv(list, [...first, ...rest]), { headers: { ...headers,
+  return new Response(toCsv(list, [...first, ...rest]), { headers: { ...headers, ...extra,
+    "access-control-expose-headers": ["Content-Disposition", ...Object.keys(extra)].join(", "),
     "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}.csv"` } });
 }
 const wantsCsv = (params: URLSearchParams) => {
@@ -256,11 +257,15 @@ async function codes(db: CommonsDb, generation: number, about: Record<string, un
   if (prefix) { where.push("code<?"); args.push(after(prefix)); }
   const found = await rows<Body & { code: string }>(db, `SELECT code,body FROM code_meanings WHERE ${where.join(" AND ")} ORDER BY code LIMIT ?`, ...args, n + 1);
   const page = found.slice(0, n);
-  const next = found.length > n ? page.at(-1)!.code : null;
-  const query = (key: string) => new URLSearchParams({ system: sys, ...(prefix ? { prefix } : {}), after: key, size: String(n) });
-  if (wantsCsv(params)) return csvOf(page.map((r) => ({ system: sys, code: r.code, ...parse(r) })), ["system", "code"], `codes-${sys}`);
-  return answer({ system: sys, codes: page.map((r) => ({ code: r.code, ...parse(r) })), next_after: next,
-    next: next ? origin + "/api/data/v1/codes?" + query(next) : null });
+  const cursor = found.length > n ? page.at(-1)!.code : null;
+  const next = cursor ? origin + "/api/data/v1/codes?" + new URLSearchParams({
+    system: sys, ...(prefix ? { prefix } : {}), after: cursor, size: String(n),
+  }) : null;
+  if (wantsCsv(params)) {
+    const links = next && cursor ? { Link: `<${next}&format=csv>; rel="next"`, "X-Next-After": cursor } : undefined;
+    return csvOf(page.map((r) => ({ system: sys, code: r.code, ...parse(r) })), ["system", "code"], `codes-${sys}`, links);
+  }
+  return answer({ system: sys, codes: page.map((r) => ({ code: r.code, ...parse(r) })), next_after: cursor, next });
 }
 
 type Json = Record<string, unknown>;
@@ -497,7 +502,10 @@ async function drugPrices(db: CommonsDb, generation: number, revision: string, a
   if (!head) return notFound("No ratios for this drug in this price file.");
   const lines = await rows<Body>(db, "SELECT body FROM drug_price_lines WHERE generation=? AND drug=? AND file=? ORDER BY seq LIMIT ?", generation, code, file, lineLimit + 1);
   const page = payerLinesPage(lines);
-  if (wantsCsv(params)) return csvOf(page.lines, ["seq", "payer", "plan", "plan_type", "kind", "ratio"], `drug-prices-${code}-${file}`);
+  if (wantsCsv(params)) {
+    const notice = page.truncated ? { "X-Data-Notice": `This export contains only the first ${lineLimit} payer lines.` } : undefined;
+    return csvOf(page.lines, ["seq", "payer", "plan", "plan_type", "kind", "ratio"], `drug-prices-${code}-${file}`, notice);
+  }
   return answer({ ...filingContext(parse(head), revision), ...fileLinks(origin, undefined, file), ...page, references });
 }
 
@@ -521,9 +529,13 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
     const page = await parseContextPage(db, generation, section, "", "", row);
     return answer({ section, ...(section === "drug-overview" ? limitOverview(page as Json) : page), ...audit });
   }
+  // Context collections also carry lists and scalar JSON. Only objects can be drug pages.
+  const item = async (key: string, row: Body): Promise<unknown> => /^\s*\{/.test(row.body)
+    ? parseContextPage(db, generation, section, collection, key, row)
+    : JSON.parse(row.body);
   if (key) {
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key);
-    return row ? answer({ section, ...audit, collection, key, item: await parseContextPage(db, generation, section, collection, key, row) }) : notFound("No item with this key.");
+    return row ? answer({ section, ...audit, collection, key, item: await item(key, row) }) : notFound("No item with this key.");
   }
   const n = size(params);
   const start = text(params, "after") ?? "";
@@ -533,7 +545,7 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   if (!found.length && !start) return notFound("Unknown collection.");
   const page = found.slice(0, n);
   const next = found.length > n ? page.at(-1)!.key : null;
-  const items = await Promise.all(page.map(async (r) => ({ key: r.key, item: await parseContextPage(db, generation, section, collection, r.key, r) })));
+  const items = await Promise.all(page.map(async (r) => ({ key: r.key, item: await item(r.key, r) })));
   return answer({ section, ...audit, collection, items, next_after: next,
     next: next ? origin + "/api/data/v1/code-context?" + new URLSearchParams({ section, collection, after: next, size: String(n) }) : null });
 }
@@ -601,14 +613,14 @@ export function codeMeaningsMapping() {
     description: "Billing codes found in the region's hospital price files with their public meaning and validity, hospital drug prices as ratios to Medicare's Part B payment limit, and the public context around them. Precomputed; every route reads by key.",
     routes: {
       "/code-meanings": "Release, counts, loaded systems, context sections, reference ratios and notices.",
-      "/codes?system=&prefix=&after=&size=": "Codes of one system in key order (size at most 100; continue with next_after). prefix narrows to codes starting with it.",
+      "/codes?system=&prefix=&after=&size=": "Codes of one system in key order. Use prefix to narrow results and size for up to 100 codes per page. Continue with next_after in JSON or the Link and X-Next-After headers in CSV.",
       "/codes/{system}/{code}": "One code: outcomes across files, validity dates, public descriptor where licensing allows (never CPT text), RBCS category, crosswalks, FDA and RxNorm names, ASP payment limits.",
       "/drug-prices": "The overview page in one row: band figures (negotiated median drug, drugs below 1x, files and payer lines), the Part B limit index by quarter, the drug set (top Part B drugs by 2024 spending) with regional medians by kind and plan type and the estimated-cost range, negotiated medians by county, and the price files for a filter. format=csv lists the drugs.",
       "/drug-prices?county=": "Use county FIPS for one row per drug with publisher names, negotiated median, missing reasons, eligible filing IDs, the reviewed Kindred grouping and the filing-only comparison. JSON includes the filing and review evidence. format=csv lists the comparisons.",
       "/drug-prices?file=": "One hospital price file in one row: publisher, file date, how amounts were read, CCN, drug cost-to-charge, quality, estimated-cost summary, 340B status from the OPAIS CCN mapping (never inferred from a missing DSH value), and every drug it lists in rank order with its rollup.",
       "/drug-prices?drugs=a,b,…": "Up to 10 drugs, each with every hospital file (the same body as /drug-prices/{drug}), in one keyed read. missing names codes not in the drug set.",
       "/drug-prices/{drug}": "One drug's page in one row: descriptor (HCPCS only, never CPT text), RBCS category, Part B limits and coinsurance by quarter, how many listed amounts were compared and why the rest were not, NDCs, and each hospital file rolled up by kind (gross, cash, negotiated by Medicare, Medicaid and commercial and other plans) with its estimated cost and 340B status.",
-      "/drug-prices/{drug}/{file}": "The payer lines behind one hospital's figures for one drug.",
+      "/drug-prices/{drug}/{file}": `The first ${lineLimit} payer lines for one drug and price file. If more lines exist, JSON sets truncated to true and CSV includes an X-Data-Notice header.`,
       "/code-context?section=&collection=&key=&after=&size=": "Context sections (population, disease burden, Medicare spending, cost-to-charge, enrollment, patient cost, quality). No section lists them; section alone describes one; collection pages its items; key reads one.",
     },
     ratio: "Amount per HCPCS billing unit divided by the Medicare Part B payment limit for the file's quarter (ASP plus 6%, or 95% of AWP for vaccines). 1 is Medicare's limit, 0.9434 is ASP, 0.7311 is ASP minus 22.5%.",
