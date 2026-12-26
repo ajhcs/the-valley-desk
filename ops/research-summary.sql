@@ -104,21 +104,6 @@ INSERT INTO research_summary_facets_without_datasets
  SELECT sf,sv,ff,fv,nd FROM research_summary_facet_work WHERE nd>0
  UNION ALL SELECT ff,fv,sf,sv,nd FROM research_summary_facet_work WHERE nd>0 AND sf<>'' AND (sf,sv)<>(ff,fv);
 DROP TABLE research_summary_facet_work;
--- The paper types of each scope's publications (article, review, letter ...), beside its institution, topic and county counts.
--- D1 has a small fixed memory. Read each paper's type into a narrow table first, so no sort below carries whole records.
-DROP TABLE IF EXISTS research_summary_types;
-CREATE TABLE research_summary_types(id TEXT PRIMARY KEY, group_id TEXT NOT NULL, type TEXT NOT NULL) WITHOUT ROWID;
-INSERT INTO research_summary_types
-SELECT id,group_id,json_extract(record,'$.type') FROM research_visible
-WHERE kind='publication' AND json_extract(record,'$.type') IS NOT NULL;
-INSERT INTO research_summary_facets
-SELECT s.field,s.value,'type',t.type,count(DISTINCT t.group_id)
-FROM research_facets s JOIN research_summary_types t ON t.id=s.id
-WHERE s.field IN ('institution','topic','county') GROUP BY s.field,s.value,t.type;
-INSERT INTO research_summary_facets
-SELECT '','','type',type,count(DISTINCT group_id) FROM research_summary_types GROUP BY type;
-DROP TABLE research_summary_types;
-INSERT INTO research_summary_facets_without_datasets SELECT * FROM research_summary_facets WHERE field='type';
 -- Software projects in each scope, tied through an institution's roster or only through the owner's GitHub account location.
 INSERT INTO research_summary_facets
 SELECT s.field,s.value,'basis',CASE WHEN json_extract(v.record,'$.institution') IS NULL THEN 'account' ELSE 'roster' END,count(DISTINCT v.group_id)
@@ -173,14 +158,23 @@ WHERE a.field='institution' AND ra.root<>rb.root GROUP BY a.value,rb.root;
 -- visibility view and the record JSON out of every statement after the first.
 DROP TABLE IF EXISTS research_summary_publication_base;
 CREATE TABLE research_summary_publication_base(
- id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL, access TEXT, retracted INTEGER NOT NULL) WITHOUT ROWID;
+ id TEXT PRIMARY KEY, group_id TEXT NOT NULL, published TEXT NOT NULL, venue TEXT, open INTEGER NOT NULL, counties INTEGER NOT NULL, access TEXT, retracted INTEGER NOT NULL, type TEXT) WITHOUT ROWID;
 INSERT INTO research_summary_publication_base
 SELECT v.id,v.group_id,coalesce(v.activity,''),nullif(trim(json_extract(v.record,'$.venue')),''),
  json_extract(v.record,'$.open_access.url') IS NOT NULL,
  (SELECT count(*) FROM research_facets f WHERE f.field='county' AND f.id=v.id),
  json_extract(v.record,'$.open_access.status'),
- coalesce(json_extract(v.record,'$.retracted'),0)
+ coalesce(json_extract(v.record,'$.retracted'),0),json_extract(v.record,'$.type')
 FROM research_visible v WHERE v.kind='publication';
+-- Reuse this narrow table for paper types. Keep papers without a type in
+-- the other summaries, and only count distinct works within each type.
+INSERT INTO research_summary_facets
+SELECT s.field,s.value,'type',b.type,count(DISTINCT b.group_id)
+FROM research_facets s JOIN research_summary_publication_base b ON b.id=s.id
+WHERE s.field IN ('institution','topic','county') AND b.type IS NOT NULL GROUP BY s.field,s.value,b.type;
+INSERT INTO research_summary_facets
+SELECT '','','type',type,count(DISTINCT group_id) FROM research_summary_publication_base WHERE type IS NOT NULL GROUP BY type;
+INSERT INTO research_summary_facets_without_datasets SELECT * FROM research_summary_facets WHERE field='type';
 DROP TABLE IF EXISTS research_summary_publications;
 CREATE TABLE research_summary_publications(
  field TEXT NOT NULL, value TEXT NOT NULL, other TEXT NOT NULL, n INTEGER NOT NULL,
@@ -197,7 +191,10 @@ INSERT INTO research_summary_publications SELECT 'journals','','',count(DISTINCT
 INSERT INTO research_summary_publications SELECT 'month',substr(published,1,7),'',count(DISTINCT group_id) FROM research_summary_publication_base WHERE length(published)>=7 GROUP BY 2;
 INSERT INTO research_summary_publications SELECT 'year',substr(published,1,4),'',count(DISTINCT group_id) FROM research_summary_publication_base WHERE length(published)>=4 GROUP BY 2;
 INSERT INTO research_summary_publications SELECT 'venue',venue,'',count(DISTINCT group_id) n FROM research_summary_publication_base WHERE venue IS NOT NULL GROUP BY venue ORDER BY n DESC,venue LIMIT 40;
-INSERT INTO research_summary_publications SELECT f.field,f.value,'',count(DISTINCT b.group_id) FROM research_summary_publication_base b JOIN research_facets f ON f.id=b.id WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
+-- The scoped kind totals already count distinct visible works by publication facet.
+INSERT INTO research_summary_publications
+SELECT scope_field,scope_value,'',works FROM research_summary_kinds
+WHERE kind='publication' AND scope_field IN ('institution','topic','county');
 -- Institutions at their top level, as for partners above. The working table is keyed by
 -- publication so that pairing institutions is an index lookup; pairing them from an unindexed
 -- list exceeded D1's CPU limit on the full directory.

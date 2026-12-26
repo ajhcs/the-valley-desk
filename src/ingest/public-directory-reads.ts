@@ -68,10 +68,15 @@ export class DirectoryReads {
     return true;
   }
 
-  retryAfter() {
-    if (this.blocked) return "10";
-    if (this.terminal?.fault === "import_running") return "5";
-    return undefined;
+  importing() {
+    return !this.blocked && this.terminal?.fault === "import_running";
+  }
+
+  retryAfter(regionalDetail: boolean) {
+    if (this.blocked) return regionalDetail ? "10" : undefined;
+    if (!this.importing()) return undefined;
+    // Spread client retries across 30–45 seconds on routes without a server retry.
+    return regionalDetail ? "5" : String(30 + Math.floor(Math.random() * 16));
   }
 
   private failed(error: unknown) {
@@ -143,6 +148,7 @@ export class DirectoryReads {
       // Parallel reads can outlive a failed sibling. Their final row counts are unknown at this point.
       calls: this.calls, submitted: this.submitted, pendingCalls: this.pending,
       faults: this.faults, importRetries: this.importRetries,
+      terminalFault: this.terminal?.fault, terminalStage: this.terminal?.stage,
       httpFailure: status >= 500, overloaded: Boolean(this.blocked),
       ...this.total, failures: this.failures, operations: this.operations,
     });

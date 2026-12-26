@@ -49,6 +49,43 @@ test("a county glyph fills the counties a listing names", () => {
   assert.ok(countyGlyphShapes.length < 2500, "the shared outlines stay small");
 });
 
+test("publication totals count a visible work once in each of its scopes and types", t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  db.exec(readFileSync("migrations/0046_research_directory.sql", "utf8"));
+  const insert = db.prepare(`INSERT INTO research_listings VALUES(?,?,?,'2026-01-01','2025-01-01','t',?,'',?,?)`);
+  const add = (id: string, work: string, type: string | null, county: string, kind = "publication") =>
+    insert.run(id, kind, id, work, JSON.stringify({ type }),
+      JSON.stringify({ institution: ["i"], topic: ["t"], county: [county], label: ["x"] }));
+  add("a", "a", "article", "Camden");
+  add("b", "a", "article", "Camden");
+  add("c", "a", "preprint", "Bucks");
+  add("d", "d", null, "Camden");
+  add("e", "e", "article", "Bucks");
+  add("f", "f", "review", "Bucks", "dataset");
+  const refresh = readFileSync("ops/research-summary.sql", "utf8");
+  const rows = (sql: string) => db.prepare(sql).all().map(row => Object.values(row));
+  for (const removed of [false, true]) {
+    if (removed) db.exec("INSERT INTO publication_removals(id) VALUES('e')");
+    db.exec(refresh);
+    const n = removed ? 2 : 3;
+    assert.deepEqual(rows(`SELECT field,value,n FROM research_summary_publications
+      WHERE field IN ('institution','topic','county','label','total') ORDER BY field,value`), [
+      ["county", "Bucks", n - 1], ["county", "Camden", 2], ["institution", "i", n], ["topic", "t", n], ["total", "", n],
+    ]);
+    for (const table of ["research_summary_facets", "research_summary_facets_without_datasets"]) {
+      assert.deepEqual(rows(`SELECT scope_field,scope_value,value,n FROM ${table} WHERE field='type' ORDER BY 1,2,3`), [
+        ["", "", "article", n - 1], ["", "", "preprint", 1],
+        ...(removed ? [] : [["county", "Bucks", "article", 1]]),
+        ["county", "Bucks", "preprint", 1], ["county", "Camden", "article", 1],
+        ["institution", "i", "article", n - 1], ["institution", "i", "preprint", 1],
+        ["topic", "t", "article", n - 1], ["topic", "t", "preprint", 1],
+      ]);
+    }
+  }
+});
+
 test("publication figures drive the home page, the publications landing page, filters and connections", async () => {
   const dir = mkdtempSync(join(process.cwd(), "node_modules", ".figures-"));
   const sqlite = new DatabaseSync(":memory:");

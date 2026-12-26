@@ -127,6 +127,11 @@ test("the Worker serves the OpenAPI document with CORS", async () => {
   assert.equal(doc.components.schemas.Page.properties.page_size.const, 24);
   const operationIds = new Set<string>();
   for (const [path, item] of Object.entries(doc.paths) as [string, any][]) {
+    if (path.startsWith("/api/directory/")) {
+      const hint = item.get.responses[503].headers["Retry-After"];
+      assert.deepEqual(hint.schema, { type: "integer", minimum: 1 }, path);
+      assert.match(hint.description, /seconds/);
+    }
     for (const { operationId } of Object.values(item) as any[]) {
       assert.ok(operationId && !operationIds.has(operationId), path);
       operationIds.add(operationId);

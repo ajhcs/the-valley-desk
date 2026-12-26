@@ -565,6 +565,63 @@ test("an optional profile failure alone does not repeat the request", async t =>
   check(200, 0, "import_running", 1);
 });
 
+for (const path of ["/discover/publication/pmid%3A1", "/discover/study/NCT00000001", "/discover/datasets",
+  "/discover/works", "/api/directory/listings"]) {
+  for (const method of ["GET", "HEAD"]) {
+    test(method + " " + path + " advises backoff without replaying the failed removal read", async t => {
+      const { request, calls, puts, check } = importFixture(t, sql => {
+        if (sql.includes("FROM public_directory_removals")) throw Error(importing);
+      });
+      const response = await request(path, { method });
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.get("retry-after"), "42"); // fixture random = 0.75
+      assert.equal(response.headers.get("access-control-expose-headers"), path.startsWith("/api/") ? "Retry-After" : null);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      if (method === "HEAD") assert.equal(await response.text(), "");
+      else if (path.startsWith("/api/")) assert.deepEqual(await response.json(), { error: "directory_unavailable" });
+      else {
+        const html = await response.text();
+        assert.match(html, /Directory temporarily unavailable/);
+        assert.match(html, /The directory is busy.*about a minute/);
+        assert.match(html, /href="">Try this page again<\/a>/);
+        assert.doesNotMatch(html, /http-equiv="refresh"/i);
+        assert.equal(response.headers.get("x-robots-tag"), "noindex");
+      }
+      assert.equal(calls.filter(sql => sql.includes("FROM public_directory_removals")).length, 1);
+      assert.deepEqual(puts, []);
+      const receipt = check(503, 0, "import_running", 1);
+      assert.equal(receipt.terminalFault, "import_running");
+      assert.equal(receipt.terminalStage, "removals");
+    });
+  }
+}
+
+test("an export can also block reads without changing the data", async t => {
+  const { request } = importFixture(t, sql => {
+    if (sql.includes("FROM public_directory_removals")) throw Error(importing.replace("import", "export"));
+  });
+  const response = await request("/discover/works?q=sleep&kind=publication");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "42");
+  const html = await response.text();
+  assert.match(html, /The directory is busy/);
+  assert.doesNotMatch(html, /updating|private-message/i);
+});
+
+test("an earlier import failure does not label a later removal timeout as an import", async t => {
+  const { request, puts } = importFixture(t, sql => {
+    if (sql.includes("FROM public_directory_removals")) throw Error("D1 timed out");
+    throw Error(importing);
+  });
+  const response = await request("/discover/works");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), null);
+  const html = await response.text();
+  assert.doesNotMatch(html, /directory is busy/);
+  assert.match(html, /try again in a few minutes/);
+  assert.deepEqual(puts, []);
+});
+
 test("a failure on a regional list is outside the single detail retry", async t => {
   const { request, calls, check } = importFixture(t, sql => {
     if (sql.includes("FROM public_directory_removals")) throw Error(importing);
