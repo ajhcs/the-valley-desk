@@ -44,8 +44,11 @@ CAUTION = [
     "340B ceiling prices are confidential by statute. Nothing here shows what a covered entity paid for a drug.",
     "By-year and monthly series are rebuilt from the current OPAIS registry. A registration shows only its latest start, "
     "so a re-registered site counts once, and entities OPAIS dropped from its export are missing.",
-    "Contracts whose termination date precedes their begin date are left out of network counts and series; "
-    "they stay in the contract list, marked dates_out_of_order.",
+    "The overview's contracts_active, contracts_ended and contracts_future count all records by date status. "
+    "The contract_network counts and the series exclude records whose end precedes their start. "
+    "These records stay in the list marked dates_out_of_order. Equal dates count as a start and an end, with no active days.",
+    "Regional contracts follow the registration county. Outside contracts count outside registrations at regional pharmacies. "
+    "Earlier years can be incomplete. Zeros before the first recorded end mean no ends appear in the export.",
     "A Medicaid Exclusion File listing is a fee-for-service carve-in listing for a quarter. An absent listing does not "
     "establish a carve-out or a managed-care designation.",
     "A DSH percentage is one eligibility test; ownership and classification also count.",
@@ -213,10 +216,17 @@ def _closed_view(r):
 
 # ---------------------------------------------------------------- contract networks
 
+def _contract_counts(rows):
+    """Use the same date rule for entity, county and regional networks."""
+    status = collections.Counter(c["fields"]["contract_status"] for c in rows if _valid(c))
+    total = sum(status.values())
+    return {"active": status["active"], "ended": status["ended"], "future": status["future"],
+            "total": total, "dates_out_of_order": len(rows) - total}
+
+
 def _network(rows, as_of, parents=None, closed=None):
     parents, closed = parents or {}, closed or {}
     valid = [c for c in rows if _valid(c)]
-    status = collections.Counter(c["fields"]["contract_status"] for c in valid)
     active = [c for c in valid if c["fields"]["contract_status"] == "active"]
     by_county = collections.Counter(c["fields"].get("pharmacy_county_fips") if c["fields"].get("pharmacy_county_fips") in COUNTIES else None
                                     for c in active)
@@ -239,8 +249,7 @@ def _network(rows, as_of, parents=None, closed=None):
     ends = collections.Counter(c["fields"]["termination_date"][:7] for c in valid
                                if c["fields"]["termination_date"] and c["fields"]["termination_date"] <= as_of)
     return {
-        "active": status.get("active", 0), "ended": status.get("ended", 0), "future": status.get("future", 0),
-        "total": len(valid), "dates_out_of_order": len(rows) - len(valid),
+        **_contract_counts(rows),
         "own_county_active": sum(1 for c in active if c["fields"].get("pharmacy_county_fips") == c["county_fips"]),
         "pharmacies_active": len({c["fields"]["pharmacy_id"] for c in active}),
         "by_county": county_rows,
@@ -835,6 +844,7 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
             "hospital_ccns": len({r["fields"]["ccn"] for r in hosp if r["fields"]["ccn"]}),
             "not_participating": len(regs) - len(part),
             "per_100k": round(len(part) / pop[fips] * 1e5, 1) if pop.get(fips) else None,
+            "contract_network": _contract_counts(cons),
             "contracts_active": sum(1 for c in cons if c["fields"]["contract_status"] == "active"),
             "contracts_ended": sum(1 for c in cons if c["fields"]["contract_status"] == "ended"),
             "contracts_future": sum(1 for c in cons if c["fields"]["contract_status"] == "future"),
@@ -858,6 +868,7 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
         "registrations": len(REG), "participating": sum(1 for r in REG if r["fields"]["participating"]),
         "future_registrations": sum(1 for r in REG if _reg_status(r["fields"], as_of) == "future"),
         "covered_entities": entity_count, "hospital_ccns": len(hospital_index),
+        "contract_network": _contract_counts(CON), "outside_contract_network": _contract_counts(OUT),
         "contracts": len(CON), "contracts_active": status.get("active", 0), "contracts_ended": status.get("ended", 0),
         "contracts_future": status.get("future", 0), "dates_out_of_order": sum(1 for c in CON if not _valid(c)),
         "outside_contracts": len(OUT), "outside_active": sum(1 for c in OUT if c["fields"]["contract_status"] == "active"),
@@ -893,7 +904,9 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
         "registrations_started": [sum(1 for r in REG if (r["fields"]["participating_start_date"] or "")[:4] == str(y)) for y in years],
         "registrations_ended": [sum(1 for r in REG if (r["fields"]["termination_date"] or "")[:4] == str(y)
                                     and r["fields"]["termination_date"] <= as_of) for y in years],
-        "future_contracts": sum(1 for c in CON if c["fields"]["begin_date"] > as_of),
+        "future_contracts": sum(1 for c in valid if c["fields"]["begin_date"] > as_of),
+        "first_contract_end": min((c["fields"]["termination_date"] for c in valid
+                                   if c["fields"]["termination_date"] and c["fields"]["termination_date"] <= as_of), default=None),
         "partial_year": years[-1],
     }
     reasons = collections.Counter(r["fields"]["termination_reason"] or "Not given" for r in REG
@@ -929,6 +942,7 @@ def _overview(D, as_of, AUD, MEF, dsh_body, dsh_rows, hospital_index, entity_cou
             "participating": region["participating"],
             "registrations": region["registrations"],
             "participating_by_year": participating_by_year,
+            "contract_network": region["contract_network"],
             "contracts_active": region["contracts_active"],
             "contracts_ended": region["contracts_ended"],
             "contracts_future": region["contracts_future"],
@@ -1013,6 +1027,7 @@ def _notices(R, POL):
         n = R["notices"][p["id"]]
         out.append({
             "record_id": p["id"], "manufacturer": n["manufacturer"], "directory_date": n["directory_date"],
+            "text_read": n["text_read"],
             "dates_stated": list(n["effective_dates_stated_in_notice"] or []), "source_url": p["source_url"],
         })
     return sorted(out, key=lambda n: (n["manufacturer"].lower(), n["directory_date"]))
@@ -1034,12 +1049,14 @@ def _closed_stores(rows):
 
 
 def _sources(D, as_of):
-    groups = collections.defaultdict(list)
+    # Outside hospitals also appear in the local-pharmacy view. Count each source record once.
+    groups = collections.defaultdict(dict)
     for key in ("reg", "con", "out", "dsh", "int", "rem", "dis", "pol", "out_reg", "out_con", "prior", "parents", "closed", "rev"):
         for r in D[key]:
-            groups[(_track(r), r["source_id"])].append(r)
+            groups[(_track(r), r["source_id"])][r["id"]] = r
     out = []
-    for (track, source_id), rows in sorted(groups.items()):
+    for (track, source_id), by_id in sorted(groups.items()):
+        rows = by_id.values()
         meta = D["source_meta"].get(source_id, {})
         dates = {}
         snaps = sorted({r["fields"]["snapshot_date"] for r in rows if r["fields"].get("snapshot_date")})

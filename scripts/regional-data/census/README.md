@@ -16,7 +16,7 @@ streamed and only the region's rows are kept (the file itself is not kept); smal
 ## Sources by period
 - 2020-2024 five-year, 2021-2024 one-year: table-based summary files, `summary_file/<year>/table-based-SF/data/{5YR,1YR}Data/acsdt{5y,1y}<year>-<table>.dat`.
 - 2015-2019 five-year, 2019 one-year: sequence-based summary files, `summary_file/2019/data/5_year_seq_by_state/...` and `1_year_seq_by_state/...` for Pennsylvania, New Jersey and the United States, with `ACS_{5,1}yr_Seq_Table_Number_Lookup.txt` to find each table's cells. 2015-2019 tracts are 2010 tracts (geo_type `tract-2010`).
-- 2020-2024 labels, universes and units: `ACS20245YR_Table_Shells.txt`. A 2015-2019 line is kept only if its label equals the 2024 label (`B08301` lines 10 and 16 are left out for that reason).
+- 2020-2024 labels, universes and units: `ACS20245YR_Table_Shells.txt`. The 2019 one-year and 2015–2019 five-year tables keep lines matching the 2024 label plus B08301 line 010. Its five components are unchanged and exclude taxis in both releases. The 2019 line 016 stays separate and is omitted here. The Census Bureau added ride-hailing to that question in 2024. See the [ACS definitions, page 109](https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf#page=109) and [comparison guidance](https://www.census.gov/programs-surveys/acs/guidance/comparing-acs-data/2024.html).
 - Tract/town lookup: 2020 block assignment files (`baf2020`), 2020 redistricting block counts (`pa2020.pl.zip`, `nj2020.pl.zip`), Census 2020 Gazetteer (one name), TIGER/Line 2020 tracts, City of Philadelphia `Planning_Districts` and `neighborhoods` layers.
 
 ## Rules

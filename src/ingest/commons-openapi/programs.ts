@@ -38,7 +38,7 @@ export const paths = {
   "/api/data/v1/340b": {
     get: {
       operationId: "get340bOverview", summary: "Read regional 340B participation and source coverage",
-      description: "Annual and monthly series reconstruct activity from the registry snapshot. Repeat registrations and dropped entries can leave gaps. No drug acquisition prices are reported.",
+      description: "Annual and monthly series reconstruct activity from the registry snapshot. In region, band and counties, contracts_active, contracts_ended and contracts_future are date statuses for all rows. Use contract_network where available for counts excluding reversed dates. County counts follow the contracting registration. Outside contracts follow pharmacy county. Repeat registrations and dropped entries can leave gaps. No drug acquisition prices are reported.",
       parameters: [query("county", county + " Filters only the counties array. Regional totals and other lists stay unchanged.")],
       responses: { 200: success("Regional overview.", ref("ProgramOverview")), 404: failure("Overview unavailable."), ...errors },
     },
@@ -114,7 +114,15 @@ const hospital = { id: text, ccn: text, name: text, county_fips: maybe, status }
 const paid = { ccn: text, name: text, usd: number };
 const activity = { participating: integer, registrations: integer, contracts_active: integer, contracts_ended: integer, contracts_future: integer };
 
+// Older unified releases omit the extra fields until the next load.
+const extended = (required: Record<string, object>, extra: Record<string, object>) =>
+  record({ ...required, ...extra }, Object.keys(required));
+
 export const schemas = {
+  ProgramContractCounts: {
+    description: "Total equals active plus ended plus future. Add dates_out_of_order for the full list. Equal dates count as both events with zero active days.",
+    ...record({ active: integer, ended: integer, future: integer, total: integer, dates_out_of_order: integer }),
+  },
   ProgramEventPage: record({
     events: array({ oneOf: [ref("ProgramAuditEvent"), ref("ProgramDisclosureEvent"), ref("ProgramRemedyEvent"), ref("ProgramPolicyEvent")] }),
     next: maybe, next_after: maybe,
@@ -184,22 +192,22 @@ export const schemas = {
   }),
   ProgramOverview: record({
     as_of: day,
-    region: record({
+    region: extended({
       ...activity, future_registrations: integer, covered_entities: integer, hospital_ccns: integer,
       contracts: integer, dates_out_of_order: integer, outside_contracts: integer, outside_active: integer,
       outside_entities: integer, pharmacies_active: integer, outside_pharmacies_active: integer,
       outside_top_site: nullable(record({ name: text, city: text, state: text, active: integer, mail_order: flag })),
-    }),
-    band: record({
+    }, { contract_network: ref("ProgramContractCounts"), outside_contract_network: ref("ProgramContractCounts") }),
+    band: extended({
       ...activity, participating_by_year: counts, contracts_jan2025: nullable(integer), contracts_active_each_january: counts,
       medicaid_carve_in_by_quarter: counts, medicaid_carve_in_latest: nullable(integer), audits: integer,
       audit_by_fy: counts, audits_no_adverse_finding: integer, remedy_usd: number,
-    }),
+    }, { contract_network: ref("ProgramContractCounts") }),
     counties: array(ref("HospitalCountyProgram")),
-    by_year: record({
+    by_year: extended({
       years: array(integer), contracts_begun: array(integer), contracts_ended: array(integer),
       registrations_started: array(integer), registrations_ended: array(integer), future_contracts: integer, partial_year: integer,
-    }),
+    }, { first_contract_end: nullable(day) }),
     termination_reasons: ranked,
     audits: record({
       count: integer, by_fy: counts, no_adverse_finding: integer, findings: ranked, sanctions: ranked,
@@ -226,7 +234,8 @@ export const schemas = {
       statement_period: nullable(array(date)), list_usd: amount, difference_usd: amount, includes: maybe,
       hospitals_summed: nullable(array(record(paid))), what_it_shows: maybe,
     })),
-    manufacturer_notices: array(record({ ...evidence, manufacturer: text, directory_date: day, dates_stated: strings })),
+    manufacturer_notices: array(extended({ ...evidence, manufacturer: text, directory_date: day, dates_stated: strings },
+      { text_read: { ...flag, description: "False means unread text. An empty date list means no match was extracted." } })),
     earlier_participants: array(record({
       ccn: text, name: text, county_fips: maybe, status_label: text, export_checked: day,
       evidence: array(record({

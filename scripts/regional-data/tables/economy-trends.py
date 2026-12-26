@@ -78,25 +78,23 @@ def build(raw):
                     rows.append(row(area, measure, label, unit, str(year), other, number(text) if status == "reported" else "", status))
     weeks = t.bfs_weeks(raw)
     county = t.read_bfs_county(raw)
-    states, nation = t.read_bfs_weekly(raw)
+    weekly = t.read_bfs_weekly(raw, weeks)
     for area in AREAS:
         for year in t.YEARS:
-            start, end, count = weeks[year]
-            period, conflict = f"{start}/{end}", t.week_conflict(start, end, count)
-            noted = lambda text: " · ".join(filter(None, (text, conflict)))
+            calendar = weeks[year]
+            period = f"{calendar.start}/{calendar.end}"
+            noted = lambda text: " · ".join(filter(None, (text, calendar.note)))
             if area[1] == "county":
                 text = county[area[0]][year][0]
                 value, other = (int(float(text)) if text else None), "annual count with added statistical noise"
             else:
-                total, counted = (states[{"42000": "PA", "34000": "NJ"}[area[0]]] if area[1] == "state" else nation)[year]
-                if counted != count:
-                    raise ValueError(f"weekly counts for {area[0]} {year}: {counted} of {count}")
-                value, other = total, "calculated · sum of weekly counts, each published rounded to the nearest 10"
+                value = weekly[{"42000": "PA", "34000": "NJ", "US000": "US"}[area[0]]][year]
+                other = "calculated · sum of weekly counts, each published rounded to the nearest 10"
             status = "reported" if value is not None else "missing"
             rows.append(row(area, "bfs-applications", "New business applications in the BFS year (52 or 53 weeks)", "applications", period, noted(other), str(value) if value is not None else "", status))
-            rows.append(row(area, "bfs-weeks", "Weeks in the BFS year", "weeks", period, conflict, str(count), "reported"))
+            rows.append(row(area, "bfs-weeks", "Weeks in the BFS year", "weeks", period, calendar.note, str(calendar.weeks), "reported"))
             if value is not None:
-                per_week = (Decimal(value) / count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                per_week = (Decimal(value) / calendar.weeks).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                 rows.append(row(area, "bfs-applications-per-week", "New business applications per week", "applications per week", period, noted("calculated"), number(per_week), "reported"))
     key = lambda r: tuple(r[c] for c in COLUMNS[:5] + COLUMNS[8:13])
     rows.sort(key=key)

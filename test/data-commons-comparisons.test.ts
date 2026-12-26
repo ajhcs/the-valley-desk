@@ -27,7 +27,7 @@ function fixture() {
   return { db, d1 };
 }
 
-test("the reviewed source projection yields four distinct nine-county comparisons in both publisher years", async (t) => {
+test("the reviewed source projection yields four distinct nine-county comparisons in every publisher year", async (t) => {
   const { db, d1 } = fixture();
   t.after(() => db.close());
   const initial = await loadCountyComparisons(d1);
@@ -39,10 +39,6 @@ test("the reviewed source projection yields four distinct nine-county comparison
   for (const { slug } of initial.presets) {
     for (const year of initial.years) {
       const result = await loadCountyComparisons(d1, slug, year);
-      if (slug === "business-applications" && year === "2020") {
-        assert.equal(result, null); // The publisher's calendar contradicts itself for 2020.
-        continue;
-      }
       assert.ok(result);
       assert.equal(result.counties.length, 9);
       assert.equal(new Set(result.counties.map((c) => c.fips)).size, 9);
@@ -124,8 +120,38 @@ test("Census year labels never combine different week windows into one county ra
   assert.equal(await loadCountyComparisons(d1, "business-applications", "2025"), null);
   assert.equal((await loadCountyComparisons(d1, "business-applications"))?.year, "2024");
   const series = (await countySeries(d1)).find((s) => s.slug === "business-applications")!;
-  // Census lists 52 weekly counts for 2020 dates that span 53 weeks, so 2020 is never ranked.
-  assert.deepEqual(Object.keys(series.periods), ["2015", "2016", "2017", "2018", "2019", "2021", "2022", "2023", "2024"]);
+  assert.deepEqual(Object.keys(series.periods), ["2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024"]);
+  assert.equal(series.periods["2020"]?.["42101"], 34830); // The explorer keeps the annual total.
+});
+
+test("the 52 Census observations in 2020 cover 53 weeks and the comparison shows both units", async (t) => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const comparison = await loadCountyComparisons(d1, "business-applications", "2020");
+  assert.equal(comparison?.periodLabel, "Dec 29, 2019 – Jan 2, 2021 · 53 weeks");
+  assert.equal(comparison.otherPeriodLabel, "Dec 30, 2018 – Dec 28, 2019 · 52 weeks");
+  assert.equal(comparison.counties.find(c => c.fips === "42101")?.weeklyAverage, 34830 / 53);
+  const at = (year: number) => comparisonView(d1, new URL("https://example.org/discover/data?view=comparisons&compare=business-applications&left=42101&right=42017&year=" + year));
+  const { content } = await at(2020);
+  assert.match(content, /9 of 9 counties reporting/);
+  assert.match(content, /\+28,537/);
+  assert.match(content, /34,830<\/a><br><small class="muted">657\.17/);
+  assert.match(content, /21,560<\/a><br><small class="muted">414\.62/);
+  assert.match(content, /average applications per week/);
+  assert.match((await at(2021)).content, /combined the last two weeks of 2020/);
+  assert.doesNotMatch((await at(2025)).content, /combined the last two weeks of 2020/);
+  assert.doesNotMatch((await comparisonView(d1, new URL("https://example.org/discover/data?view=comparisons"))).content, /per week/);
+  db.exec(`UPDATE commons_records SET fields=json_set(fields,'$.business_applications.status','suppressed')
+    WHERE id='business-economy:bfs:42101:2020'`);
+  assert.doesNotMatch((await at(2020)).content, /657\.17|34,830/);
+  db.exec(`UPDATE commons_records SET fields=json_set(fields,'$.weeks_in_period',52)
+    WHERE source_id='census-bfs-county-applications' AND period_end='2021-01-02'`);
+  assert.equal((await at(2020)).status, 404);
+  // A consistent 52-week span across all counties still fails the publisher calendar.
+  db.exec(`UPDATE commons_records SET period_end='2020-12-26'
+    WHERE source_id='census-bfs-county-applications' AND period_end='2021-01-02'`);
+  assert.equal((await at(2020)).status, 404);
+  assert.doesNotMatch((await at(2021)).content, /combined the last two weeks of 2020/);
 });
 
 test("the reviewed business index and record link to the named two-county comparison", async (t) => {

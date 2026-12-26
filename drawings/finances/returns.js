@@ -50,17 +50,34 @@ export const VIEWS = {
 };
 export const sideOf = (view, id) => (id === VIEWS[view].gap.id ? "gap" : ["A", "B"].find((s) => VIEWS[view][s].parts.some((p) => p.id === id)) ?? null);
 
-const filedKey = (id) => (/^\d{18}$/.test(id) ? id.slice(0, 4) + id.slice(5, 8) : id.replace(/\D/g, "").slice(0, 8)); // a file number is the year, a batch digit, then the day of the year
 const spans = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 2629.8e6);
 
 const mon = (t) => new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
-/** A filer with its returns, oldest first. Of a period filed twice the one marked as replaced gives way, or, where neither is marked, the one with the earlier file number; it is kept as .first.
- *  Most pairs have the same totals. Fox Chase Cancer Center filed other amounts the second time for June 2010 and June 2011 (.differs); the University of Pennsylvania, June 2015, only splits line 24 differently. */
+// Show one set of amounts per period without inferring filing dates from IRS file numbers.
+// A marked amendment is a display choice when the source has no replacement order.
+function forPeriod(files) {
+  const available = files.filter((x) => !x.replaced);
+  const candidates = available.length ? available : files;
+  const amendments = candidates.filter((x) => x.marked === 1);
+  const picked = amendments.length === 1 ? amendments[0] : candidates.reduce((a, b) => a.id < b.id ? a : b);
+  const others = files.filter((x) => x !== picked);
+  const unordered = others.length > 0 && available.length !== 1;
+  const differs = others.some((x) => Object.keys(picked.v).some((k) => picked.v[k] !== x.v[k]));
+  const choice = unordered ? (amendments.length === 1 ? "marked amendment shown" : "lowest file number shown") : "";
+  return { ...picked, others, unordered, choice, differs };
+}
+
+/** A filer’s periods, oldest first. Keep all the source returns for each period together. */
 export function gather(f) {
   const h = { ein: f.ein, name: f.who.name, who: identify(f), list: [], missing: [] };
-  for (const x of [...f.returns].sort((a, b) => a.e.localeCompare(b.e) || (b.replaced ?? 0) - (a.replaced ?? 0) || filedKey(a.id).localeCompare(filedKey(b.id)))) {
+  const periods = new Map();
+  for (const x of f.returns) {
+    const key = `${x.s}/${x.e}`;
+    if (!periods.has(key)) periods.set(key, []);
+    periods.get(key).push(x);
+  }
+  for (const x of [...periods.values()].map(forPeriod).sort((a, b) => a.e.localeCompare(b.e) || a.s.localeCompare(b.s))) {
     const last = h.list.at(-1), r = { ...x, months: spans(x.s, x.e), year: x.e.slice(0, 4) };
-    if (last && last.s === r.s && last.e === r.e) { r.first = last; r.differs = Object.keys(r.v).some((k) => (r.v[k] ?? 0) !== (last.v[k] ?? 0)); r.key = last.key; h.list[h.list.length - 1] = r; continue; }
     const hole = last ? spans(last.e, r.s) : 0; if (hole > 1) { const year = r.s.slice(0, 4) === last.e.slice(0, 4) ? r.s.slice(0, 4) : String(Number(last.e.slice(0, 4)) + 1), end = String(Number(year) + Math.max(1, Math.round(hole / 12)) - 1); h.missing.push({ before: r, months: hole, year, label: end === year ? year : `${year} to ${end}`, span: `${mon(Date.parse(last.e) + 864e5)} to ${mon(Date.parse(r.s) - 864e5)}` }); }
     r.key = last?.year === r.year ? r.e.slice(0, 7) : r.year; h.list.push(r);
   }
@@ -72,8 +89,8 @@ export function gather(f) {
 /** Line 24 of Part IX: up to six amounts the filer names in its own words. Through tax year 2010 the last is 24f, after that 24e. */
 function residual(r, m, words = {}) {
   const total = (k) => m[k] ?? {}, last = r.s < "2011" ? "f" : "e", out = [];
-  for (let i = 1; i < 6; i++) { const x = total(`OtherExpenses[${i}]`); if (x.all) out.push({ n: `24${"abcde"[i - 1]}`, name: words["abcde"[i - 1]] ?? "Named on the return", ...x, v: x.all }); }
-  const x = total("AllOtherExpenses"); if (x.all) out.push({ n: `24${last}`, name: "Rest of line 24", ...x, v: x.all });
+  for (let i = 1; i < 6; i++) { const x = total(`OtherExpenses[${i}]`); if (Number.isFinite(x.all)) out.push({ n: `24${"abcde"[i - 1]}`, name: words["abcde"[i - 1]] ?? "Named on the return", ...x, v: x.all }); }
+  const x = total("AllOtherExpenses"); if (Number.isFinite(x.all)) out.push({ n: `24${last}`, name: "All other expenses", ...x, v: x.all });
   return out.sort((a, b) => b.v - a.v);
 }
 /** Part XI: how net assets went from the first day of the year to the last. */
@@ -94,7 +111,7 @@ function divide(h) {
   const of = new Map(h.list.map((r) => [r.id, {}]));
   for (const r of h.list) for (const [f, v] of Object.entries(r.lines)) { const t = of.get(r.id), k = f.split("/")[0].replace(/\[\d+\]$/, "").replace(/Grp$/, ""); t[k] = (t[k] ?? 0) + v; }
   for (const r of h.list) {
-    const t = of.get(r.id), known = /^\d+$/.test(r.id); // the three scanned pages have totals and no lines; a return with few lines is still whole
+    const t = of.get(r.id), known = /^\d+$/.test(r.id); // Scans have Part I totals and a separate transcription of 24a–e.
     for (const [view, V] of Object.entries(VIEWS)) {
       const out = r[view] = { a: r.v[V.A.total], b: r.v[V.B.total] };
       for (const s of ["A", "B"]) {
@@ -103,9 +120,13 @@ function divide(h) {
           return { id: p.id, name: p.name, side: s, v, line: p.line, less: p.less, lines };
         });
         for (const p of parts) if (p.id === "grants" && r.v.members && !r.v.grants) p.name = "Benefits to members";
-        for (const p of parts) if (p.less) { const n = parts.find((x) => x.id === p.less); p.v -= n.v; if (!known) { n.unknown = p.unknown = true; p.name = "Other than pay"; } }
+        for (const p of parts) if (p.less) { const n = parts.find((x) => x.id === p.less); p.v -= n.v; if (!known) { n.unknown = p.unknown = true; p.name = "Other expenses incl. services"; } }
         for (const p of parts) for (const l of p.lines) if (V === VIEWS.money && s === "B" && l.n === "24" && Math.abs(sum(r.rest.map((x) => x.v)) - l.v) < 7) l.subs = r.rest;
-        for (const p of parts) if (Math.abs(sum(p.lines.map((l) => l.v)) - p.v) > 6) p.lines = [];
+        for (const p of parts) {
+          // Keep a reported subtotal even when we cannot reconstruct its detail from this return.
+          if (Math.abs(sum(p.lines.map((l) => l.v)) - p.v) > 6) p.lines = [];
+          p.noDetail = !p.line && (!known || (!p.lines.length && p.v !== 0));
+        }
         out[s] = parts; out[`whole${s}`] = !!total && ((view === "balance" && !known) || Math.abs(sum(parts.map((p) => p.v)) - total) > Math.max(6, Math.abs(total) * 1e-5)); // one return, Temple University Health System for June 2016, misses its own total by $860 // the total is known and its parts are not
       }
     }
@@ -132,7 +153,23 @@ export const ended = (r) => new Date(r.e).toLocaleDateString("en-US", { timeZone
 export const lastDay = (r) => dated(r.e);
 export const span = (r) => (r.months < 11 ? `${r.months} months ended ${lastDay(r)}` : `fiscal year ended ${lastDay(r)}`);
 /** What a reader must know about a return before using it. */
-export const flags = (r) => [r.months < 11 && `${r.months} months`, r.first && (r.differs ? "filed twice with different amounts" : "filed twice"), (r.marked === 1 || r.first?.marked === 1) && "marked amended"].filter(Boolean);
+export const flags = (r) => [
+  r.months < 11 && `${r.months} months`,
+  r.others.length && `${r.others.length + 1} returns${r.differs ? " with different amounts" : ""}`,
+  r.unordered && "filing order unknown",
+  r.choice || (r.marked === 1 && "marked amended"),
+].filter(Boolean);
+
+/** Identify the exact file in the drawing and give each other return its own amounts and link. */
+export function filingSources(r) {
+  return [r, ...r.others].map((file) => {
+    const which = file === r ? "Shown" : file.replaced ? "Replaced return" : "Other return";
+    const mark = file.marked === 1 ? ", marked amended" : file.marked === 0 ? ", not marked amended" : "";
+    const label = `${which}, IRS file ${file.id}${mark}`;
+    const totals = `revenue ${full(file.v.revenue)}, expenses ${full(file.v.expenses)}, net assets ${full(file.v.net)}`;
+    return { label, totals, url: file.url };
+  });
+}
 /* Figures that agree. An amount is shown in millions, billions or dollars, and every figure of a sum takes another decimal until the sum holds as shown. Past three decimals the dollars stand in full. */
 const ALL = 4, step = (v, d) => { const a = Math.abs(v); return d >= ALL || a < 999.5e3 ? 1 : a >= 999.95e6 ? 1e9 / 10 ** (d + 1) : 1e6 / 10 ** d; }, seen = (v, d) => { const u = step(v, d); return Math.sign(v) * Math.round(Math.abs(v) / u) * u; };
 /** An amount with d decimals of a million. */

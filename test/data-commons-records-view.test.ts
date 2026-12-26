@@ -149,17 +149,21 @@ test("a cost report whose amounts are all blank stays listed as a filing with no
   assert.match(listed, /1<\/strong> reviewed record/);
 });
 
-test("an impossible or repeated injury report and a whole-university return say so beside their amounts", async (t) => {
+test("a screened or repeated injury report and a whole-university return say so beside their amounts", async (t) => {
   const { read, db } = fixture();
   t.after(() => db.close());
   const insert = db.prepare("INSERT INTO commons_records VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
   const add = (id: string, type: string, fields: object) => insert.run(id, "institutions", "registry", "hospital:" + id, "hospital", type,
     "2025-01-01", "2025-12-31", "42101", "reported", id, "https://example.org/row", "row", JSON.stringify(fields));
   add("a:hours", "occupational-injury-summary", { establishment_name: "First Hospital", injuries: 5, usable_for_rates: false, rate_note: "Not usable for rates: 9 hours each" });
+  add("a:qualified", "occupational-injury-summary", { establishment_name: "Third Hospital", injuries: 7, usable_for_rates: true,
+    passes_hours_screen: false, rate_note: "Use this rate with caution." });
   add("a:repeat", "occupational-injury-summary", { establishment_name: "Second Hospital", injuries: 5, counts_in_totals: false, repeat_note: "Repeat: establishment 1" });
   add("a:bond", "tax-exempt-bond-filing", { name_as_reported: "A University", issue_price_usd: 10, issuer_name: "One Authority", issuer_name_as_filed: "ONE AUTH", filer_scope: "Return of the whole university" });
   const list = (await read("source_id=registry")).content;
-  assert.match(list, /First Hospital[\s\S]*?<strong>Filed hours cannot be right<\/strong>/);
+  assert.match(list, /First Hospital[\s\S]*?<strong>Rate withheld<\/strong>/);
+  assert.match(list, /Third Hospital[\s\S]*?<strong>Use rate with caution<\/strong>/);
+  assert.match((await read("id=a:qualified")).content, /<p class="rr-caution">Use this rate with caution.<\/p>/);
   assert.match(list, /Second Hospital[\s\S]*?<strong>Repeats another report<\/strong>/);
   assert.match(list, /One Authority/);
   assert.match((await read("id=a:hours")).content, /<p class="rr-caution">Not usable for rates: 9 hours each<\/p>/);

@@ -1,7 +1,7 @@
 // Every return as a row, in step with the drawing: totals, the gap, what changed, and in each record every part of both sheets with its change.
 import { h } from "../shared/page.js";
 import { list, download, gap, figure } from "../shared/evidence.js";
-import { VIEWS, dated, full, change, share, flags, owed } from "./returns.js";
+import { VIEWS, dated, full, change, share, flags, filingSources, owed } from "./returns.js";
 
 const NONE = gap("unreported", "no return"), LINES = gap("unreported", "not in our collection"), FIRST = gap("na", "no earlier return"), MARK = gap("unreported", "not recorded");
 const of = (get) => (x) => (x.r ? get(x.r, x) : NONE);
@@ -19,7 +19,7 @@ const COLUMNS = [
 
 const THINGS = ["return", "returns"]; // a row for a stretch with no return is counted, and said to be
 export function returnList({ ref, ...o }) {
-  const t = list({ name: "Returns", things: THINGS, columns: COLUMNS, sort: ["end", "down"], keep: true, search: (x) => (x.r ? [dated(x.r.e), x.r.id, ...flags(x.r)] : ["no return missing"]), record: (x) => record(x, ref), ...o });
+  const t = list({ name: "Returns", things: THINGS, columns: COLUMNS, sort: ["end", "down"], keep: true, search: (x) => (x.r ? [dated(x.r.e), x.r.id, ...x.r.others.map((o) => o.id), ...flags(x.r)] : ["no return missing"]), record: (x) => record(x, ref), ...o });
   t.rowsFor = (hosp) => ((THINGS[1] = hosp.missing.length ? "returns and gaps" : "returns"), [...hosp.list.map((r) => ({ id: r.key, r })), ...hosp.missing.map((m) => ({ id: `none${m.year}`, year: m.year, months: m.months, label: m.label, span: m.span }))]);
   return t;
 }
@@ -29,13 +29,18 @@ const reopened = (r) => ["a", "b"].filter((s) => Math.abs(r.reopens?.[s] ?? 0) >
 function record({ r, months, span }, ref) {
   if (!r) return { facts: [["Without a return", `${months} months, ${span}`]] }; const f = ref(r);
   const rows = Object.values(VIEWS).flatMap((V) => { const v = V === VIEWS.money ? "money" : "balance", x = r[v], y = f?.[v]; return ["A", "B"].flatMap((s) => { const parts = x[`whole${s}`] ? [] : x[s], tot = s === "A" ? x.a : x.b, was = y && (s === "A" ? y.a : y.b); return [...parts.map((p) => { const q = y && !y[`whole${s}`] ? y[s].find((n) => n.id === p.id) : null; return [p.name, p.unknown && p.id === "services" ? LINES.word : full(p.v), !q || q.unknown || p.unknown ? "" : change(p.v - q.v)]; }), [V[s].name, full(tot), f ? change(tot - was) : "", true]]; }).concat([[V.gap.net, full(x.a - x.b), f ? change(x.a - x.b - (y.a - y.b)) : "", true]]); });
-  return { ids: [["IRS file", r.id]], facts: [["First day", dated(r.s)], ...reopened(r), ["Amended", r.marked === 1 ? "marked amended" : r.marked === 0 ? "not marked" : MARK], ...(r.differs ? [["First filed with", `revenue ${full(r.first.v.revenue)}, expenses ${full(r.first.v.expenses)}, net assets ${full(r.first.v.net)}`]] : []), ...(f ? [] : [["Change", FIRST]])],
+  if (r.scan24) rows.push(...r.scan24.map(({ n, name, v }) => [`Part IX ${n} · ${name}`, full(v), ""]));
+  return { ids: [["IRS file", r.id]], facts: [["First day", dated(r.s)], ...reopened(r), ["Amended", r.marked === 1 ? "marked amended" : r.marked === 0 ? "not marked" : MARK], ...(r.unordered ? [["Filing order", `Unknown, ${r.choice}`]] : []), ...filingSources(r).slice(1).map(({ label, totals }) => [label, totals]), ...(f?.unordered ? [["Comparison", `${dated(f.e)}, ${f.choice}, filing order unknown`]] : []), ...(f ? [] : [["Change", FIRST]])],
     more: h("table", { class: "parts" }, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Part"), h("th", { scope: "col" }, "Dollars"), h("th", { scope: "col" }, f ? `From ${dated(f.e).replace(/^(\w{3})\w*/, "$1")}` : ""))), h("tbody", {}, rows.map(([n, v, d, b]) => h("tr", { class: b ? "sum" : null }, h("th", { scope: "row" }, n), h("td", {}, v), h("td", {}, d))))),
-    links: [[r.url.endsWith(".zip") ? "IRS archive holding the return" : "The return", r.url], ...(r.first ? [["The return as first filed", r.first.url]] : [])] };
+    links: filingSources(r).map(({ label, url }) => [label, url]) };
 }
 
-/** Every return as filed, one to a row: unrounded dollars, each part and line of the form in its own column. */
 export function saveReturns(cur, table) {
+  download(returnFile(cur, table));
+}
+
+/** One row per period, including links to the other filings for the same period. */
+export function returnFile(cur, table) {
   const { hosp } = cur, w = hosp.who, cols = [], money = (id, head, value, means) => cols.push({ id, head, unit: "$", value: of(value), means });
   cols.push({ id: "start", head: "First day", unit: "date", value: of((r) => r.s) }, { id: "end", head: "Last day", unit: "date", value: (x) => (x.r ? x.r.e : gap("unreported", `no return for ${x.span}`)) }, { id: "file", head: "IRS file number", value: of((r) => `IRS ${r.id}`) });
   for (const [v, V] of Object.entries(VIEWS)) {
@@ -43,16 +48,31 @@ export function saveReturns(cur, table) {
       money(`${v}${s}`, V[s].name, (r) => (s === "A" ? r[v].a : r[v].b), `${V[s].name}, total`);
       V[s].parts.forEach((p, j) => {
         money(p.id, `${V[s].name}: ${p.name}`, (r) => (r[v][`whole${s}`] || r[v][s][j].unknown ? LINES : r[v][s][j].v), `Form 990 ${V[s].of}${p.line ? ` line ${p.line}` : p.lines.length ? ` lines ${p.lines.map((l) => l.n).join(", ")}` : ""}`);
-        for (const l of p.lines) if (hosp.list.some((r) => r[v][s][j].lines.some((n) => n.n === l.n))) money(`${v}${s}${l.n}`, `${V[s].of} line ${l.n}, ${l.name}`, (r) => (r[v][`whole${s}`] || r[v][s][j].unknown ? LINES : r[v][s][j].lines.find((n) => n.n === l.n)?.v ?? 0));
+        for (const l of p.lines) if (hosp.list.some((r) => r[v][s][j].lines.some((n) => n.n === l.n))) money(`${v}${s}${l.n}`, `${V[s].of} line ${l.n}, ${l.name}`, (r) => (r[v][`whole${s}`] || r[v][s][j].unknown || r[v][s][j].noDetail ? LINES : r[v][s][j].lines.find((n) => n.n === l.n)?.v ?? 0));
       });
     }
     money(`${v}gap`, V.gap.net, (r) => r[v].a - r[v].b, v === "money" ? "Part I line 19, the total Form 990 result; not operating result or cash flow" : "Part I line 22, assets less debts");
   }
   for (const [s, n] of [["a", "Assets"], ["b", "Debts"]]) money(`open${s}`, `${n} on the first day`, (r) => r.opened[s] ?? LINES, `Part I line ${s === "a" ? 20 : 21}, beginning of year`), money(`reopen${s}`, `${n} on the first day less the last return’s last day`, (r) => { const l = hosp.list, j = l.indexOf(r), was = l[j - 1]; return !was ? FIRST : hosp.missing.some((m) => m.before === r) ? gap("na", "no return just before") : r.opened[s] === undefined ? LINES : r.opened[s] - was.balance[s]; }, "not zero where the next return opens at another amount");
   for (const [k, n, m] of [["all", "Owed per $100 owned", "Part X line 26 divided by line 16, times 100"], ["borrowed", "Bonds and loans per $100 owned", "Part X lines 20 and 22 to 24, divided by line 16, times 100"]]) cols.push({ id: `per${k}`, head: n, unit: "$", decimals: 2, value: of((r) => (k !== "all" && r.balance.wholeB ? LINES : owed(r)?.[k] ?? gap("na", "nothing owned"))), means: m });
-  for (const n of ["24a", "24b", "24c", "24d", "24e", "24f"]) if (hosp.list.some((r) => r.rest.some((x) => x.n === n))) void money(n, `Part IX line ${n}`, (r) => (r.money.B.some((p) => p.unknown) ? LINES : r.rest.find((x) => x.n === n)?.v ?? 0), n > "24d" ? "the rest of line 24, or an amount the filer named" : "an amount the filer named in its own words; the next column has them"), n < "24e" && cols.push({ id: `${n}w`, head: `Part IX line ${n}, as named on the return`, value: of((r) => (r.money.B.some((p) => p.unknown) ? LINES : r.rest.find((x) => x.n === n)?.name ?? gap("na", "line left blank"))) });
-  cols.push({ id: "pct", head: "Revenue less expenses, share of revenue", unit: "%", value: of((r) => (r.money.a > 0 ? (r.money.a - r.money.b) / r.money.a * 100 : gap("na", "revenue not above zero"))) }, { id: "months", head: "Months covered", unit: "months", value: of((r) => r.months) }, { id: "times", head: "Times filed", value: of((r) => (r.first ? 2 : 1)) }, { id: "marked", head: "Marked amended", value: of((r) => (r.marked === 1 ? "yes" : r.marked === 0 ? "no" : MARK)) }, { id: "link", head: "Return", value: of((r) => r.url) });
+  if (hosp.list.some((r) => r.id.startsWith("pdf-"))) {
+    money("other-including-services", "Other expenses including outside services",
+      (r) => Number.isFinite(r.v.othexp) && Number.isFinite(r.v.fund) ? r.v.othexp + r.v.fund : LINES,
+      "Part I lines 16a and 17 combined. Includes outside services that cannot be split out on the scans.");
+  }
+  const line24 = (r, n) => (r.scan24 ?? (r.money.B.some((p) => p.unknown) ? [] : r.rest)).find((x) => x.n === n);
+  const absent = (r, n) => n === "24f" && r.s >= "2011" ? gap("na", "not on this form") : r.money.B.some((p) => p.unknown) ? LINES : gap("unreported", "no amount reported");
+  for (const n of ["24a", "24b", "24c", "24d", "24e", "24f"]) {
+    if (!hosp.list.some((r) => line24(r, n))) continue;
+    money(n, `Part IX line ${n}`, (r) => line24(r, n)?.v ?? absent(r, n), n > "24d" ? "the rest of line 24, or an amount the filer named" : "an amount the filer named in its own words; the next column has them");
+    if (n <= "24e") cols.push({ id: `${n}w`, head: n === "24e" ? "Part IX line 24e, expense name before 2011 or all other expenses" : `Part IX line ${n}, as named on the return`, value: of((r) => line24(r, n)?.name ?? absent(r, n)) });
+  }
+  cols.push({ id: "pct", head: "Revenue less expenses, share of revenue", unit: "%", value: of((r) => (r.money.a > 0 ? (r.money.a - r.money.b) / r.money.a * 100 : gap("na", "revenue not above zero"))) }, { id: "months", head: "Months covered", unit: "months", value: of((r) => r.months) }, { id: "times", head: "Times filed", value: of((r) => r.others.length + 1) }, { id: "marked", head: "Marked amended", value: of((r) => (r.marked === 1 ? "yes" : r.marked === 0 ? "no" : MARK)) }, { id: "link", head: "Return", value: of((r) => r.url) });
+  if (hosp.list.some((r) => r.others.length)) cols.push(
+    { id: "filing", head: "Filing details", value: of((r) => flags(r).join(", ") || "one return") },
+    { id: "others", head: "Other IRS files for this period", value: of((r) => filingSources(r).slice(1).map(({ label, totals, url }) => `${label}, ${totals}, ${url}`).join(" | ") || gap("na", "no other return")) },
+  );
   const l = hosp.list, rows = table.isOpen ? table.rows : [...table.rowsFor(hosp)].sort((a, b) => (a.r?.e ?? `${a.year}-12`).localeCompare(b.r?.e ?? `${b.year}-12`));
-  download({ file: `form-990-${hosp.ein}`, what: `Form 990 returns filed by ${w.filer}, EIN ${w.ein}, for ${hosp.name}`, choices: { Hospital: hosp.name, Scope: w.scope, "Return on the page": `${dated(cur.r.s)} to ${dated(cur.r.e)}`, Sheets: VIEWS[cur.view].name, ...(cur.per ? { "Shown as": "owed per $100 owned" } : {}), ...(cur.on ? { "Compared with": cur.against === "before" ? "the return before" : cur.against } : {}) }, shown: `${rows.length} rows, one per return or missing year`, dates: `${dated(l[0].s)} to ${dated(l.at(-1).e)}`,
-    definitions: ["Dollars as filed, of that year, not adjusted for prices", "Zero is a blank or zero line on the return", "Names of lines 24a to 24e are the filer’s own words, and they and the amended mark were read from each return’s own file on December 24, 2026", ...(!hosp.list.some((r) => r.first) ? [] : [hosp.list.some((r) => r.differs) ? "Where a period was filed twice the later return is given; the first returns for June 2010 and June 2011 had other amounts" : "Where a period was filed twice the later return is given; both have the same totals"])], source: ["IRS Form 990 returns", "https://www.irs.gov/charities-non-profits/form-990-series-downloads"], columns: cols, rows });
+  return { file: `form-990-${hosp.ein}`, what: `Form 990 returns filed by ${w.filer}, EIN ${w.ein}, for ${hosp.name}`, choices: { Hospital: hosp.name, Scope: w.scope, "Return on the page": `${dated(cur.r.s)} to ${dated(cur.r.e)}`, Sheets: VIEWS[cur.view].name, ...(cur.per ? { "Shown as": "owed per $100 owned" } : {}), ...(cur.on ? { "Compared with": cur.against === "before" ? "the return before" : cur.against } : {}) }, shown: `${rows.length} rows, one per period or missing year`, dates: `${dated(l[0].s)} to ${dated(l.at(-1).e)}`,
+    definitions: ["Dollars as filed, of that year, not adjusted for prices", "For lines 24a to 24f, zero means the filer reported zero. Elsewhere a blank line may count as zero.", "Expense names and amendment marks come from each return’s own file", ...(hosp.list.some((r) => r.scan24) ? ["For scanned returns, we collected Part I totals and took Part IX lines 24a through 24e from page 10, column A. Other detail is unavailable. Line 24e is “All other expenses” on these forms."] : [])], source: ["IRS Form 990 returns", "https://www.irs.gov/charities-non-profits/form-990-series-downloads"], columns: cols, rows };
 }

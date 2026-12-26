@@ -318,6 +318,14 @@ function dotStrip(lanes: { name: string; note: string; dots: StripDot[] }[], opt
 
 // ---- the sections
 
+// Older releases have only the date-status counts. A reversed record can be future or ended.
+function contractBreakdown(row: Row) {
+  const network = obj(row.contract_network);
+  return num(network.dates_out_of_order) === undefined
+    ? `All records by date status, including any reversed dates · ${known(row.contracts_ended)} ended · ${known(row.contracts_future)} not yet started`
+    : `${known(network.ended)} ended · ${known(network.future)} not yet started · ${known(network.dates_out_of_order)} excluded for reversed dates`;
+}
+
 function band(overview: Row, state: State) {
   const b = obj(overview.band);
   const counties = list(overview.counties);
@@ -347,7 +355,7 @@ function band(overview: Row, state: State) {
   // Contracts and distinct addresses are different units.
   if (c) {
     tiles.push({ label: "Active pharmacy contracts", value: count(num(c.contracts_active) ?? 0),
-      note: `${num(c.pharmacies_active) !== undefined ? `at ${count(num(c.pharmacies_active)!)} pharmacy addresses · ` : ""}${count(num(c.contracts_ended) ?? 0)} ended · ${count(num(c.contracts_future) ?? 0)} not yet started${state.entity !== "all" ? " · all covered entities" : ""}` });
+      note: `${num(c.pharmacies_active) !== undefined ? `at ${count(num(c.pharmacies_active)!)} pharmacy addresses · ` : ""}${contractBreakdown(c)}${state.entity !== "all" ? " · all covered entities" : ""}` });
   } else if (state.entity === "all") {
     const jan = series(b.contracts_active_each_january);
     const value = num(b.contracts_active) ?? 0;
@@ -355,7 +363,7 @@ function band(overview: Row, state: State) {
     tiles.push({ label: "Active pharmacy contracts", value: count(value), trend: jan.map(([, v]) => v),
       trendName: `Active contracts each January, ${jan[0]?.[0] ?? ""}–${jan.at(-1)?.[0] ?? ""}`,
       change: changeFrom(value, num(b.contracts_jan2025), "Jan 2025"),
-      note: `${pharmacies !== undefined ? `at ${count(pharmacies)} distinct pharmacy addresses · ` : ""}${count(num(b.contracts_ended) ?? 0)} ended · ${count(num(b.contracts_future) ?? 0)} not yet started` });
+      note: `${pharmacies !== undefined ? `at ${count(pharmacies)} distinct pharmacy addresses · ` : ""}${contractBreakdown(b)}` });
   } else {
     const jan = all.filter(([k]) => k.endsWith("-01") && k >= "2014-01").map(([k, v]) => [k, bySplit(k, v)] as const);
     const last = all.at(-1);
@@ -407,21 +415,26 @@ function countySection(overview: Row, state: State) {
   const map = countyMap(counties.map((c) => ({ fips: str(c.county_fips), name: str(c.county), value: num(c.per_100k) ?? null, href: pageUrl(state, { county: str(c.county_fips) }) })),
     { name: "Participating 340B sites per 100K residents by county", caption: "Participating 340B sites per 100K residents." });
   const firstYear = series(obj(counties[0]!.participating_by_year))[0]?.[0] ?? "", lastYear = series(obj(counties[0]!.participating_by_year)).at(-1)?.[0] ?? "";
+  const hasNetwork = num(obj(b.contract_network).ended) !== undefined
+    && counties.every(c => num(obj(c.contract_network).ended) !== undefined);
+  const ends = (r: Row) => hasNetwork
+    ? `<td class="num">${known(obj(r.contract_network).ended)}</td><td class="num">${known(obj(r.contract_network).dates_out_of_order)}</td>`
+    : `<td class="num">${known(r.contracts_ended)}</td>`;
   const rows = shown.map((c) => {
     const name = str(c.county) || countyNames[str(c.county_fips)] || str(c.county_fips);
     const trend = series(obj(c.participating_by_year)).map(([, v]) => v);
-    return `<tr${c.county_fips === state.county ? ' aria-current="true"' : ""}><th scope="row">${a(pageUrl(state, { county: str(c.county_fips) }), name)}</th><td class="num">${count(num(c[siteField]) ?? 0)}</td><td class="num">${count(num(c.contracts_active) ?? 0)}</td><td class="num">${count(num(c.participating_hospital_sites) ?? 0)} · ${count(num(c.participating_other) ?? 0)}</td><td class="num">${known(c.parent_hospitals)} · ${known(c.parent_other_entities)}</td><td class="num">${count(num(c.contracts_ended) ?? 0)}</td><td class="spark-cell">${sparkline(trend, `${name} participating sites ${firstYear}–${lastYear}`)}</td></tr>`;
+    return `<tr${c.county_fips === state.county ? ' aria-current="true"' : ""}><th scope="row">${a(pageUrl(state, { county: str(c.county_fips) }), name)}</th><td class="num">${count(num(c[siteField]) ?? 0)}</td><td class="num">${count(num(c.contracts_active) ?? 0)}</td><td class="num">${count(num(c.participating_hospital_sites) ?? 0)} · ${count(num(c.participating_other) ?? 0)}</td><td class="num">${known(c.parent_hospitals)} · ${known(c.parent_other_entities)}</td>${ends(c)}<td class="spark-cell">${sparkline(trend, `${name} participating sites ${firstYear}–${lastYear}`)}</td></tr>`;
   }).join("");
   const sum = (field: string) => counties.reduce((s, c) => s + (num(c[field]) ?? 0), 0);
   const parentTotal = (key: string) => counties.every((c) => num(c[key]) !== undefined) ? count(sum(key)) : "—";
-  const total = `<tr class="is-total"><th scope="row">${state.county ? a(pageUrl(state, { county: undefined }), "Nine counties") : "Nine counties"}</th><td class="num">${count(state.entity === "all" ? num(b.participating) ?? sum("participating") : sum(siteField))}</td><td class="num">${count(num(b.contracts_active) ?? sum("contracts_active"))}</td><td class="num">${count(sum("participating_hospital_sites"))} · ${count(sum("participating_other"))}</td><td class="num">${parentTotal("parent_hospitals")} · ${parentTotal("parent_other_entities")}</td><td class="num">${count(num(b.contracts_ended) ?? sum("contracts_ended"))}</td><td></td></tr>`;
+  const total = `<tr class="is-total"><th scope="row">${state.county ? a(pageUrl(state, { county: undefined }), "Nine counties") : "Nine counties"}</th><td class="num">${count(state.entity === "all" ? num(b.participating) ?? sum("participating") : sum(siteField))}</td><td class="num">${count(num(b.contracts_active) ?? sum("contracts_active"))}</td><td class="num">${count(sum("participating_hospital_sites"))} · ${count(sum("participating_other"))}</td><td class="num">${parentTotal("parent_hospitals")} · ${parentTotal("parent_other_entities")}</td>${ends(b)}<td></td></tr>`;
   const sitesHead = state.entity === "hospital" ? "Participating hospital sites" : state.entity === "other" ? "Other participating sites" : "Participating sites";
-  const ledger = `<div class="table-scroll" tabindex="0" role="region" aria-label="340B by county"><table class="data-table county-ledger"><caption class="sr-only">Participating 340B sites and pharmacy contracts by county</caption><thead><tr><th scope="col">County</th><th class="num" scope="col">${sitesHead}</th><th class="num" scope="col">Active pharmacy contracts</th><th class="num" scope="col">Hospital sites · other sites</th><th class="num" scope="col">Hospital parents · other registration IDs</th><th class="num" scope="col">Ended contracts</th><th scope="col">${html(firstYear)}–${html(lastYear)}</th></tr></thead><tbody>${rows}${total}</tbody></table></div>`;
+  const ledger = `<div class="table-scroll" tabindex="0" role="region" aria-label="340B by county"><table class="data-table county-ledger"><caption class="sr-only">Participating 340B sites and pharmacy contracts by county</caption><thead><tr><th scope="col">County</th><th class="num" scope="col">${sitesHead}</th><th class="num" scope="col">Active pharmacy contracts</th><th class="num" scope="col">Hospital sites · other sites</th><th class="num" scope="col">Hospital parents · other registration IDs</th><th class="num" scope="col">Ended contracts</th>${hasNetwork ? '<th class="num" scope="col">Reversed dates</th>' : ""}<th scope="col">${html(firstYear)}–${html(lastYear)}</th></tr></thead><tbody>${rows}${total}</tbody></table></div>`;
   // One ledger line: where pharmacies serve mostly entities from outside the region.
   const pick = state.county ? shown[0] : [...counties].sort((p, q) => (num(q.outside_contracts_active_here) ?? 0) - (num(p.outside_contracts_active_here) ?? 0))[0];
   const site = obj(pick?.outside_top_site), mail = site.mail_order === true && (num(site.active) ?? 0) >= 100;
   const outsideHere = num(pick?.outside_contracts_active_here) ?? 0;
-  const line = pick ? `<p class="p340b-line">Contracts count under the county of the parent registration. ${html(str(pick.county))} entities hold <strong>${count(num(pick.contracts_active) ?? 0)}</strong> active contracts${num(pick.pharmacies_active) !== undefined ? ` at ${count(num(pick.pharmacies_active)!)} pharmacy addresses` : ""}; <strong>${count(outsideHere)}</strong> active contracts from entities registered outside the region use pharmacies there${mail ? `, <strong>${count(num(site.active) ?? 0)}</strong> of them at one mail-order site (${html(titleCase(str(site.name)))}, ${html(titleCase(str(site.city)))}, ${html(str(site.state))})` : ""}${!state.county && num(region.outside_active) !== undefined ? `. ${count(num(region.outside_active)!)} across the nine counties${num(region.outside_pharmacies_active) !== undefined ? `, at ${count(num(region.outside_pharmacies_active)!)} pharmacy addresses` : ""}` : ""}.${sum("sites_of_outside_hospitals") ? ` ${count(state.county ? num(pick.sites_of_outside_hospitals) ?? 0 : sum("sites_of_outside_hospitals"))} registered hospital sites here belong to hospitals elsewhere.` : ""}</p>` : "";
+  const line = pick ? `<p class="p340b-line">Contracts count under the county of the registration on each contract, including child sites. ${hasNetwork ? "Reversed dates are excluded from network counts." : "Ended counts include any reversed dates in this export."} ${html(str(pick.county))} entities hold <strong>${count(num(pick.contracts_active) ?? 0)}</strong> active contracts${num(pick.pharmacies_active) !== undefined ? ` at ${count(num(pick.pharmacies_active)!)} pharmacy addresses` : ""}; <strong>${count(outsideHere)}</strong> active contracts from entities registered outside the region use pharmacies there${mail ? `, <strong>${count(num(site.active) ?? 0)}</strong> of them at one mail-order site (${html(titleCase(str(site.name)))}, ${html(titleCase(str(site.city)))}, ${html(str(site.state))})` : ""}${!state.county && num(region.outside_active) !== undefined ? `. ${count(num(region.outside_active)!)} across the nine counties${num(region.outside_pharmacies_active) !== undefined ? `, at ${count(num(region.outside_pharmacies_active)!)} pharmacy addresses` : ""}` : ""}.${sum("sites_of_outside_hospitals") ? ` ${count(state.county ? num(pick.sites_of_outside_hospitals) ?? 0 : sum("sites_of_outside_hospitals"))} registered hospital sites here belong to hospitals elsewhere.` : ""}</p>` : "";
   const scope = `OPAIS export of ${html(when(str(overview.as_of)))} · ${a(`${api}/340b${state.county ? `?county=${state.county}` : ""}`, "JSON")}`;
   const units = `<p class="p340b-line">Hospital parents are participating registrations with no parent. Other registrations count once per parent ID in each county, or by 340B registration ID if no parent is listed. One organization can hold several IDs.</p>`;
   return section("Covered entities by county", scope, `<div class="side-pair is-map">${map}${ledger}</div>${units}${line}${volumeLine()}`, "counties");
@@ -461,8 +474,11 @@ function yearSection(overview: Row) {
   const registrations = rowsFor(numbers(y.registrations_started), numbers(y.registrations_ended));
   const partialNote = partial ? ` ${partial} (hatched) runs through ${when(asOf).replace(/, \d{4}$/, "")}.` : "";
   const future = num(y.future_contracts);
+  const firstEnd = str(y.first_contract_end);
+  const coverage = firstEnd ? ` The first end date in this export is ${when(firstEnd)}. Earlier zeros mean no ends appear in the export.`
+    : " The registry can omit earlier contracts. A zero means no matching records in this export.";
   const c = figure("columns", divergingColumns(contracts, { name: "Pharmacy contracts begun and ended by year", id: "contracts", upName: "began", downName: "ended", valueKeys: valueKeys(contracts) }),
-    `Pharmacy contracts.${partialNote}${future ? ` ${count(future)} contracts not yet started are not drawn.` : ""}`, "viz-end-first");
+    `Pharmacy contracts.${partialNote}${coverage}${future ? ` ${count(future)} contracts not yet started are not drawn.` : ""}`, "viz-end-first");
   const r = figure("columns", divergingColumns(registrations, { name: "Registrations started and ended by year", id: "registrations", upName: "started", downName: "ended", valueKeys: valueKeys(registrations).slice(0, 1), height: 170 }),
     `Registrations.${partialNote}`, "viz-end-first");
   const reasons = pairs(overview.termination_reasons);
@@ -498,7 +514,7 @@ const registerStatus = (c: Row) => {
   const base_ = status === "active" ? "Active in the register" : status === "future" ? "Not yet started" : "Ended";
   const closed = obj(c.store_closed);
   const reports = list(closed.reports).map((r) => `${str(r.publisher)} ${when(str(r.published))}`).join("; ");
-  return [base_, c.registered_outside === true ? "registered outside" : "", Object.keys(closed).length ? `store closed${reports ? ` (${reports})` : ""}` : ""].filter(Boolean).join(" · ");
+  return [base_, c.dates_out_of_order === true ? "reversed dates, excluded from network counts" : "", c.registered_outside === true ? "registered outside" : "", Object.keys(closed).length ? `store closed${reports ? ` (${reports})` : ""}` : ""].filter(Boolean).join(" · ");
 };
 
 /** The contracts of the chosen covered entity, active first, with the parent company beside the filed name. */
@@ -594,7 +610,7 @@ function networkSection(overview: Row, state: State, entity: { status: number; b
   const countyLabel = state.entity === "all" ? "Active contracts by entity county" : "Active contracts by county, all entity types";
   const side = `<div class="side-col"><p class="side-label">${countyLabel}</p>${meters(counties, countyLabel)}</div>`;
   const b = obj(overview.band), region = obj(overview.region);
-  const line = `<p class="p340b-line">${state.entity === "all" ? "" : "Across all entity types, "}<strong>${count(num(b.contracts_active) ?? 0)}</strong> active · <strong>${count(num(b.contracts_ended) ?? 0)}</strong> ended · <strong>${count(num(b.contracts_future) ?? 0)}</strong> not yet started${num(region.outside_active) !== undefined ? ` · ${count(num(region.outside_active)!)} more active contracts from entities registered outside the region use pharmacies here` : ""}</p>`;
+  const line = `<p class="p340b-line">${state.entity === "all" ? "" : "Across all entity types, "}<strong>${count(num(b.contracts_active) ?? 0)}</strong> active · ${html(contractBreakdown(b))}${num(region.outside_active) !== undefined ? ` · ${count(num(region.outside_active)!)} more active contracts from entities registered outside the region use pharmacies here` : ""}</p>`;
   return section("Pharmacy contracts by month", `Nine counties · ${html(who)}`, `<div class="side-pair"><div>${chart}</div>${side}</div>${line}${volumeLine()}${policyTable}`, "network");
 }
 
@@ -838,16 +854,18 @@ function comparisons(overview: Row) {
     ["Hospital or system", "Hospital statement", "CMS payment list", "Difference", "What each includes"], body)}`;
 }
 
-/** The manufacturer notices with the dates their text states, or "No date given" (D192). */
+/** Distinguish unread text, an unsuccessful search and legacy records without extraction evidence (D192). */
 function noticeSection(overview: Row) {
   const rows = list(overview.manufacturer_notices);
   if (!rows.length) return "";
   const body = rows.map((n) => {
     const dates = strings(n.dates_stated);
-    return [a(str(n.source_url), str(n.manufacturer)), html(when(str(n.directory_date))), html(dates.length ? dates.map(when).join("; ") : "No date given")];
+    const result = n.text_read === false ? "Notice text unread" : dates.length ? dates.map(when).join("; ")
+      : n.text_read === true ? "No effective date found in the text read" : "Date unknown";
+    return [a(str(n.source_url), str(n.manufacturer)), html(when(str(n.directory_date))), html(result)];
   });
   return section("Manufacturer notices", `${count(rows.length)} notices · 340B ESP directory`,
-    `${openTable("Manufacturer contract pharmacy notices", ["Manufacturer", "Directory date", "Dates stated in the notice"], body)}<p class="p340b-line">A notice can state several dates; none is picked as the one that took effect.</p>`, "notices");
+    `${openTable("Manufacturer contract pharmacy notices", ["Manufacturer", "Directory date", "Dates stated in the notice"], body)}<p class="p340b-line">The search looks for dates near words such as “effective” and “beginning”. It can miss dates or find several. The directory date is shown separately.</p>`, "notices");
 }
 
 /** The active contracts the register lists at stores that have closed (D216). */
@@ -970,8 +988,11 @@ function drugSection(data: DrugData, state: State) {
 function sources(overview: Row) {
   const rows = list(overview.sources);
   if (!rows.length) return "";
+  // Earlier releases counted some outside-hospital records twice across the two geographic views.
+  const showCount = (s: Row) => num(s.records) !== undefined
+    && (s.source_id !== "hrsa-340b-outside-hospitals" || num(obj(obj(overview.region).contract_network).total) !== undefined);
   return `<details class="figure-source"><summary>Sources · ${rows.length}</summary><dl>${rows.map((s) =>
-    `<dt>${html(str(s.publisher))}</dt><dd>${externalLink(str(s.url), str(s.title)) || html(str(s.title))}${num(s.records) !== undefined ? ` · ${count(num(s.records)!)} records` : ""}</dd>`).join("")}</dl></details>`;
+    `<dt>${html(str(s.publisher))}</dt><dd>${externalLink(str(s.url), str(s.title)) || html(str(s.title))}${showCount(s) ? ` · ${count(num(s.records)!)} records` : ""}</dd>`).join("")}</dl></details>`;
 }
 
 function filterRow(overview: Row, state: State, subjectName?: string, drugs?: Drug[]) {

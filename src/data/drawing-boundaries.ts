@@ -66,7 +66,7 @@ async function hospitals(db: CommonsDb) {
 }
 
 /** The pairs the drawing opens on, worked out by the drawing's own rules from two cells of the poverty table. */
-const opening = (db: CommonsDb) => kept(db, "boundaries-opening", MEASURES.poverty!.dataset, async () => {
+const opening = (db: CommonsDb) => kept(db, "boundaries-opening-full-lines", MEASURES.poverty!.dataset, async () => {
   const [num, den] = [MEASURES.poverty!.cells("all").num[0]!, MEASURES.poverty!.cells("all").den[0]!];
   const rows = await all<{ g: string; n: number | null; nv: number | null; d: number | null; dv: number | null }>(db, `SELECT substr(a.geo_id,7) AS g,a.value AS n,CASE WHEN a.high>=a.low THEN (a.high-a.low)*(a.high-a.low)/4.0 END AS nv,b.value AS d,CASE WHEN b.high>=b.low THEN (b.high-b.low)*(b.high-b.low)/4.0 END AS dv
     FROM json_each(?) t CROSS JOIN observations a ON a.measure_id=? AND a.geo_id='tract:'||t.value AND a.period=? CROSS JOIN observations b ON b.measure_id=? AND b.geo_id=a.geo_id AND b.period=a.period`, JSON.stringify(home.tracts.map((t) => t[0])), num, period, den);

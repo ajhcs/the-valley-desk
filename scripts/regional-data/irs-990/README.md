@@ -24,3 +24,7 @@ Reviewed returns of the filing organizations that run, or are the parent of, hos
 - `line-descriptions.json`: a plain-language description of each line the finance pages use (shown in "What each line counts").
 - `line_changes.py` (`--check` to verify) writes `line-changes.json`: returns whose opening assets differ from the previous closing assets (restated) and returns where charity care plus Medicaid, or total community benefits, moved more than twofold. Each carries the filer's Schedule O reason from `change-explanations.json`, or exactly "Filer gives no reason".
 - `filer-scope.json` holds a display name and flag for returns that cover a whole university; `mark_filer_scope.py` copies that text to the `filer_scope` field of pay and bond records of the same filer.
+
+## Scanned expense names
+
+`scan-expenses.json` pairs the printed labels on page 10, Part IX lines 24a–24e with column A dollars. Labels retain printed truncation. The finance drawing joins this supplement by IRS file, filer, period, source and total expenses. It leaves the reviewed amounts and amendment status intact. These 2018 and 2019 forms end line 24 at 24e, “All other expenses”. Only lines 24a–24d carry names chosen by the filer. No allocation across functions is inferred. These additions appear in return details and downloads and do not enter the D1 observations.

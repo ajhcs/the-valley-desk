@@ -51,6 +51,43 @@ class Unified340BTest(unittest.TestCase):
             self.assertEqual(unified_340b._disclosure_time(record), expected)
             self.assertEqual(unified_340b._disclosure_date(record), expected[0])
 
+    def test_network_and_date_status_counts_reconcile(self):
+        overview = self.overview
+        region = overview["region"]
+        network = region["contract_network"]
+        self.assertEqual(network, {"total": 4491, "active": 2483, "ended": 1953, "future": 55, "dates_out_of_order": 90})
+        self.assertEqual(overview["band"]["contract_network"], network)
+        self.assertEqual(region["contracts"], network["total"] + network["dates_out_of_order"])
+        self.assertEqual(overview["by_year"]["first_contract_end"], "2016-10-11")
+        self.assertEqual(sum(overview["by_year"]["contracts_ended"]), 1953)
+        expected = {"34005": (2, 0), "34007": (193, 3), "34015": (1, 0), "34021": (53, 0), "42017": (35, 2),
+                    "42029": (40, 0), "42045": (150, 2), "42091": (221, 2), "42101": (1258, 81)}
+        for c in overview["counties"]:
+            net = c["contract_network"]
+            self.assertEqual((net["ended"], net["dates_out_of_order"]), expected[c["county_fips"]])
+            self.assertEqual(net["total"] + net["dates_out_of_order"],
+                             sum(c["contracts_" + k] for k in ("active", "ended", "future")))
+        for k in network:
+            self.assertEqual(sum(c["contract_network"][k] for c in overview["counties"]), network[k])
+        future = {"fields": {"contract_status": "future", "begin_date": "2027-01-01", "termination_date": "2026-12-01"}}
+        same = {"fields": {"contract_status": "ended", "begin_date": "2026-12-01", "termination_date": "2026-12-01"}}
+        self.assertEqual(unified_340b._contract_counts([future, same]),
+                         {"total": 1, "active": 0, "ended": 1, "future": 0, "dates_out_of_order": 1})
+
+    def test_outside_contracts_count_once_per_source_and_in_both_views(self):
+        src = next(s for s in self.overview["sources"] if s["source_id"] == "hrsa-340b-outside-hospitals")
+        self.assertEqual(src["records"], 415)
+        self.assertEqual(src["record_types"], {"340b-registration": 157, "340b-contract-pharmacy": 258})
+        region = self.overview["region"]
+        self.assertEqual(region["outside_contracts"], 3337 + 16)
+        self.assertEqual(region["outside_contract_network"],
+                         {"total": 3320, "active": 2061, "ended": 1161, "future": 98, "dates_out_of_order": 33})
+        outside = {r["id"] for r in unified_340b._read(ROOT)["out"] if r["source_id"] == src["source_id"]}
+        listed = {b["record_id"] for _, _, kind, _, b in self.data["items"]
+                  if kind == "contract-pharmacies" and b.get("registered_outside")}
+        self.assertEqual(len(listed), 258)
+        self.assertEqual(len(outside & listed), 16)
+
     def test_band_matches_gallery(self):
         band = self.overview["band"]
         self.assertEqual(self.overview["as_of"], "2026-12-23")
@@ -319,6 +356,7 @@ class Unified340BTest(unittest.TestCase):
         self.assertTrue(all(a is None for a in kinds["no amount disclosed"]))
         notices = self.overview["manufacturer_notices"]
         self.assertEqual(len(notices), 36)
+        self.assertEqual([n["manufacturer"] for n in notices if not n["text_read"]], ["Leo Pharma Inc."])
         self.assertEqual(sorted(n["manufacturer"] for n in notices if not n["dates_stated"]), ["AbbVie", "Eisai", "Leo Pharma Inc.", "Sumitomo"])
 
     def test_remedy_table_and_comparisons(self):

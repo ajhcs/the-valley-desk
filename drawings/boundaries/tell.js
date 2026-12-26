@@ -116,7 +116,7 @@ export function finder({ places, pick }) {
 const missing = gap("na", "Unavailable");
 const withheld = (r) => gap("na", status(r));
 const COLUMNS = (ground, away) => [
-  { id: "pair", head: "Adjacent tracts", value: (r) => duo(ground, r), means: "the side with the higher rate first; each tract is named by the neighborhood or municipality that holds most of it" },
+  { id: "pair", head: "Adjacent tracts", keepName: true, value: (r) => duo(ground, r), means: "the side with the higher rate first; each tract is named by the neighborhood or municipality that holds most of it" },
   ...(away ? [{ id: "away", head: "Distance", unit: "miles", decimals: 1, first: "up", order: ["nearest first", "farthest first"], value: (r) => miles(r.b, away), means: `straight line from ${away.name} to the nearest point of the boundary` }] : []),
   { id: "gap", head: "Gap", unit: "points", decimals: 1, value: (r) => (r.gap === null ? withheld(r) : r.gap), show: (v, r) => gapText(r), means: "percentage points between the two rates, unrounded here; the page rounds the final difference" },
   { id: "margin", head: "Survey error", unit: "points", decimals: 1, first: "up", order: ["most precise first", "least precise first"], value: (r) => (r.m === null ? withheld(r) : r.m), show: (v) => give(v), means: "plus or minus on the gap, a 90% margin of error" },

@@ -93,9 +93,15 @@ const link = (url: string, name: string) => `<a href="${html(url)}">${html(name)
 function drawing(g: Graphic, origin: string, nonce: string | undefined, dataOnly: boolean, filtered: boolean) {
   const p = pagePath(g), data = record(g, origin);
   const { correction } = data;
-  const notice = correction ? `<p id="correction"><strong>Corrected ${displayDate(correction.date)}.</strong>
-    ${html(correction.note)} See ${correction.sources.map(s =>
-      link(s.url, s.pages ? s.name + ", pages " + s.pages.join(" and ") : s.name + " file")).join(" and ")}.</p>` : "";
+  const notice = correction ? [correction, ...(correction.previous ?? [])].map((item, i) => {
+    const links = item.sources.map(s => {
+      if ("pages" in s && s.pages) return link(s.url, s.name + ", pages " + s.pages.join(" and "));
+      if ("kind" in s && s.kind === "dataset") return link(s.url, s.name) + (s.locator ? " (" + html(s.locator) + ")" : "");
+      return link(s.url, s.name + " file");
+    });
+    return `<p${i === 0 ? ' id="correction"' : ""}><strong>Corrected ${displayDate(item.date)}.</strong>
+      ${html(item.note)} See ${links.join(links.length > 2 ? ", " : " and ")}.</p>`;
+  }).join("") : "";
   const d3 = g.slug === "hospital-labels" || g.slug === "hospital-repayments";
   const schema = {
     "@context": "https://schema.org", "@type": "Dataset", "@id": origin + p + "#data",

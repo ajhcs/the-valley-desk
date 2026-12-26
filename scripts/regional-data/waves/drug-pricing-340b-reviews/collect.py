@@ -105,7 +105,9 @@ def disclosures(out):
         out.append(rec('notice-dates:' + r['source_record_id'], '340b-manufacturer-notice-dated', r['subject_id'], r['subject_type'], {
             'notice_id': r['id'], 'manufacturer': r['fields']['manufacturer'], 'directory_date': r['period_start'], 'directory_date_meaning': 'Date shown in the 340B ESP directory, not necessarily the notice date',
             'effective_dates_stated_in_notice': n['effective_dates'] or None,
-            'date_status': 'dates stated in the notice are listed' if n['effective_dates'] else 'no effective date given in the notice text read',
+            'date_status': ('notice text unread' if not n['text_found'] else
+                            'dates stated in the notice are listed' if n['effective_dates'] else
+                            'no effective date found in the text read'),
             'text_read': n['text_found'], 'pdf_sha256': n['pdf_sha256'], 'pages_read': n['pages_read'],
             'note': 'Dates were found by a rule (a date in a sentence with effective, beginning, starting or as of). Where a notice lists several, the first column is not the one effective date.'},
             start=r['period_start'], locator=f"340B ESP notice PDF {r['source_record_id']}, first {n['pages_read']} pages", url=r['source_url']))

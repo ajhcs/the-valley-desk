@@ -46,11 +46,42 @@ class InjuryReportMarks(unittest.TestCase):
             f = r['fields']
             if f['usable_for_rates'] and f['counts_in_totals']:
                 total[r['period_start'][:4]] += f['annual_average_employees']
-        self.assertEqual(total['2024'], 118755)
-        self.assertEqual(total['2025'], 153527)
+        self.assertEqual(total['2024'], 124657)
+        self.assertEqual(total['2025'], 138402)
         usable_only = sum(r['fields']['annual_average_employees'] for r in self.rows
                           if r['period_start'][:4] == '2025' and r['fields']['usable_for_rates'])
-        self.assertEqual(usable_only, 178172)
+        self.assertEqual(usable_only, 163047)
+
+    def test_edition_and_records_agree_after_review(self):
+        table = json.loads((WAVE.parents[3] / 'graphics/workplace-injuries/edition.json').read_text())['tables']['reports']
+        edition = {row[0]: dict(zip(table['columns'], row)) for row in table['rows']}
+        self.assertEqual(len(edition), len(self.rows))
+        changed = {}
+        for row in self.rows:
+            f = row['fields']
+            item = edition[row['source_record_id']]
+            screen = bool(item['staff'] and item['hours'] and 200 <= item['hours'] / item['staff'] <= 4000)
+            # The dated table preserves the original screen. Its reader and CSV
+            # apply the two reviewed exceptions, as do the current records.
+            self.assertEqual(item['usable'], screen)
+            self.assertEqual(item['counted'], f['counts_in_totals'])
+            if screen != f['usable_for_rates']:
+                self.assertEqual(f['passes_hours_screen'], screen)
+                self.assertEqual(f['rate_review_date'], '2026-12-26')
+                self.assertEqual(str(item['year']) in f['site_years_reported'], f['usable_for_rates'])
+                self.assertTrue(f['rate_note'])
+                changed[item['id']] = (f['usable_for_rates'], item['staff'], item['hours'])
+            else:
+                self.assertNotIn('rate_review_date', f)
+                self.assertNotIn('passes_hours_screen', f)
+        self.assertEqual(changed, {'2630805': (True, 5902, 28883994), '3019252': (False, 15125, 27884385)})
+
+    def test_changed_filings_cannot_inherit_a_review(self):
+        for summary in ('2489213', '2630805', '2701819', '3019252'):
+            rows = json.loads(json.dumps(self.rows))
+            next(r for r in rows if r['source_record_id'] == summary)['fields']['total_hours_worked'] += 1
+            with self.assertRaisesRegex(ValueError, 'changed filing'):
+                marks.mark(rows)
 
     def test_every_number_has_a_hospital_or_a_reason(self):
         for r in self.rows:

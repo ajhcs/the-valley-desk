@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-26",
+  "reports": {
+    "hospital-workforce:2023:2489213": {
+      "release_sha256": "25da8bc426db219a7a5fe872e73830afebdfac87c460f8cf6561658e7103b487",
+      "record": {
+        "county_fips": "42101",
+        "id": "hospital-workforce:2023:2489213",
+        "period_end": "2023-12-31",
+        "period_start": "2023-01-01",
+        "record_type": "occupational-injury-summary",
+        "source_id": "osha-ita-300a",
+        "source_locator": "2023 Form 300A summary ID 2489213, establishment 299664",
+        "source_record_id": "2489213",
+        "source_url": "https://www.osha.gov/sites/default/files/ITA_300A_Summary_Data_2023_through_12-31-2024.zip",
+        "status": "reported",
+        "subject_id": "osha-establishment:299664",
+        "subject_type": "establishment"
+      },
+      "filed": {
+        "annual_average_employees": 15320,
+        "city": "Philadelphia",
+        "days_away_from_work": 6651,
+        "days_away_from_work_cases": 154,
+        "days_of_job_transfer_or_restriction": 3468,
+        "establishment_id": "299664",
+        "establishment_name": "Hospital of University of Pennsylvania",
+        "hearing_loss": 0,
+        "injuries": 686,
+        "job_transfer_or_restriction_cases": 23,
+        "naics_code": "622110",
+        "other_illnesses": 0,
+        "other_recordable_cases": 509,
+        "poisonings": 0,
+        "respiratory_conditions": 0,
+        "skin_disorders": 0,
+        "state": "PA",
+        "street_address": "34th & Spruce Street",
+        "total_hours_worked": 28696800,
+        "work_related_deaths": 0,
+        "zip_code": "19104"
+      },
+      "passes_hours_screen": true
+    },
+    "hospital-workforce:2024:2630805": {
+      "release_sha256": "4cbce7ea32dd4060f442a528670936e552d1b731925f320d9d25a168f9b60b1d",
+      "record": {
+        "county_fips": "42101",
+        "id": "hospital-workforce:2024:2630805",
+        "period_end": "2024-12-31",
+        "period_start": "2024-01-01",
+        "record_type": "occupational-injury-summary",
+        "source_id": "osha-ita-300a",
+        "source_locator": "2024 Form 300A summary ID 2630805, establishment 299664",
+        "source_record_id": "2630805",
+        "source_url": "https://www.osha.gov/sites/default/files/ITA_300A_Summary_Data_2024_through_12-31-2025.zip",
+        "status": "reported",
+        "subject_id": "osha-establishment:299664",
+        "subject_type": "establishment"
+      },
+      "filed": {
+        "annual_average_employees": 5902,
+        "city": "Philadelphia",
+        "days_away_from_work": 4389,
+        "days_away_from_work_cases": 115,
+        "days_of_job_transfer_or_restriction": 2832,
+        "establishment_id": "299664",
+        "establishment_name": "Hospital of University of Pennsylvania",
+        "hearing_loss": 0,
+        "injuries": 563,
+        "job_transfer_or_restriction_cases": 26,
+        "naics_code": "622110",
+        "other_illnesses": 0,
+        "other_recordable_cases": 423,
+        "poisonings": 1,
+        "respiratory_conditions": 0,
+        "skin_disorders": 0,
+        "state": "PA",
+        "street_address": "34th & Spruce Street",
+        "total_hours_worked": 28883994,
+        "work_related_deaths": 0,
+        "zip_code": "19104"
+      },
+      "passes_hours_screen": false
+    },
+    "hospital-workforce:2024:2701819": {
+      "release_sha256": "4cbce7ea32dd4060f442a528670936e552d1b731925f320d9d25a168f9b60b1d",
+      "record": {
+        "county_fips": "42017",
+        "id": "hospital-workforce:2024:2701819",
+        "period_end": "2024-12-31",
+        "period_start": "2024-01-01",
+        "record_type": "occupational-injury-summary",
+        "source_id": "osha-ita-300a",
+        "source_locator": "2024 Form 300A summary ID 2701819, establishment 813904",
+        "source_record_id": "2701819",
+        "source_url": "https://www.osha.gov/sites/default/files/ITA_300A_Summary_Data_2024_through_12-31-2025.zip",
+        "status": "reported",
+        "subject_id": "osha-establishment:813904",
+        "subject_type": "establishment"
+      },
+      "filed": {
+        "annual_average_employees": 177,
+        "city": "BENSALEM",
+        "days_away_from_work": 0,
+        "days_away_from_work_cases": 0,
+        "days_of_job_transfer_or_restriction": 1,
+        "establishment_id": "813904",
+        "establishment_name": "ROTHMAN ORTHOPAEDIC SPECIALITY HOSPITAL LLC",
+        "hearing_loss": 0,
+        "injuries": 5,
+        "job_transfer_or_restriction_cases": 1,
+        "naics_code": "622110",
+        "other_illnesses": 0,
+        "other_recordable_cases": 4,
+        "poisonings": 0,
+        "respiratory_conditions": 0,
+        "skin_disorders": 0,
+        "state": "PA",
+        "street_address": "3300 TILLMAN DRIVE",
+        "total_hours_worked": 276110,
+        "work_related_deaths": 0,
+        "zip_code": "19020"
+      },
+      "passes_hours_screen": true
+    },
+    "hospital-workforce:2025:3019252": {
+      "release_sha256": "9ea2ee5d7265cddf753d22633af17d4aaba4ab81629341462a8c9912d19a99fc",
+      "record": {
+        "county_fips": "42017",
+        "id": "hospital-workforce:2025:3019252",
+        "period_end": "2025-12-31",
+        "period_start": "2025-01-01",
+        "record_type": "occupational-injury-summary",
+        "source_id": "osha-ita-300a",
+        "source_locator": "2025 Form 300A summary ID 3019252, establishment 813904",
+        "source_record_id": "3019252",
+        "source_url": "https://www.osha.gov/sites/default/largefiles/ITA_300A_Summary_Data_2025_through_08-31-2026.csv",
+        "status": "reported",
+        "subject_id": "osha-establishment:813904",
+        "subject_type": "establishment"
+      },
+      "filed": {
+        "annual_average_employees": 15125,
+        "city": "BENSALEM",
+        "days_away_from_work": 4,
+        "days_away_from_work_cases": 4,
+        "days_of_job_transfer_or_restriction": 0,
+        "establishment_id": "813904",
+        "establishment_name": "ROTHMAN ORTHOPAEDIC SPECIALITY HOSPITAL LLC",
+        "hearing_loss": 0,
+        "injuries": 10,
+        "job_transfer_or_restriction_cases": 0,
+        "naics_code": "622110",
+        "other_illnesses": 0,
+        "other_recordable_cases": 6,
+        "poisonings": 0,
+        "respiratory_conditions": 0,
+        "skin_disorders": 0,
+        "state": "PA",
+        "street_address": "3300 TILLMAN DRIVE",
+        "total_hours_worked": 27884385,
+        "work_related_deaths": 0,
+        "zip_code": "19020"
+      },
+      "passes_hours_screen": true
+    }
+  },
+  "decisions": {
+    "hospital-workforce:2024:2630805": {
+      "compared_with": "hospital-workforce:2023:2489213",
+      "usable_for_rates": true,
+      "note": "Use this rate with caution. HUP reported 28,883,994 hours in 2024, close to 28,696,800 in 2023. Staff fell from 15,320 to 5,902, implying 4,894 hours each. The rate uses the filed hours, which remain unconfirmed."
+    },
+    "hospital-workforce:2025:3019252": {
+      "compared_with": "hospital-workforce:2024:2701819",
+      "usable_for_rates": false,
+      "note": "Rate withheld. Rothman reported 27,884,385 hours in 2025 after 276,110 in 2024. Staff rose from 177 to 15,125. Hours per employee passed the check, but the reporting scope is uncertain."
+    }
+  }
+}

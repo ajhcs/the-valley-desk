@@ -1,3 +1,4 @@
+import bfsCalendar from "../../scripts/regional-data/waves/business-economy/bfs-calendar.json" with { type: "json" };
 import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { missingReviewedSchema } from "./commons-records";
@@ -10,6 +11,7 @@ const path = "/discover/data";
 const jobsSource = "bls-qcew-annual";
 const incomeSource = "bea-county-personal-income";
 const applicationsSource = "census-bfs-county-applications";
+const applicationPeriods: Record<string, { start: string; end: string }> = bfsCalendar;
 
 type Preset = {
   slug: string;
@@ -39,6 +41,7 @@ type SeriesRow = Source & {
 export type ComparisonCounty = {
   fips: string; name: string; value: number | null; status: Status;
   sourceUrl: string | null; recordId: string | null;
+  weeklyAverage?: number;
 };
 
 export type CountyComparisons = {
@@ -57,6 +60,7 @@ export type CountyComparisons = {
 };
 
 const fullNumbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+const perWeek = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const dateLabel = (date: string) => dateFormat.format(new Date(date + "T00:00:00Z"));
@@ -126,7 +130,10 @@ function countyValues(rows: SeriesRow[], preset: Preset): ComparisonCounty[] {
       && (!preset.money || metric.dollar_basis === "current") && typeof metric.value === "number" && Number.isFinite(metric.value);
     const value = usable ? metric!.value! : null;
     const status = value !== null ? "reported" : r.status === "suppressed" || metric?.status === "suppressed" ? "suppressed" : "unavailable";
-    return { ...county, value, status, sourceUrl: r.source_url, recordId: r.id };
+    // The calendar guard above checks the span in days. Some Census observations cover two weeks.
+    const rate = preset.source === applicationsSource && value !== null && r.weeks
+      ? { weeklyAverage: value / r.weeks } : {};
+    return { ...county, value, status, sourceUrl: r.source_url, recordId: r.id, ...rate };
   }).sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.name.localeCompare(b.name));
 }
 
@@ -148,7 +155,10 @@ function comparablePeriods(rows: SeriesRow[]) {
   // A publisher year is comparable only if every included county has the same period.
   for (const byYear of groups.values()) {
     for (const [year, group] of byYear) {
-      if (group.some((row) => row.period_start !== group[0]!.period_start || row.period_end !== group[0]!.period_end)) byYear.delete(year);
+      const first = group[0]!;
+      const period = first.source_id === applicationsSource ? applicationPeriods[year]
+        : { start: first.period_start, end: first.period_end };
+      if (!period || group.some(row => row.period_start !== period.start || row.period_end !== period.end)) byYear.delete(year);
     }
   }
   return groups;
@@ -203,6 +213,12 @@ function valueLink(row: ComparisonCounty, format: CountyComparisons["formatValue
   return `<a href="${path}?view=records&amp;id=${encodeURIComponent(row.recordId)}" aria-label="${html(countyFull(row.fips) + ": " + label + ", source record")}">${html(label)}</a>`;
 }
 
+function rankedValue(row: ComparisonCounty, format: CountyComparisons["formatValue"]) {
+  const total = valueLink(row, format);
+  return row.weeklyAverage === undefined ? total
+    : total + `<br><small class="muted">${perWeek.format(row.weeklyAverage)}<span class="sr-only"> per week</span></small>`;
+}
+
 function countySelect(name: "left" | "right", label: string, selected: string) {
   const options = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   return `<label>${label}<select name="${name}">${options.map(([value]) => `<option value="${value}"${value === selected ? " selected" : ""}>${html(countyFull(value))}</option>`).join("")}</select></label>`;
@@ -240,13 +256,16 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     : pair.ok ? null : pair.reason;
   const gap = gapReason === null ? left.value! - right.value! : null;
   const gapLabel = gap === null ? "—" : (gap > 0 ? "+" : "") + formatValue(gap);
+  const applications = selected.slug === "business-applications";
+  const weeksNote = applications && (comparison.year === "2020" || comparison.otherYear === "2020")
+    ? ' <a href="https://www.census.gov/econ/bfs/pdf/previous_announcements.pdf#page=6">Census combined the last two weeks of 2020</a> in one report. The average uses all 53 weeks.' : "";
   const figureSource = disclosure({
     source: { title: source.title, href: source.url, publisher: source.publisher, release: comparison.periodLabel, notice: source.attribution || undefined },
-    calculation: `Each value is the publisher's, from one reviewed record per county. The difference is ${countyFull(left.fips)} minus ${countyFull(right.fips)} for the same ${selected.slug === "business-applications" ? "reporting weeks" : "year"}.`,
+    calculation: `${applications ? "The Census Bureau adds statistical noise to county totals. We divide each total by the weeks in that reporting year." : "Each value is the publisher's, from one reviewed record per county."} The difference is ${countyFull(left.fips)} minus ${countyFull(right.fips)} for the same ${applications ? "reporting weeks, using the annual totals" : "year"}.`,
     limits: [scopeLabels[profile.scope] ?? "", profile.note ?? ""].filter(Boolean),
     trace: "/api/data/v1/records?source_id=" + encodeURIComponent(selected.slug === "income-per-person" ? incomeSource : selected.slug === "business-applications" ? applicationsSource : jobsSource),
   });
-  const subheading = selected.slug === "business-applications" ? ` · ${html(comparison.periodLabel)}` : "";
+  const subheading = applications ? ` · ${html(comparison.periodLabel)}` : "";
   // Each number opens the underlying reviewed record, with publisher evidence and a source locator.
   return { status: 200, title: heading, content: `<div class="comparison-page">${explorerReturn(params)}<h1>${heading}</h1>
     <nav class="comparison-menu" aria-label="Comparison presets">${comparison.presets.map((p) => `<a href="${html(comparisonUrl(p.slug, p.years.includes(comparison.year) ? comparison.year : undefined, first, second))}"${p.slug === selected.slug ? ' aria-current="page"' : ""}>${html(p.label)}</a>`).join("")}</nav>
@@ -260,13 +279,15 @@ export async function comparisonView(db: CommonsDb, url: URL) {
     <div class="commons-section-head"><h2>County ranking</h2>
       <a href="${path}?${html(explore.toString())}">Explore all nine counties</a></div>
     ${reported < 3 ? '<p class="comparison-meta">This measure needs at least three counties reporting for a map.</p>' : ""}
-    <table class="data-table comparison-ranking"><caption class="sr-only">${html(selected.unit)} · Ranked by ${comparison.year}</caption>
+    <table class="data-table comparison-ranking"><caption${applications ? "" : ' class="sr-only"'}>${applications
+      ? `Annual total above, average applications per week below. Bars show ${comparison.year} totals.${weeksNote}`
+      : `${html(selected.unit)} · Ranked by ${comparison.year}`}</caption>
     <thead><tr><th scope="col">County</th><th scope="col"><span class="sr-only">Relative value</span></th><th scope="col" class="num">${comparison.year}</th>${comparison.otherYear ? `<th scope="col" class="num">${comparison.otherYear}</th>` : ""}</tr></thead>
     <tbody>${counties.map((c) => {
       const other = otherByCounty.get(c.fips);
-      return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(countyFull(c.fips))}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${valueLink(c, formatValue)}</td>${other ? `<td class="num">${valueLink(other, formatValue)}</td>` : ""}</tr>`;
+      return `<tr${c.fips === first || c.fips === second ? ' class="comparison-picked"' : ""}><th scope="row">${html(countyFull(c.fips))}</th><td class="comparison-bar">${c.value !== null ? `<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="comparison-track" width="100" height="8" rx="2"/><rect class="comparison-fill" width="${100 * c.value / peak}" height="8" rx="2"/></svg>` : ""}</td><td class="num">${rankedValue(c, formatValue)}</td>${other ? `<td class="num">${rankedValue(other, formatValue)}</td>` : ""}</tr>`;
     }).join("")}</tbody></table>
-    ${selected.slug === "business-applications" && comparison.otherPeriodLabel ? `<p class="comparison-meta">${comparison.otherYear} reporting period · ${html(comparison.otherPeriodLabel)}</p>` : ""}
+    ${applications && comparison.otherPeriodLabel ? `<p class="comparison-meta">${comparison.otherYear} reporting period · ${html(comparison.otherPeriodLabel)}</p>` : ""}
     ${figureSource}
     </div>` };
 }

@@ -1,9 +1,10 @@
 // The ground: tracts, the streets and water between them, and where the words sit. Census TIGER/Line, 2020. One unit is 111 meters.
 import FILES from "files:data";
+import lengths from "./lengths.json" with { type: "json" };
 import { get } from "../shared/page.js";
 import { numbers, lines as unpacked } from "./unpack.js";
 
-const Q = 50, MILE = 14.48;
+const Q = 50, MM_PER_MILE = 1_609_344;
 /** What the map file says a stretch of line is: road, water's edge, stream, railway, or nothing mapped. */
 const FOLLOWS = ["road", "water", "water", "rail", "none"];
 const file = (f) => get(`/_directory-assets/${FILES[f]}`);
@@ -64,13 +65,17 @@ function add(ground, G) {
   let own = 0; for (const step of numbers(G.own)) { own += step; side[own].reduce((q, l) => boxOf(l, q), tracts[own].box); }
   roads.main.push(...tiles(unpacked(G.main, Q), 24)); const beside = new Map(), by_ = numbers(G.beside); for (let j = 0; j < by_.length; j += 3) beside.set(`${by_[j]}-${by_[j + 1]}`, G.names[by_[j + 2]]);
   const borders = [...pairs.values()].map((e) => {
+    // Simplified lines locate and name a border. Only the full 2020 shared
+    // segments measured by scripts/drawings/boundaries-lengths.py set its miles.
+    const mm = lengths[e.key];
+    if (!Number.isSafeInteger(mm) || mm <= 0) throw new Error(`Missing boundary length for ${e.key}`);
     const all = Object.values(e.named), len = all.reduce((s, x) => s + x.len, 0), best = all.filter((x) => x.n).sort((x, y) => y.len - x.len)[0], ca = county(e.a), cb = county(e.b); let path;
     // The two banks of the Delaware are half a mile and more apart. Nobody lives across the street from the other state.
     // A border is called by the street or water that most of it follows, or the one right beside it. Where there is neither it may still be the edge of a town.
     const known = best && best.len > len * .3, edge = ca !== cb ? (ca === "42101" || cb === "42101" ? "City line" : "County line") : towns[e.a] !== towns[e.b] && ca !== "42101" ? "Municipal line" : "", by = beside.get(`${e.a}-${e.b}`) ?? beside.get(`${e.b}-${e.a}`), name = known ? best.n : by ? `Beside ${by}` : edge;
     // A kind is given only where more than half of the length follows it in the map file. The town names outside Philadelphia are cities, boroughs and townships, so a change of name there is a municipal line.
     const [main, most] = Object.entries(e.kinds).sort((x, y) => y[1] - x[1])[0], kind = most > len * .5 && main !== "none" ? main : edge && most > len * .5 ? "line" : "other";
-    return { key: e.key, a: e.a, b: e.b, ca, cb, parts: e.parts, apart: tracts[e.a].apart || tracts[e.b].apart || ca.slice(0, 2) !== cb.slice(0, 2) || (known && best.n === "Delaware River"), miles: len / MILE, kind, municipal: !!edge, box: e.parts.reduce((b, l) => boxOf(l, b), NONE()), name, on: known ? best.pieces : e.parts, get path() { if (!path) { path = new Path2D(); for (const l of join(this.parts)) pen(path, l); } return path; } };
+    return { key: e.key, a: e.a, b: e.b, ca, cb, parts: e.parts, apart: tracts[e.a].apart || tracts[e.b].apart || ca.slice(0, 2) !== cb.slice(0, 2) || (known && best.n === "Delaware River"), miles: mm / MM_PER_MILE, kind, municipal: !!edge, box: e.parts.reduce((b, l) => boxOf(l, b), NONE()), name, on: known ? best.pieces : e.parts, get path() { if (!path) { path = new Path2D(); for (const l of join(this.parts)) pen(path, l); } return path; } };
   });
   const shape = (rings) => { const path = new Path2D(); for (const r of rings) { pen(path, r); path.closePath(); } return { rings, path, box: rings.reduce((b, l) => boxOf(l, b), NONE()) }; };
   ground.borders.push(...borders); for (const x of borders) ground.byKey.set(x.key, x); const wet = unpacked(G.water, Q); let w = 0; for (const n of numbers(G.rings)) ground.water.push(shape(wet.slice(w, (w += n))));

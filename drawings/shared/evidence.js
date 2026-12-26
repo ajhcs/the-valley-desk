@@ -270,7 +270,16 @@ export function list({ name, things = ["row", "rows"], columns, sort = [columns[
       for (const x of wants) { if (x === first || x.c.record || x.c.always) continue; if (x.w + gap <= left) { take.add(x.c); left -= x.w + gap; } else break; }
       return { wants, first, take, gap, marked, lost: must.filter((x) => !take.has(x.c)).length, out: wants.filter((x) => !x.c.record && !take.has(x.c)).length };
     };
-    const roomy = (led) => { const one = plan(led, false); if (!one.out) return one; const two_ = plan(led, true); return two_.out < one.out ? two_ : one; }; let way = roomy(true); face.under = null;
+    const roomy = (led) => {
+      const one = plan(led, false);
+      if (!one.out) return one;
+      const two_ = plan(led, true);
+      // On a phone a long reason for a missing value can push both tract names into a few letters per line.
+      const crowded = title.keepName && innerWidth < 700 && one.first && two_.first.w < one.first.w
+        && has - one.marked - one.first.w - one.gap < nameLeast;
+      return two_.out < one.out || (two_.out === one.out && crowded) ? two_ : one;
+    };
+    let way = roomy(true); face.under = null;
     // Where the sorted column would push out one that must always be seen, its figure stands under the name instead.
     if (way.lost && !way.first?.c.always && way.first) { const other = roomy(false); if (other.lost < way.lost) { face.under = way.first.c; way = other; } }
     const { wants, take } = way; if (way.gap !== face.gap) { face.gap = way.gap; face.mark = way.marked; scroll.style.setProperty("--ev-gap", `${way.gap}px`); }

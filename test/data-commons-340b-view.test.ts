@@ -443,12 +443,26 @@ test("340B separates contracts, addresses and registrations and leaves incomplet
   sql.prepare("UPDATE commons_entities SET body=? WHERE kind='340b' AND id=''").run(body({ ...overview, counties }));
   const c = (await view("county=34007")).content;
   const ledger = sectionOf(c, "counties");
-  assert.match(c, /at 11 pharmacy addresses · 196 ended/);
+  assert.match(c, /at 11 pharmacy addresses · All records by date status, including any reversed dates · 196 ended/);
   assert.match(ledger, /148<\/strong> active contracts at 11 pharmacy addresses/);
   assert.match(ledger, /2 · 17<\/td>/);
   assert.match(ledger, /6 · —<\/td>/);
   assert.match(ledger, /One organization can hold several IDs/);
   assert.doesNotMatch(ledger, /other organizations/i);
+});
+
+test("legacy overview labels date status totals and leaves notice extraction unknown", async t => {
+  const { view, sql } = fixture(t);
+  sql.prepare("UPDATE commons_entities SET body=? WHERE kind='340b' AND id=''")
+    .run(body({ ...overview,
+      sources: [{ source_id: "hrsa-340b-outside-hospitals", title: "Outside hospitals", records: 431 }],
+      manufacturer_notices: [{ manufacturer: "Example", directory_date: "2026-05-27", dates_stated: [] }] }));
+  const content = (await view()).content;
+  assert.match(sectionOf(content, "notices"), /Date unknown/);
+  assert.match(sectionOf(content, "network"), /All records by date status, including any reversed dates/);
+  assert.match(sectionOf(content, "counties"), /Ended counts include any reversed dates/);
+  assert.match(content, /Outside hospitals/);
+  assert.doesNotMatch(content, /0 excluded for reversed dates|No date given|431 records/);
 });
 
 test("a 340B contract with no active month is still a recorded contract", async t => {

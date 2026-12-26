@@ -2,7 +2,8 @@
 """Add review marks to the injury reports in records.jsonl (run after project.py).
 
 Marks, all stored beside the filed values (nothing filed is changed or removed):
-  usable_for_rates / rate_note      hours per employee outside 200-4,000, or staff or hours missing
+  usable_for_rates / rate_note      reviewed eligibility after the staff and hours check
+  passes_hours_screen / rate_review_date   original check and review date for the two exceptions
   counts_in_totals / repeat_*       same year, hours and injuries filed under two establishment numbers
   hospital_ccn / hospital_link_*    establishment number to hospital card (establishment-hospitals.csv)
   site_years_reported, site_filed_every_year_*   which years the street address has a counted report
@@ -34,6 +35,37 @@ def money(n):
     return f'{n:,}'
 
 
+def rate_reviews(rows, unusable, repeat):
+    """Stop a refresh if any reviewed report or its comparison filing changed."""
+    review = json.loads((HERE / 'rate-reviews.json').read_text())
+    releases = json.loads((HERE / 'releases.json').read_text())
+    by_id = collections.defaultdict(list)
+    for row in rows:
+        by_id[row['id']].append(row)
+    for key, pinned in review['reports'].items():
+        if len(by_id[key]) != 1:
+            raise ValueError(f'Review the missing or repeated filing {key}')
+        row = by_id[key][0]
+        year = row['period_start'][:4]
+        if (releases.get(year, {}).get('sha256') != pinned['release_sha256']
+                or releases[year]['url'] != row['source_url']
+                or {k: v for k, v in row.items() if k != 'fields'} != pinned['record']
+                or any(row['fields'].get(k) != v for k, v in pinned['filed'].items())
+                or key in repeat or (key not in unusable) != pinned['passes_hours_screen']):
+            raise ValueError(f'Review the changed filing or release for {key}')
+    for key, decision in review['decisions'].items():
+        pinned = review['reports'][key]
+        previous = review['reports'][decision['compared_with']]
+        if (pinned['filed']['establishment_id'] != previous['filed']['establishment_id']
+                or decision['usable_for_rates'] == pinned['passes_hours_screen']):
+            raise ValueError(f'Review the rate decision for {key}')
+        if decision['usable_for_rates']:
+            del unusable[key]
+        else:
+            unusable[key] = decision['note']
+    return review
+
+
 def mark(rows):
     years_filed = collections.defaultdict(set)
     for r in rows:
@@ -46,7 +78,7 @@ def mark(rows):
             unusable[r['id']] = 'Not usable for rates: staff or hours worked not filed.'
         elif not LOW <= hours / staff <= HIGH:
             unusable[r['id']] = (f'Not usable for rates: {money(hours)} hours for {money(staff)} employees is '
-                                 f'{money(round(hours / staff))} hours each; a worker has between {LOW} and {money(HIGH)} on a filing.')
+                                 f'{money(round(hours / staff))} hours each, outside the Desk’s range of {LOW} to {money(HIGH)}.')
     groups = collections.defaultdict(list)
     for r in rows:
         f = r['fields']
@@ -58,6 +90,7 @@ def mark(rows):
             members = sorted(members, key=lambda r: (-len(years_filed[r['fields']['establishment_id']]), int(r['fields']['establishment_id'])))
             for r in members[1:]:
                 repeat[r['id']] = members[0]
+    review = rate_reviews(rows, unusable, repeat)
     with open(HERE / 'establishment-hospitals.csv', newline='') as fh:
         link = {row['establishment_id']: row for row in csv.DictReader(fh)}
     counted = collections.defaultdict(set)
@@ -68,13 +101,17 @@ def mark(rows):
     recent = {str(y) for y in range(2020, 2026)}
     for r in rows:
         f = r['fields']
-        for key in ('usable_for_rates', 'rate_note', 'counts_in_totals', 'repeat_of_establishment_id', 'repeat_note',
+        for key in ('usable_for_rates', 'rate_note', 'passes_hours_screen', 'rate_review_date', 'counts_in_totals', 'repeat_of_establishment_id', 'repeat_note',
                     'hospital_ccn', 'hospital_link_kind', 'hospital_link_note', 'site_years_reported',
                     'site_filed_every_year_2016_2025', 'site_filed_every_year_2020_2025'):
             f.pop(key, None)
         f['usable_for_rates'] = r['id'] not in unusable
         if r['id'] in unusable:
             f['rate_note'] = unusable[r['id']]
+        if r['id'] in review['decisions']:
+            f['passes_hours_screen'] = review['reports'][r['id']]['passes_hours_screen']
+            f['rate_review_date'] = review['date']
+            f['rate_note'] = review['decisions'][r['id']]['note']
         f['counts_in_totals'] = r['id'] not in repeat
         if r['id'] in repeat:
             keep = repeat[r['id']]['fields']

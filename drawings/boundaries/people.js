@@ -90,3 +90,14 @@ export function eligible(all, borders, county, kind) {
   return borders.filter((b) => (!county || b.ca === county || b.cb === county) && (!kind || b.kind === kind) && fair(b)).map((b) => read(all, b)).filter((x) => x.test === "99" || x.test === "90")
     .sort((x, y) => (alike(x, y) ? 0 : y.gap - x.gap) || (x.key < y.key ? -1 : 1)).map((x, i, l) => { const lead = l.findIndex((y) => alike(x, y)); return { ...x, rank: lead + 1, tied: lead < i || !!l[i + 1] && alike(x, l[i + 1]) }; });
 }
+
+/** Use only the publisher's stated precision. A load date cannot fill an absent release date. */
+export function releaseDate(sources, id) {
+  const value = sources.find((s) => s.id === id)?.source_updated;
+  const absent = "release date unavailable";
+  if (typeof value !== "string" || !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(value)) return absent;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || !date.toISOString().startsWith(value)) return absent;
+  return date.toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric",
+    ...(value.length >= 7 && { month: "long" }), ...(value.length === 10 && { day: "numeric" }) });
+}

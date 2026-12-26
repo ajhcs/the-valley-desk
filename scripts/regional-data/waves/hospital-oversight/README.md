@@ -14,7 +14,11 @@ Run `python3 collect.py /workspace/tmp/builderbob/tvd-hospital-oversight` to reg
 
 ## Survey visit outcomes (added December 23, 2026)
 
-`project_outcomes.py` adds the `cms-hospital-2567-outcomes` source (`records-cms-hospital-2567-outcomes.jsonl`): one record per survey visit, 735 visits, marked `no deficiencies` (289), `deficiencies cited` (431) or `not stated` (15). A visit is `deficiencies cited` when CMS posts any Standard, Condition or Element tag (422), or, for the 313 visits that carry only memo tags, when the opening comment says an allegation was substantiated or the hospital was not in compliance (9). It is `no deficiencies` when the opening comment says the hospital was in compliance or no deficiencies were cited (289). It is `not stated` when CMS posted no opening comment text (15). The record keeps the rule used (`outcome_basis`), the tag counts, and whether CMS published findings text. The findings text itself can describe individual patients and stays out of the wave: `--narratives` writes it, with identifying-detail screen flags, to a file for owner review.
+The outcome projection covers 735 CMS Form 2567 visits. Of the 425 visits classified as deficiencies cited, 416 have a citation tag and nine have a finding in A0000 opening text alone. Another 289 have opening text stating compliance or no deficiencies. The outcome for the remaining 21 visits is not stated. Tags ending in 0000 are opening comments, even if the workbook calls them a standard. A description explicitly identifying a noncitation also excludes a tag.
+
+Each `*_tags_cited` field counts source rows for that level after excluding opening comments. Six visits contain 44 repeated standard rows. The inspection chart counts each distinct code and level once per visit. The survey records give each tag’s `source_rows` for comparison.
+
+The published fields distinguish a posted comment from a posted finding and include the classification rule. Only the opening text of A0000 contributes to the text classification. The projection verifies both input digests before reading the data. Visit narratives remain outside the public records.
 Run `python3 -I project_outcomes.py CACHE_DIR` with the pinned `qcor.xlsx` and `pos.csv` in CACHE_DIR.
 
 ## Owner history (added December 23, 2026)

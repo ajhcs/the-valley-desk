@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { z } from "zod";
+import ledger from "../graphics/corrections.json" with { type: "json" };
+import { graphicCorrectionSchema } from "../src/data/graphic-correction";
 import worker from "../worker.js";
 import { findEditions } from "../src/assistant/editions";
 import { buildGraphics } from "../scripts/graphics/build.mjs";
@@ -254,17 +257,40 @@ test("dated asset bindings stay gated, preserve bytes and expose downloads to cr
 test("corrections preserve the edition and identify the source on the affected graphics only", async () => {
   const { graphics } = await json(api + "graphics");
   const overdoses = ["overdose-counts", "peak-overdoses"];
-  const revised = ["billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices", ...overdoses].sort();
+  const corrections = z.fromJSONSchema(graphicCorrectionSchema);
+  const revised = ["hospital-inspections", "workplace-injuries", "billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices", ...overdoses].sort();
   assert.deepEqual(graphics.filter((g: any) => g.correction).map((g: any) => g.id).sort(), revised);
   const index = await page(reader + "graphics");
   for (const g of graphics.filter((g: any) => g.correction)) {
+    corrections.parse(g.correction);
+    assert.deepEqual((await json(g.api)).correction, g.correction);
     const { date, note, sources } = g.correction;
     assert.equal(date, "2026-12-26");
     assert.equal(g.edition, "2026-12-24");
     const [entry] = findEditions(origin, { kind: "graphic", id: g.id, edition: g.edition });
     assert.ok("correction" in entry);
     assert.deepEqual(entry.correction, g.correction);
-    if (overdoses.includes(g.id)) {
+    if (g.id === "hospital-inspections" || g.id === "workplace-injuries") {
+      const inspections = g.id === "hospital-inspections";
+      const waves = "scripts/regional-data/waves/";
+      const releases = JSON.parse(readFileSync(waves + (inspections
+        ? "hospital-oversight/inputs.json" : "hospital-workforce/releases.json"), "utf8"));
+      const keys = inspections ? ["qcor.xlsx"] : ["2023", "2024", "2025"];
+      assert.deepEqual(sources.map(({ url, sha256 }: any) => ({ url, sha256 })), keys.map(k => releases[k]));
+      assert.match(note, inspections ? /six inspections.*K0000.*unclear/ : /usable.*staff count.*276,110 to 27,884,385/);
+      const ids = inspections ? ["00RQ21", "270R21", "WRFL21", "XT7H21", "VCF421", "WP2L21"]
+        : ["2489213", "2630805", "2701819", "3019252"];
+      for (const id of ids) assert.ok(sources.some((s: any) => s.locator.includes(id)));
+      for (const source of sources) {
+        assert.equal(source.kind, "dataset");
+        for (const invalid of [{ kind: "file" }, { sha256: "bad" }, { pages: [1] }, { ccn: "313027" }]) {
+          assert.equal(corrections.safeParse({ date, note, sources: [{ ...source, ...invalid }] }).success, false);
+        }
+      }
+      const digest = createHash("sha256").update(readFileSync("graphics/" + g.id + "/edition.json")).digest("hex");
+      assert.equal(digest, inspections ? "5c436ea8b5cd1b73abd2d4afed3e337661ed0f0a30e9dbb06590c4b485548c7e"
+        : "3e8ea5d2e24f549b486a05cdef357b0c5430b065514961019c6a2d7ba9d4ed9c");
+    } else if (overdoses.includes(g.id)) {
       assert.match(note, /county of death, regardless of residence/);
       assert.match(note, /accidental deaths, deaths of undetermined intent and some homicides/);
       assert.match(note, /excludes suicides and intentional harm by poisoning/);
@@ -286,12 +312,47 @@ test("corrections preserve the edition and identify the source on the affected g
     const graphic = await page(g.url);
     assert.ok(graphic.includes(href));
     const body = await page(g.url + "/data");
-    assert.equal(dataset(body, g.url).dateModified, date);
     for (const view of [graphic, body]) {
+      assert.equal(dataset(view, g.url).dateModified, date);
+      for (const source of sources) if (source.locator) assert.ok(view.includes(html(source.locator)));
       assert.ok(view.includes('id="correction"') && view.includes(html(note)));
       assert.match(view, /Corrected December 26, 2026/);
       if (overdoses.includes(g.id)) assert.match(view, /technical notes, pages 1 and 3<\/a>/);
       for (const source of sources) assert.ok(view.includes('href="' + html(source.url) + '"'));
     }
+  }
+});
+
+test("later notices keep earlier dates, notes and sources on both pages and in discovery", async () => {
+  const id = "price-list-dates", edition = ledger.edition;
+  const path = api + "graphics/" + id + "/" + edition;
+  const original = await json(path);
+  const size = ledger.changes.length;
+  try {
+    const date = "2026-12-28";
+    ledger.changes.push(
+      { graphic: id, date, note: "Second notice.", sources: ["cms-2567"] },
+      { graphic: id, date, note: "Third notice.", sources: ["osha-300a-2025"] },
+    );
+    const { correction } = await json(path);
+    z.fromJSONSchema(graphicCorrectionSchema).parse(correction);
+    assert.equal(correction.note, "Third notice.");
+    assert.equal(correction.previous[0].note, "Second notice.");
+    assert.deepEqual(correction.previous[1], original.correction);
+    const [entry] = findEditions(origin, { kind: "graphic", id, edition });
+    assert.ok("correction" in entry);
+    assert.deepEqual(entry.correction, correction);
+    for (const url of [original.url, original.url + "/data"]) {
+      const view = await page(url);
+      assert.equal(dataset(view, original.url).dateModified, date);
+      assert.equal(view.match(/id="correction"/g)?.length, 1);
+      assert.match(view, /Corrected December 28, 2026.*Third notice.*Second notice.*Corrected December 26, 2026/s);
+      for (const notice of [correction, ...correction.previous]) {
+        assert.ok(view.includes(html(notice.note)));
+        for (const source of notice.sources) assert.ok(view.includes('href="' + html(source.url) + '"'));
+      }
+    }
+  } finally {
+    ledger.changes.splice(size);
   }
 });

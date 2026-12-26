@@ -113,6 +113,7 @@ export const schemas = {
   }, ["pharmacy", "status"]),
   HospitalContractPage: record({ id: text, contract_pharmacies: array(ref("HospitalContract")), ...cursor }),
   HospitalCountyProgram: record({
+    contract_network: ref("ProgramContractCounts"),
     county_fips: text, county: text, population: maybeCount, registrations: integer, participating: integer,
     participating_hospital_sites: integer, participating_other: integer, hospital_ccns: integer, not_participating: integer,
     per_100k: nullable(number), contracts_active: integer, contracts_ended: integer, contracts_future: integer,

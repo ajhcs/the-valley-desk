@@ -78,6 +78,9 @@ def load_shells(raw, name='ACS20245YR_Table_Shells.txt'):
 
 def measure_label(table, shells, n):
     _, label, _ = shells[table]['lines'][n]
+    if table == 'B08301' and n == 16 and label == 'Taxi or ride-hailing services':
+        # One label serves all periods. The 2024 ACS changed respondents' choices.
+        return 'Taxi (ride-hailing added in 2024)'
     if n == 1 and not label.startswith(('Median', 'Per capita')):
         return f"Total: {shells[table]['universe']}"
     return label

@@ -11,6 +11,7 @@ CACHE_DIR must hold qcor.xlsx and pos.csv exactly as collect.py expects.
 import argparse
 import csv
 import gzip
+import hashlib
 import json
 import re
 import zipfile
@@ -44,12 +45,25 @@ def norm(text):
     return ' '.join(text.split()).lower()
 
 
+LEVELS = ('Standard', 'Condition', 'Element')
+
+
+def opening(row):
+    # K0000 carries type Standard in this release but explicitly disclaims a citation.
+    return row['tag'].endswith('0000') or norm(row.get('desc', '')) == 'initial comments - not a deficiency citation'
+
+
+def citation(row):
+    return bool(row['tag']) and row['tagtype'] in LEVELS and not opening(row)
+
+
 def classify(rows):
-    if any(r['tagtype'] in ('Standard', 'Condition', 'Element') for r in rows):
+    if any(citation(r) for r in rows):
         return 'deficiencies cited', 'tags cited are published for this visit'
-    memo = ' '.join(norm(r['text']) for r in rows if r['tag'] == 'A0000')
+    # Only A0000 is interpreted. Other opening tags can still contain text.
+    memo = ' '.join(norm(r['text']) for r in rows if r['tag'] == 'A0000').strip()
     if not memo:
-        return 'not stated', 'no opening comment text is published for this visit'
+        return 'not stated', 'no qualifying citation tag or A0000 text to classify'
     stripped = memo
     for pattern in NEGATED:
         stripped = re.sub(pattern, ' ', stripped)
@@ -58,6 +72,15 @@ def classify(rows):
     if any(re.search(p, memo) for p in OK):
         return 'no deficiencies', 'opening comment text states compliance or no deficiencies'
     return 'not stated', 'opening comment text does not state the outcome'
+
+
+def tag_fields(tags):
+    cited = [t for t in tags if citation(t)]
+    return {
+        **{f'{level.lower()}_tags_cited': sum(t['tagtype'] == level for t in cited) for level in LEVELS},
+        'opening_comment_posted': any(opening(t) and t['text'].strip() for t in tags),
+        'findings_text_published_by_cms': any(t['text'].strip() for t in cited),
+    }
 
 
 def providers(pos):
@@ -81,12 +104,20 @@ def rows(xlsx, ccns):
             row.clear()
 
 
+def check_input(path):
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != INPUTS[path.name]['sha256']:
+            raise ValueError(f'{path.name} differs from the reviewed release')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache', type=Path)
     parser.add_argument('--output', type=Path, default=HERE / f'records-{SOURCE}.jsonl')
     parser.add_argument('--narratives', type=Path)
     args = parser.parse_args()
+    for name in ('pos.csv', 'qcor.xlsx'):
+        check_input(args.cache / name)
     county = providers(args.cache / 'pos.csv')
     events = defaultdict(list)
     for r in rows(args.cache / 'qcor.xlsx', county):
@@ -94,8 +125,6 @@ def main():
     records, narrative = [], []
     for (ccn, event, day), tags in sorted(events.items()):
         result, basis = classify(tags)
-        counts = {k: sum(1 for t in tags if t['tagtype'] == k) for k in ('Standard', 'Condition', 'Element')}
-        posted = [t for t in tags if t['tagtype'] != 'Memo' and t['text'].strip()]
         flagged = sorted({k for t in tags for k, p in SCREEN.items()
                           if re.search(p, t['text'], 0 if k == 'titled_name' else re.I)})
         records.append({
@@ -108,17 +137,15 @@ def main():
                 'facility_name_as_reported': tags[0]['name'], 'ccn': ccn, 'survey_event_id': event,
                 'survey_type': tags[0]['type'], 'outcome': result, 'outcome_basis': basis,
                 'derived_by': 'Valley Desk, from the opening comment tag text and tag types published by CMS',
-                'standard_tags_cited': counts['Standard'], 'condition_tags_cited': counts['Condition'],
-                'element_tags_cited': counts['Element'],
-                'opening_comment_posted': any(t['tag'] == 'A0000' and t['text'].strip() for t in tags),
-                'findings_text_published_by_cms': bool(posted),
+                **tag_fields(tags),
                 'findings_text_screen': ('identifying-detail patterns found; held for owner review' if flagged
                                          else 'no identifying-detail patterns found; held for owner review'),
                 'findings_text_screen_patterns': flagged,
             }})
-        for t in tags:
-            narrative.append({**t, 'screen_flags': [k for k, p in SCREEN.items()
-                                                    if re.search(p, t['text'], 0 if k == 'titled_name' else re.I)]})
+        if args.narratives:
+            for t in tags:
+                narrative.append({**t, 'screen_flags': [k for k, p in SCREEN.items()
+                                                        if re.search(p, t['text'], 0 if k == 'titled_name' else re.I)]})
     args.output.write_text(''.join(json.dumps(r, ensure_ascii=False, allow_nan=False) + '\n' for r in records),
                            encoding='utf-8')
     if args.narratives:
