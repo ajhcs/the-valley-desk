@@ -1,4 +1,5 @@
 import type { CommonsDb } from "../data/commons";
+import { namedPriceFiles } from "../data/commons-hospital-prices";
 import { graphicIndex, graphics } from "../data/commons-editions";
 import { answers } from "../data/commons-answers";
 import { starts } from "../data/commons-explorer";
@@ -147,6 +148,23 @@ const matches = (text: string, q: string) => text === q || (q.includes(" ") && [
 
 // Match only the vocabulary of one supported comparison. Keep extra scope
 // (another payer, date, location, exclusion or personal bill) out of these hints.
+async function namedPriceHints(db: CommonsDb, query: string): Promise<Hit[]> {
+  const matched = await namedPriceFiles(db, query);
+  if (!matched) return [];
+  const hints = matched.files.map((f, i) => {
+    const title = f.matched_hospital?.location ?? (f.locations.length === 1 ? f.locations[0]!.location : matched.hospital.name);
+    const scope = f.matched_hospital?.basis === "listed_location" && fold(title) === fold(matched.hospital.name) ? "" : "Linked by reporting number to " + matched.hospital.name + ". ";
+    const sites = f.locations.length > 1 ? f.locations.length + " listed locations. " : "";
+    const date = f.updated ? "Updated " + f.updated + ". " : "";
+    const caution = i === 0 ? "Posted charges can differ from your bill." : "";
+    return { href: f.links.page, title: title + " · Posted charges",
+      source: (scope + sites + date + caution).trim() };
+  });
+  if (hints.length && !matched.where && matched.hospital.name === "Chester County Hospital")
+    hints.push(link("prices", "Files listing hospitals in Chester County", "Compare listed locations across the county.", { county: "42029" }));
+  return hints;
+}
+
 function costHints(q: string): Hit[] {
   if (q.split(" ").length > 18 || !/\b(?:340b|hospitals?|jefferson)\b/.test(q)) return [];
   // A hospital name is not a validated file-directory filter. In particular
@@ -299,6 +317,8 @@ export async function shortcuts(db: CommonsDb, query: string, research: boolean)
   const q = fold(query).replace(/^philly$/, "philadelphia");
   const saved = tools(q, research);
   if (saved.length) return saved;
+  const named = await namedPriceHints(db, query);
+  if (named.length) return named;
   const cost = costHints(q);
   if (cost.length) return cost;
   const drugs = await drugPrices(db, q);

@@ -19,10 +19,19 @@ export const schemas = {
     counties: { ...array(text), description: "File counties when supplied, otherwise the counties of listed locations." },
     location_counties: array(text), file_county_fips: array(text),
     mrf_url: nullable(text), index_url: nullable(text), sha256: nullable(digest), updated: nullable(text),
+    matched_hospital: record({
+      id: text, name: { ...text, description: "Name on the reporting hospital profile. A campus name can differ." },
+      basis: { ...choices("listed_location", "reporting_number"), description: "Only listed_location confirms the named site. A reporting number can cover several sites." },
+      location: nullable(text), county_fips: nullable(text),
+    }),
     source_id: text, record_id: text, original_status: text, unavailable_reason: nullable(text),
     price_projection: choices("hospital-price-facts-v1"),
     full_price_status: text, full_price_reason: nullable(text), full_price_evidence_url: nullable(text),
-    full_price_lookup_url: nullable(text), links: record({ hospital: text, drug_prices: text }),
+    full_price_lookup_url: { ...nullable(text), description: "Publisher entry point. This can be a hospital homepage instead of a direct lookup." }, links: record({
+      page: { ...text, pattern: "^/discover/data[?]view=prices&file=[a-f0-9]{16}(&sha256=[a-f0-9]{64})?$",
+        description: "Relative reader page pinned to the file digest for indexed charges. If the file changes, look up the current version." },
+      hospital: text, drug_prices: text,
+    }),
   }, ["id", "publisher", "name", "locations", "counties", "location_counties", "file_county_fips",
     "mrf_url", "index_url", "sha256", "updated", "source_id", "record_id", "original_status",
     "unavailable_reason", "full_price_status", "full_price_reason", "full_price_evidence_url", "full_price_lookup_url", "links"]),
@@ -87,6 +96,7 @@ export const paths = {
       parameters: [
         query("county", "Filter by listed location in one regional county, by name (optional County suffix) or five-digit FIPS. A shared file can cover other counties."),
         query("q", "Directory only. All words must match the file ID, hospital, publisher or locations, ignoring case.", { ...text, maxLength: 160 }),
+        query("include_linked", "With one q, add indexed files linked to an exact hospital name or listed campus. Check matched_hospital and locations before comparing sites. Publisher listings use literal search.", choices("1")),
         query("access", "Directory only. Choose indexed files, non-indexed files (publisher), or files with drug prices.", choices("indexed", "publisher", "drugs")),
         query("file", "Current or prior file ID from the directory.", fileId),
         query("sha256", "Pin the selected file to its source digest.", digest),

@@ -218,7 +218,7 @@ export async function costReportReviews(db: unknown, all: All, metric: string, c
   const rows = slug ? await all<ReviewedRow & { marks: string }>(db as never, `SELECT geo_id,period,other,marks FROM observations
     WHERE measure_id=?${county ? " AND county_fips=?" : ""} AND marks<>''`, `cms-hospital-cost-report-history/${slug}`, ...(county ? [county] : [])) : [];
   const reviews = new Map(rows.flatMap((row) => { const review = reviewOf(row.marks); return review ? [[reviewKey(row), review] as const] : []; }));
-  return (row: ReviewedRow) => reviews.get(reviewKey({ ...row, other: "report " + row.other }));
+  return Object.assign((row: ReviewedRow) => reviews.get(reviewKey({ ...row, other: "report " + row.other })), { loaded: rows.length > 0 });
 }
 
 function periodDays(period: string) {

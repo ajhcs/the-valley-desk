@@ -93,7 +93,16 @@ test("cost report marks separate an excluded amount, a source blank and the marg
   assert.doesNotMatch(finance, />-\$5<\/a>/);
 
   const annual = "cms-hospital-cost-report-2024/net-income-from-service-to-patients";
+  // Without any review row, the page must not say it applied a review.
+  const saved = sql.prepare("SELECT marks,measure_id,geo_id FROM observations WHERE measure_id=?").all(income);
+  sql.prepare("UPDATE observations SET marks='' WHERE measure_id=?").run(income);
+  const unreviewed = await page(annual, "facility:005");
+  assert.match(unreviewed, /<strong>CMS amounts as filed\.<\/strong>/);
+  assert.doesNotMatch(unreviewed, /applies the Desk’s review|Show reviewed observation|Excluded by the Desk/);
+  for (const row of saved) sql.prepare("UPDATE observations SET marks=? WHERE measure_id=? AND geo_id=?").run(row.marks!, row.measure_id!, row.geo_id!);
+  assert.doesNotMatch(await page(annual, "facility:999"), /isn’t available for this page|applies the Desk’s review/);
   const reviewed = await page(annual, "facility:005");
+  assert.doesNotMatch(reviewed, /<strong>CMS amounts as filed\.<\/strong>/);
   assert.match(reviewed, /<strong>Excluded by the Desk<\/strong>/);
   assert.match(reviewed, /annual file links.*as filed/);
   assert.match(reviewed, /<summary>Show reviewed observation<\/summary>/);
@@ -149,6 +158,14 @@ test("cost report marks separate an excluded amount, a source blank and the marg
     assert.doesNotMatch(unknown, /CMS left this income field blank|The Desk excluded a filed amount/);
   }
   assert.match(await page(margin, "facility:001"), /Check the denominator\./);
+  sql.prepare("UPDATE observations SET value=NULL,marks=? WHERE measure_id=? AND geo_id=?").run("calculated · patient revenue not reported", margin, "facility:001");
+  assert.match(await page(margin, "facility:001"), /<strong>Not calculated<\/strong>[\s\S]*no denominator for this margin/);
+  sql.prepare("UPDATE observations SET marks=? WHERE measure_id=? AND geo_id=?").run("calculated · not reported", margin, "facility:001");
+  assert.match(await page(margin, "facility:001"), /<strong>Not calculated<\/strong>[\s\S]*CMS left net income blank/);
+  sql.prepare("UPDATE observations SET marks='calculated' WHERE measure_id=? AND geo_id=?").run(margin, "facility:001");
+  const unexplained = await page(margin, "facility:001");
+  assert.match(unexplained, /<strong>Not calculated<\/strong>[\s\S]*could not calculate this margin/);
+  assert.doesNotMatch(unexplained, /CMS left net income blank/);
   assert.doesNotMatch(await page(margin, "facility:002"), /Check the denominator\./);
 });
 

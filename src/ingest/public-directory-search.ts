@@ -2,6 +2,7 @@ import { adjustment, estimateParts, observationPeriod, placesReleases } from "..
 import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
 import { browsePath, counties, noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
+import { requestsPriceFile } from "../data/hospital-price-names";
 import { publishedShortcuts, shortcuts } from "./public-directory-shortcuts";
 import { interpretQuestion } from "./public-directory-query";
 import { html, searchInput } from "./public-directory-ui";
@@ -239,6 +240,12 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   } catch {
     // An unavailable hospital roster must not hide the existing measures or research paths.
     warning = "<p>Hospital search is temporarily unavailable.</p>";
+  }
+  if (!suggested && requestsPriceFile(intent.text)) {
+    suggested = `<section class="record-section"><h2>Hospital price files</h2>
+      ${warning || "<p>We couldn’t verify a specific local file for that wording.</p>"}
+      <p><a href="${commonsPath}?view=prices">Search all nine counties by hospital or campus name</a>. A file can cover several locations.</p></section>`;
+    warning = "";
   }
   if (question.researchFirst || !question.terms.length || question.terms.length > 8)
     return suggested ? page(suggested + researchLinks) : redirect(question.researchPath);
