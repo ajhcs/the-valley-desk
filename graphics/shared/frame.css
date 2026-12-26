@@ -34,7 +34,11 @@ html[data-ready="1"] #graphic-nav .graphic-csv { display: inline-flex; }
   box-sizing: border-box; padding: clamp(28px, 6vw, 72px) clamp(18px, 5vw, 84px) 36px; max-width: 1040px;
   margin: auto; background: var(--paper); font: 400 clamp(16px, 1.5vw, 20px)/1.5 var(--sans);
 }
-#graphic-opening h1 { font: 600 clamp(30px, 4vw, 56px)/1.1 var(--sans); letter-spacing: -.04em; margin: 0 0 1.1rem; }
+/* The chart stylesheet can position its own headline over a drawing. The opening stays in flow. */
+#graphic-opening h1 {
+  all: unset; display: block; overflow-wrap: anywhere;
+  font: 600 clamp(30px, 4vw, 56px)/1.1 var(--sans); letter-spacing: -.04em; margin: 0 0 1.1rem;
+}
 #graphic-opening p { margin: .8em 0; font: inherit; max-width: 62ch; overflow-wrap: anywhere; }
 #graphic-opening .graphic-answer { font: 500 clamp(20px, 2.1vw, 28px)/1.32 var(--sans); }
 #graphic-opening a { color: var(--accent); text-underline-offset: .16em; }

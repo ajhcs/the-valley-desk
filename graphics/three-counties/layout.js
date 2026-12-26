@@ -37,6 +37,7 @@ export const behind = (m, x) => (x?.modeled ? "modeled rate" : x?.n == null ? ""
 export const stands = (m, x) => (m.count === "$B" && x?.n != null ? `${behind(m, x)} in all` : behind(m, x));
 /** At the end of a bar: the figure, and the word when it is modeled. */
 export const ending = (m, x) => (x?.modeled ? `${say(m, x)} modeled` : say(m, x));
+export const countyToggle = only => only ? "All nine counties" : "Only these three";
 /** The lines under the name of the open row. */
 export function under(m, v, get, room) {
   if (!m.years.includes(v.year)) return []; const apart = v.gap ? [`${v.gap.apart} highest to lowest`] : [], no = ORDER.filter((c) => get(m.id, c, v.year)?.v == null); if (!no.length) return apart;
@@ -69,16 +70,21 @@ export function layout({ G, v, get, shapes, held = false, order = null }) {
   MEASURES.forEach((m, i) => {
     const o = i === open, end = o ? m.ending(m.max) + (f && m.own ? ", this row only" : "") : m.ending(m.group), room = f ? G.W - 2 * G.M - (on[i] ? wide(end, 13) + 14 : 0) : G.X0 - G.M - 8, name = lines(m.name, room, 16, o ? 600 : 400);
     if (shown[i] && seen !== null && seen !== m.g) { y += G.gap; unit = ""; } if (shown[i]) seen = m.g;
-    const top = y; let h, c, ly, more = o ? under(m, v, get, f ? 400 : room) : [];
+    const available = f ? G.W - 2 * G.M : room;
+    const more = o ? under(m, v, get, available) : [];
+    // Keep the toggle on the last line only when it clears the summary and its tap target.
+    const toggleBelow = f && o && on[i] && more.length > 0 &&
+      wide(more.at(-1), 16) + wide(countyToggle(v.only), 16, 600) + 16 > available;
+    const top = y; let h, c, ly;
     if (!shown[i]) { h = 0; c = top; ly = top; }
     else if (f) {
-      const nh = name.length * 20; ly = top + 20; c = o ? top + nh + 8 + more.length * 21 : top + nh + 8 + pitch / 2;
+      const nh = name.length * 20; ly = top + 20; c = o ? top + nh + 8 + more.length * 21 + (toggleBelow ? 37 : 0) : top + nh + 8 + pitch / 2;
       h = i === fold && !o ? 50 : o ? (on[i] ? c - top + 3 * PH + 38 + 12 + (v.only ? 0 : 6 * RUNG + 10) : c - top + 3 * PH + 80) : nh + 8 + pitch + 18;
     } else if (o) { h = stage; c = top + h - G.six; ly = c - 8 - 20 * (name.length - 1) - (more.length > 1 ? 14 : 0); if (!on[i]) ly = c + 5.5; }
     else if (i === fold) { h = foldH; c = top + h / 2; ly = c + 5.5; }
     else { h = pitch; c = top + h / 2; ly = c + 5.5 - 9.5 * (name.length - 1); }
     y += h; const label = !on[i] ? "" : o || end !== unit ? end : ""; if (on[i]) unit = end;
-    S.rows.push({ top, h, c, ly, open: +o, on: +on[i], show: +shown[i], max: o ? m.max : m.group }); (S.said ??= []).push({ name, more, end: label, step: o ? 20 : 19 });
+    S.rows.push({ top, h, c, ly, open: +o, on: +on[i], show: +shown[i], max: o ? m.max : m.group }); (S.said ??= []).push({ name, more, toggleBelow, end: label, step: o ? 20 : 19 });
   });
   S.floor = y; const R = S.rows[open];
 
