@@ -8,7 +8,7 @@ import { exactNdcInput, findNdcPackageNames } from "./ndc-package-names";
 import originalCodeAudit from "../../scripts/regional-data/code-meanings/price-files.json";
 import { codeReader, exactCodeMatches, readCodeIndex, readCodePanel, readDrugPricePage } from "./code-meanings";
 import { countyFull, countyNames, QueryError } from "./commons-query";
-import { countyComparison } from "./drug-county-comparison";
+import { countyComparison, negotiatedExclusions } from "./drug-county-comparison";
 import { minimumPublishers } from "./drug-price-minimum";
 import { count, html } from "../ingest/public-directory-ui";
 import drugUses from "./drug-uses.json";
@@ -132,7 +132,7 @@ function drugNotes(state: State, period?: string) {
   return `<details class="drug-methods" id="drug-methods"><summary>How prices are calculated</summary>
     <p>A ratio of 1× means the hospital amount per billing unit equals the Medicare Part B payment limit for that unit. The comparison uses the quarter of the filing’s reported update date. Undated filings use the quarter in effect on December 15, 2026.</p>
     <p>We compare the billing unit, the stated quantity and package sizes where available. The screening range helps select a plausible quantity. An amount with no supported conversion receives no ratio.</p>
-    <p>We take the median of eligible negotiated line ratios under each publisher name, then the median across at least three names. A name can cover several hospitals. Different names may share a price list. Self-pay and supplemental lines are excluded. Negotiated lines with no stated plan type count only in the all-plan median. ASP means average sales price. The chart separates gross charges, cash prices and negotiated rates. Estimated costs use a hospital’s drug cost-to-charge ratio from its cost report.</p>
+    <p>We take the median of eligible negotiated line ratios under each publisher name, then the median across at least three names. A name can cover several hospitals. Different names may share a price list. ${html(negotiatedExclusions)} Negotiated lines with no stated plan type count only in the all-plan median. ASP means average sales price. The chart separates gross charges, cash prices and negotiated rates. Estimated costs use a hospital’s drug cost-to-charge ratio from its cost report.</p>
     <ul class="drug-links">${state.file ? `<li>${a(`${base}?view=prices&file=${state.file}`, "Hospital price filing")}</li>` : ""}${source ? `<li>${source}</li>` : ""}${spendingSource ? `<li>${a(spendingSource, "CMS 2024 Part B spending data")}</li>` : ""}</ul></details>`;
 }
 
@@ -260,7 +260,7 @@ const kindOf = (kinds: Row, kind: string) => obj(kinds[kind]);
 const kindMedian = (kinds: Row, kind: string) => ratio(kindOf(kinds, kind).median_of_line_medians);
 const kindLines = (kinds: Row, kind: string) => num(kindOf(kinds, kind).lines);
 const lines = (n: number | undefined) => n === undefined ? "" : ` (${count(n)} ${n === 1 ? "line" : "lines"})`;
-const noMedianKinds = [["negotiated_self_pay", "self-pay"], ["negotiated_supplement", "Medigap"], ["negotiated_military", "TRICARE"]] as const;
+const noMedianKinds = [["negotiated_self_pay", "self-pay"], ["negotiated_supplement", "Medigap"], ["negotiated_military", "military or VA"]] as const;
 
 /** One ledger row for a hospital file's rollup (D2) or a drug's rollup at one file (D3). */
 function rollupRow(kinds: Row, cost: number | undefined, state: State, head: { label: string; href?: string; rank?: number; code?: string; awp?: boolean; tip: string }): RatioRow & { sortValue?: number; spreadValue?: number } {
@@ -376,10 +376,12 @@ function overviewPage(body: Row, state: State): Result {
     : state.plan ? ratio(d[`${planField[state.plan]}_median`]) : ratio(d.neg_median);
   // D135: where fewer than three publishers stand behind a figure, the count replaces the median; a drug with none has no row figure.
   const publishersOf = (d: Row) => state.county ? num(obj(countyMedians[str(d.code)]).publishers) : num(d[`${state.plan ? planField[state.plan] : "neg"}_publishers`]);
-  const valueText = (d: Row) => {
+  const valueText = (d: Row, separateCount = false) => {
     const v = valueOf(d), n = publishersOf(d);
     if (v !== undefined) return times(v);
-    return n !== undefined ? `${count(n)} ${n === 1 ? "publisher name" : "publisher names"}` : "—";
+    if (!n) return "—";
+    // The data table already has a count column. In the chart the count replaces a withheld median.
+    return separateCount ? "Withheld" : `${count(n)} ${n === 1 ? "name" : "names"}`;
   };
   const spreadOf = (d: Row) => cost ? spread(ratio(d.cost_min), ratio(d.cost_max)) : spread(ratio(d.neg_min), ratio(d.neg_max));
   // D5 lists the drugs with an estimate; D1 keeps every drug, with "No comparable price" where it has none.
@@ -400,8 +402,8 @@ function overviewPage(body: Row, state: State): Result {
     }
     if (state.county) {
       const publishers = num(obj(countyMedians[code]).publishers);
-      return { ...head, marks: v !== undefined ? [{ kind: "negotiated" as const, value: v }] : [], value: valueText(d), count: publishers,
-        empty: publishers !== undefined ? `Fewer than ${minimumPublishers} publisher names: no median` : "No negotiated line in this county",
+      return { ...head, marks: v !== undefined ? [{ kind: "negotiated" as const, value: v }] : [], value: valueText(d), count: v === undefined ? undefined : publishers,
+        empty: publishers ? `Fewer than ${minimumPublishers} publisher names: no median` : "No negotiated line in this county",
         tip: `${name} ${code}\n${where}: negotiated ${times(v)}${publishers ? ` (${count(publishers)} ${publishers === 1 ? "publisher name" : "publisher names"})` : ""}\nRegion: ${times(ratio(d.neg_median))}` };
     }
     const marks: RatioRow["marks"] = [];
@@ -450,12 +452,12 @@ function overviewPage(body: Row, state: State): Result {
   const result = (d: Row) => a(link(state, { drug: str(d.code) }), drugName(d));
   const dataTable = state.county && !cost
     ? table("Same data as a table", ["Rank", "Drug", "Code", valueHead, "Publisher names"],
-      shown.map(d => [String(num(d.rank) ?? ""), result(d), html(str(d.code)), valueText(d), String(num(obj(countyMedians[str(d.code)]).publishers) ?? "—")]), [0, 3, 4])
+      shown.map(d => [String(num(d.rank) ?? ""), result(d), html(str(d.code)), valueText(d, true), String(num(obj(countyMedians[str(d.code)]).publishers) ?? "—")]), [0, 3, 4])
     : cost
     ? table("Same data as a table", ["Rank", "Drug", "Code", "Estimated cost, median", "Range", "Hospitals"],
       shown.map((d) => [String(num(d.rank) ?? ""), result(d), html(str(d.code)), times(ratio(d.cost_median)), `${times(ratio(d.cost_min))}–${times(ratio(d.cost_max))}`, count(num(d.cost_hospitals) ?? 0)]), [0, 3, 4, 5])
     : table("Same data as a table", ["Rank", "Drug", "Code", valueHead, "All plans range", "Cash", "Gross", "Publisher names"],
-      shown.map((d) => [String(num(d.rank) ?? ""), result(d), html(`${d.awp === true ? "AWP " : ""}${str(d.code)}`), valueText(d),
+      shown.map((d) => [String(num(d.rank) ?? ""), result(d), html(`${d.awp === true ? "AWP " : ""}${str(d.code)}`), valueText(d, true),
         ratio(d.neg_min) !== undefined ? `${times(ratio(d.neg_min))}–${times(ratio(d.neg_max))}` : "—", times(ratio(d.cash_median)), times(ratio(d.gross_median)), String(num(d[state.plan ? `${planField[state.plan]}_publishers` : "neg_publishers"]) ?? "—")]), [0, 3, 4, 5, 6, 7]);
   const est = obj(body.estimated_cost);
   const costLine = cost && Object.keys(est).length ? insight([
@@ -763,7 +765,7 @@ function filePage(body: Row, state: State): Result {
 
 const lineGroups = [
   ["charge", "Charge and cash"], ["commercial_other", "Commercial and other plans"], ["medicare", "Medicare plans"],
-  ["medicaid", "Medicaid plans"], ["unknown", "Plan type not stated"], ["self_pay_supplemental", "Self-pay, Medigap and TRICARE, in no median"],
+  ["medicaid", "Medicaid plans"], ["unknown", "Plan type not stated"], ["self_pay_supplemental", "Self-pay, Medigap and military or VA plans, in no median"],
 ] as const;
 const groupPlan: Record<string, Plan> = { commercial_other: "other", medicare: "medicare", medicaid: "medicaid" };
 
@@ -824,7 +826,7 @@ function linesPage(body: Row, state: State): Result {
       : [...members].sort((p, q) => byInsurer(p).localeCompare(byInsurer(q)) || str(p.payer).localeCompare(str(q.payer)))).map((l): RatioRow => {
       const payer = str(l.payer), plan = str(l.plan);
       const insurer = insurerOf(payer, plan);
-      // Self-pay, Medigap and TRICARE lines are in no median: a grey mark of their own, never the plan-type shapes.
+      // Self-pay, Medigap, military and VA lines are in no median: a grey mark of their own, never the plan-type shapes.
       const kind: RatioMark = l.kind === "cash" ? "cash" : l.kind === "gross" ? "gross" : key === "self_pay_supplemental" ? "apart" : planMark[groupPlan[key] as Exclude<Plan, "">] ?? "negotiated";
       const filed = payer && plan && plan.toLowerCase() !== payer.toLowerCase() ? `${payer} (${plan})` : payer || plan || "Unnamed payer";
       // The insurer leads, so lines group by insurer; the exact filed text stays in the table fold.

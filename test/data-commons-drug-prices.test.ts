@@ -180,7 +180,10 @@ test("D1 orders by median with missing values last, filters by plan type and cou
   assert.equal(county.rows, 1);
   assert.match(county.content, /Bucks median/);
   // D135: one publisher in the county: the count stays, the median goes.
-  assert.match(county.content, /<span class="rl-value">1 publisher name <small>1<\/small><\/span>/);
+  assert.match(county.content, /<span class="rl-value">1 name<\/span>/);
+  assert.doesNotMatch(county.content, /1 (?:publisher )?name <small>1<\/small>/);
+  assert.match(county.content, /<span class="rl-strip"><span class="rl-empty">Fewer than 3 publisher names/);
+  assert.match(county.content, />Withheld<\/td><td[^>]*>1<\/td>/);
   assert.doesNotMatch(county.content, /1\.04× <small>1<\/small>/);
   assert.match(county.content, /No negotiated line in this county/);
 });
@@ -367,18 +370,18 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   assert.match(page.content, /<h1>Keytruda at Doylestown Hospital<\/h1>/);
   assert.match(page.content, /<figure class="viz viz-ratio is-wide-labels"/);
   const groups = [...page.content.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]);
-  assert.deepEqual(groups, ["Charge and cash (2)", "Commercial and other plans (1)", "Medicare plans (1)", "Self-pay, Medigap and TRICARE, in no median (1)"]);
+  assert.deepEqual(groups, ["Charge and cash (2)", "Commercial and other plans (1)", "Medicare plans (1)", "Self-pay, Medigap and military or VA plans, in no median (1)"]);
   assert.match(page.content, /Latest Medicare limit<\/dt><dd>\$61\.54 per 1 mg \(Jan 2027\)/);
   assert.match(page.content, /5 lines/);
   assert.match(page.content, /view=prices&amp;file=326315ccc4170fef">Hospital price filing/);
   assert.match(page.content, /<span class="rl-label">Humana<\/span>/);
   assert.match(page.content, /<span class="rl-label">Aetna<\/span><\/span><span class="rl-strip" aria-hidden="true"><i class="rl-range"/);
   assert.match(page.content, /<span class="rl-value">2\.61× <small>2<\/small><\/span>/);
-  // Self-pay, Medigap and TRICARE lines never take a plan-type shape: their own grey mark, named in the legend.
+  // Self-pay, Medigap, military and VA lines never take a plan-type shape: their own grey mark, named in the legend.
   const apart = page.content.slice(page.content.indexOf("in no median (1)"));
   assert.match(apart, /<b class="rl-m rl-apart"/);
   assert.doesNotMatch(apart, /rl-m rl-(neg|medicare|medicaid)/);
-  assert.match(page.content, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap or TRICARE \(in no median\)/);
+  assert.match(page.content, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military or VA \(in no median\)/);
   const medicare = (await view(`view=drug-prices&drug=J9271&file=${fileA}&plan=medicare`)).content;
   assert.deepEqual([...medicare.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]), ["Charge and cash (2)", "Medicare plans (1)"]);
 });
@@ -741,6 +744,11 @@ test("Philadelphia uses the reviewed series only for the matching release and di
     ["Q5126", 3, "1.0200", 3, "1.0200", 3, "1.0300"],
     ["XX", 0, null, 0, null, 0, null],
   ]);
+  const exclusions = "Negotiated medians exclude self-pay lines (including charity and unadjusted charges), Medicare supplements (Medigap) and military or VA plans (including TRICARE).";
+  assert.ok(page.method.includes(exclusions));
+  assert.match(page.method, /kind = negotiated and plan_group other than self_pay_supplemental/);
+  assert.match(page.method, /December 15, 2026 for undated filings/);
+  assert.ok((await view(county)).content.includes(exclusions));
   assert.equal(page.comparisons[1].grouped_reason, "below_minimum");
   assert.equal(page.comparisons[3].reason, "no_eligible_line");
   assert.equal(page.files.find((f: Record<string, unknown>) => f.file === "3aaa06ef3185c188").membership, "provider_home_only");

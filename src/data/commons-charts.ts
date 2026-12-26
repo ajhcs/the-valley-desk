@@ -369,10 +369,10 @@ export type RatioRow = {
 
 // Shape carries the kind (and the plan type, in one hue): ● negotiated or commercial, ▲ Medicare plans,
 // ■ Medicaid plans, ○ cash, ◆ gross charge, | estimated cost, and a small grey dot for lines filed as negotiated
-// that are in no median (self-pay, Medigap, TRICARE). Listed in drawing order, quietest first.
+// that are in no median (self-pay, Medigap, military or VA). Listed in drawing order, quietest first.
 const ratioMarkKinds: Record<RatioMark, { className: string; name: string; layer: number }> = {
   cost: { className: "rl-cost", name: "Estimated cost", layer: 0 },
-  apart: { className: "rl-apart", name: "Self-pay, Medigap or TRICARE (in no median)", layer: 0 },
+  apart: { className: "rl-apart", name: "Self-pay, Medigap, military or VA (in no median)", layer: 0 },
   gross: { className: "rl-gross", name: "Gross charge", layer: 1 },
   cash: { className: "rl-cash", name: "Cash price", layer: 2 },
   medicaid: { className: "rl-medicaid", name: "Medicaid plans", layer: 3 },
@@ -404,7 +404,7 @@ function ratioRow(row: RatioRow, x: (ratio: number) => number) {
   const rank = typeof row.rank === "number" ? `<span class="rl-rank">${row.rank}</span>` : "";
   const code = row.code || row.awp ? `<span class="rl-code">${row.awp ? `<b class="rl-awp">AWP</b>${row.code ? " " : ""}` : ""}${html(row.code ?? "")}</span>` : "";
   const counted = typeof row.count === "number" && Number.isFinite(row.count) ? ` <small>${row.count.toLocaleString("en-US")}</small>` : "";
-  return `<li${row.awp ? ` class="is-awp"` : ""} data-tip="${html(tip)}"${row.href ? "" : ` tabindex="0"`}><span class="rl-name">${rank}${label}${code}</span><span class="rl-strip" aria-hidden="true">${strip}</span><span class="rl-value">${html(row.value || "—")}${counted}</span></li>`;
+  return `<li${row.awp ? ` class="is-awp"` : ""} data-tip="${html(tip)}"${row.href ? "" : ` tabindex="0"`}><span class="rl-name">${rank}${label}${code}</span><span class="rl-strip"${drawn ? ' aria-hidden="true"' : ""}>${strip}</span><span class="rl-value">${html(row.value || "—")}${counted}</span></li>`;
 }
 
 /** Ruled ledger: figure.viz.viz-ratio > [legend] .rl-head > (p.rl-group + ol.rl)* > .rl-foot, figcaption. */

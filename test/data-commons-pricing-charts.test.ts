@@ -62,8 +62,8 @@ test("ratioLedger draws ruled rows with a tooltip per row, the reference positio
   // A linked row is focused through its link; an unlinked row takes focus itself.
   assert.match(out, /<li data-tip="Keytruda[^"]*"><span class="rl-name"><span class="rl-rank">1<\/span><a href="\?view=drug-prices&amp;drug=J9271">Keytruda<\/a>/);
   assert.match(out, /<li data-tip="Skin substitute[^"]*" tabindex="0">/);
-  // The strip is hidden from assistive technology: the value column and tooltip carry the figures.
-  assert.equal(count(out, /class="rl-strip" aria-hidden="true"/g), 3);
+  // Hide decorative marks from assistive technology while exposing the reason a price is missing.
+  assert.equal(count(out, /class="rl-strip" aria-hidden="true"/g), 2);
   assert.equal(count(out, /<span class="rl-ticks">/g), 2, "ticks repeat under the last row");
   for (const tick of ["0.25×", "0.5×", "1×", "2×", "5×", "10×", "20×", "40×"]) assert.equal(count(out, new RegExp(`>${tick.replace(".", "\\.")}</i>`, "g")), 2, tick);
   assert.match(out, /<i class="is-start" style="left:0%">0\.25×<\/i>/);
@@ -80,7 +80,7 @@ test("ratioLedger draws ruled rows with a tooltip per row, the reference positio
 
 test("ratioLedger keeps a row with no amount in band and prints a dash", () => {
   const out = ratioLedger([{ rows: [skin, { ...skin, label: "Other substitute", empty: "No line of this plan type", value: "—" }] }], { name: "n", valueHead: "v", caption: "" });
-  assert.match(out, /<span class="rl-strip" aria-hidden="true"><span class="rl-empty">No amount in band<\/span><\/span><span class="rl-value">—<\/span>/);
+  assert.match(out, /<span class="rl-strip"><span class="rl-empty">No amount in band<\/span><\/span><span class="rl-value">—<\/span>/);
   assert.match(out, /<span class="rl-empty">No line of this plan type<\/span>/);
   assert.doesNotMatch(out, /rl-m /);
   assert.doesNotMatch(out, /<figcaption>/, "no empty caption");
@@ -221,10 +221,10 @@ test("quarterStrip marks each quarter with a tooltip and labels the ends", () =>
 });
 
 test("lines in no median get their own grey mark, and the cash ring is open so an equal gross charge shows", () => {
-  const out = ratioLedger([{ label: "Self-pay, Medigap and TRICARE", rows: [{ label: "SELF-PAY", marks: [{ kind: "apart", value: 3.5 }], value: "3.50×", tip: "SELF-PAY" }] }],
+  const out = ratioLedger([{ label: "Self-pay, Medigap and military or VA plans", rows: [{ label: "SELF-PAY", marks: [{ kind: "apart", value: 3.5 }], value: "3.50×", tip: "SELF-PAY" }] }],
     { name: "Lines", valueHead: "Median", caption: "", legend: ["apart"] });
   assert.match(out, /<b class="rl-m rl-apart" style="left:/);
-  assert.match(out, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap or TRICARE \(in no median\)/);
+  assert.match(out, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military or VA \(in no median\)/);
   const css = readFileSync(new URL("../public/commons-pricing.css", import.meta.url), "utf8");
   assert.match(css, /\.rl-cash \{[^}]*background: transparent/);
   assert.match(css, /\.rl-apart \{[^}]*background: var\(--muted\)/);
