@@ -194,14 +194,16 @@ const schemas = {
       type: { type: "string" },
       status: { type: "string", description: "Overall registry status for the study." },
       first_posted: sourceDate("first registry posting."),
-      last_updated: sourceDate("latest registry update."),
+      last_updated: sourceDate("latest registry update for the entire record. Neither this date nor checked verifies local availability."),
       conditions: strings,
       sites: { type: "array", items: { type: "object", properties: {
-        facility: { type: "string" }, city: { type: "string" }, state: { type: "string" },
-        zip: { type: "string" }, county: { type: "string" }, status: nullable("string"),
+        facility: { type: "string", description: "Public site label. Person, placeholder and ambiguous legacy labels are withheld. Raw facility text is no longer returned." }, city: { type: "string" }, state: { type: "string" },
+        zip: { type: "string" }, county: { type: "string" }, status: { ...nullable("string"), description: "Status at this site in the checked registry record. Null means unavailable. No separate site verification date is collected." },
         kind: { type: "string", enum: ["placeholder", "person", "office"], description: "Present only when the registry named a placeholder, a person or an office. Absent for a named site." },
-        display_name: { type: "string", description: "Directory name for the site, when it differs from the registry text." },
+        display_name: { type: "string", description: "Same public label as facility." },
       } } },
+      matching_sites: { type: "array", description: "On filtered study lists, the subset of sites matching county, site and local_recruiting together. The full sites list is retained.",
+        items: { $ref: "#/components/schemas/ClinicalStudy/properties/sites/items" } },
       sponsor: { type: "object", description: "Lead sponsor.", properties: { name: { type: "string" }, class: { type: "string" } } },
       enrollment: { type: ["object", "null"], properties: { count: { type: "integer" }, type: nullable("string") } },
       sites_total: { type: "integer", description: "Registry sites in all countries. The sites list holds the Delaware Valley sites." },
@@ -356,6 +358,151 @@ const provenanceOperation = {
   },
 };
 
+// These collections have their own response shapes and visibility rules. Keep the
+// directory listing filters and fixed page size off these operations.
+const textField = { type: "string" };
+const uri = { ...textField, format: "uri" };
+const listOf = (items: unknown) => ({ type: "array", items });
+const fields = (properties: Record<string, unknown>) => record(properties, Object.keys(properties));
+const link = fields({ name: textField, url: uri });
+const editionLinks = { id: textField, edition: textField, url: uri, api: uri };
+const searchKinds = ["hospital", "price-file", "county", "340b-entity", "drug", "code", "dataset"];
+const provenanceLink = { ...uri, description: "Dataset source, release and attribution." };
+const commonsMatch = (extra: Record<string, unknown>) => ({
+  ...record({ kind: textField, id: textField, href: uri, provenance: provenanceLink, ...extra },
+    ["kind", "id", "href", ...Object.keys(extra)]),
+  if: { properties: { kind: { const: "dataset" } } }, then: { required: ["provenance"] },
+});
+const discoverySchemas = {
+  CommonsSearch: fields({
+    q: textField, note: nullable("string"),
+    results: listOf(commonsMatch({ name: textField, county_fips: nullable("string"), county: nullable("string") })),
+  }),
+  CommonsResolution: fields({ id: textField, matches: listOf(commonsMatch({})) }),
+  CommonsDatasets: fields({ datasets: listOf(fields({
+    id: textField, title: textField, publisher: textField, source_url: uri, license: nullable("string"),
+    citation: textField, notice: textField, kind: { ...textField, enum: ["observations", "places"] },
+    loaded: textField, source_updated: nullable("string"), row_count: { type: "integer" }, page: uri, provenance: provenanceLink,
+  })) }),
+};
+const study = schemas.ClinicalStudy.properties;
+const journalModes = ["journals", "shelves", "topics", "words", "between", "groups", "bylines", "books"];
+const journalPaper = record({
+  id: textField, title: textField, published: textField, venue: nullable("string"), topic: textField,
+  authors: nullable("integer"), roots: { ...textField, description: "JSON array of institution family IDs." },
+  detail: textField, byline: { ...nullable("string"), description: "Stored author array encoded as JSON in bylines mode." },
+}, ["id", "title"]);
+const comparisonSchemas = {
+  GraphicEdition: fields({
+    ...editionLinks, title: textField, topic: textField, opening_answer: textField,
+    scope: textField, source: link, data: uri, manifest: uri, citation: textField,
+  }),
+  GraphicCatalog: fields({
+    name: textField, edition: textField, url: uri, total: { type: "integer" },
+    how_to_read: textField, graphics: listOf(ref("GraphicEdition")),
+  }),
+  AnswerEdition: fields({ ...editionLinks, scope: textField, source: link, question: textField, answer: textField, files: listOf(link) }),
+  AnswerCatalog: fields({
+    name: textField, url: uri, questions: listOf(fields({
+      id: textField, question: textField, url: uri, latest: uri, editions: listOf(ref("AnswerEdition")),
+    })),
+  }),
+  RecruitingStudies: fields({ studies: listOf(record({
+    id: textField, title: textField, first_posted: study.first_posted, last_updated: study.last_updated,
+    checked: textField, sites: study.sites, status: textField,
+  }, ["id", "status", "first_posted", "checked"])) }),
+  StudyCohorts: fields({
+    dictionary: strings,
+    studies: listOf({
+      type: "array", minItems: 5, maxItems: 5,
+      description: "Registry ID, first posted, checked, zero-based condition indices in dictionary, then registry status. Status is null outside the 2010–2019 interventional and observational cohort.",
+      prefixItems: [textField, nullable("string"), nullable("string"), listOf({ type: "integer", minimum: 0 }), nullable("string")],
+    }),
+  }),
+  JournalReport: fields({
+    mode: { ...textField, enum: journalModes }, choices: { type: "object" }, day: textField,
+    inputs: listOf(record({ key: textField, label: textField, options: { type: "object" } }, ["key", "label"])),
+    scope: textField, lead: textField, note: textField, selection: textField, names: { type: "object" },
+    marks: listOf(record({ name: textField, a: { type: "number" }, b: { type: "number" }, text: textField, url: textField, key: textField }, ["name", "a", "text"])),
+    papers: listOf(journalPaper), endpoints: listOf(journalPaper), total: { type: "integer" }, page: { type: "integer" },
+  }),
+};
+
+const segment = (name: string, example: string, description: string) =>
+  ({ name, in: "path", required: true, schema: textField, example, description });
+const query = (name: string, description: string, schema: object = textField) => ({ name, in: "query", description, schema });
+function discovery(operationId: string, summary: string, schema: keyof typeof discoverySchemas, parameters: object[] = []) {
+  return { get: { operationId, summary, parameters, responses: {
+    200: { description: "Current Data Commons records.", headers: corsHeader, content: {
+      ...json(ref(schema)), ...(schema === "CommonsSearch" && { "text/csv": { schema: textField } }),
+    } },
+    ...(parameters.length > 0 && {
+      400: failure("Invalid or unsupported selection."),
+      429: failure("Too many requests. Retry in one minute."),
+    }),
+    ...(schema === "CommonsResolution" && { 404: failure("No entity has this identifier.") }),
+    503: failure("The Data Commons is temporarily unavailable."),
+  } } };
+}
+const discoveryPaths = {
+  "/api/data/v1/search": discovery("searchCommons", "Search regional names and public billing code titles. Use /api/data/v1/measures for measures.", "CommonsSearch", [
+    { ...query("q", "Match all of the first eight word prefixes with at least two letters or a digit. Supply each parameter once.", { ...textField, maxLength: 200 }), required: true, example: "sleep" },
+    query("kind", "Limit results to one kind.", { ...textField, enum: searchKinds }),
+    query("county", "One regional county name or FIPS code. Omit for billing codes."),
+    query("system", "Billing code system such as MS-DRG. Requires kind=code.", { ...textField, pattern: "^[A-Z0-9-]{2,16}$" }),
+    query("size", "Maximum results. Narrow the search when more may match.", { type: "integer", minimum: 1, maximum: 50, default: 20 }),
+    query("format", "CSV includes kind, id, name, county_fips, county and href. JSON also provides dataset provenance links.", { ...textField, enum: ["json", "csv"], default: "json" }),
+  ]),
+  "/api/data/v1/resolve": discovery("resolveCommons", "List all matches for one identifier", "CommonsResolution", [
+    { ...query("id", "Supply only id, exactly once. Matching ignores case.", { ...textField, pattern: "^[A-Za-z0-9][A-Za-z0-9:._ -]{0,119}$" }), required: true, example: "390174" },
+  ]),
+  "/api/data/v1/datasets": discovery("listCommonsDatasets", "List regional datasets with source notices and provenance links", "CommonsDatasets"),
+};
+const graphicSlug = segment("slug", "emergency-visits", "Use id from graphics.");
+const answerSlug = segment("slug", "overdoses", "Use id from questions.");
+const editionParam = (example: string) => segment("edition", example, "Copy the exact edition string from the catalog.");
+function comparison(operationId: string, summary: string, schema: keyof typeof comparisonSchemas, parameters: object[] = []) {
+  const journal = schema === "JournalReport";
+  const dynamic = journal || schema === "RecruitingStudies" || schema === "StudyCohorts";
+  return { get: { operationId, summary, parameters, responses: {
+    200: { description: dynamic ? "Current directory projection." : "Published evidence. May be cached for five minutes.",
+      headers: corsHeader, content: { ...json(ref(schema)), ...(journal && { "text/csv": { schema: textField } }) } },
+    ...(dynamic ? {
+      404: failure("This directory collection is not published."),
+      503: failure(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
+    } : {
+      ...(schema === "GraphicCatalog" || schema === "AnswerEdition" ? { 400: failure("Invalid selection.") } : {}),
+      ...(schema === "GraphicCatalog" ? {} : { 404: failure("No matching publication or edition.") }),
+      ...(schema === "GraphicCatalog" || schema === "GraphicEdition" ? { 503: failure("Graphics are temporarily paused. Retry after ten minutes.") } : {}),
+    }),
+  } } };
+}
+const comparisonPaths = {
+  "/api/data/v1/graphics": comparison("listGraphics", "Search all opening comparisons and their data manifests", "GraphicCatalog", [
+    query("q", "All words must occur in the title, topic, answer, publisher, scope or ID. Supply once.", { ...textField, maxLength: 160 }),
+  ]),
+  "/api/data/v1/graphics/{slug}": comparison("getGraphic", "Read the current opening comparison, independent of interactive selections", "GraphicEdition", [graphicSlug]),
+  "/api/data/v1/graphics/{slug}/{edition}": comparison("getGraphicEdition", "Read a dated opening comparison with source, scope and files", "GraphicEdition", [graphicSlug, editionParam("2026-12-24")]),
+  "/api/data/v1/answers": comparison("listAnswers", "List research questions with every published edition and evidence file", "AnswerCatalog"),
+  "/api/data/v1/answers/{slug}": comparison("getAnswer", "Read the latest answer or select an overdose edition by date", "AnswerEdition", [
+    answerSlug, { ...query("as_of", "Only for overdoses. Select the latest evidence available by this date.", { ...textField, format: "date" }), example: "2025-05-01" },
+  ]),
+  "/api/data/v1/answers/{slug}/{edition}": comparison("getAnswerEdition", "Read a specific answer and its evidence files", "AnswerEdition", [answerSlug, editionParam("2025-04-29")]),
+  "/api/directory/drawings/studies": comparison("getRecruitingStudies", "Registry studies still marked RECRUITING at least five years after first posting as of each check. Verify local site status separately.", "RecruitingStudies"),
+  "/api/directory/drawings/studies/cohorts": comparison("getStudyCohorts", "Read visible study dates and conditions with historical cohort status", "StudyCohorts"),
+  "/api/directory/drawings/journals": comparison("getJournalReport", "Explore the current journal index when publications are visible. Check day, inputs and applied choices on each response.", "JournalReport", [
+    query("mode", "Comparison to run.", { ...textField, enum: journalModes, default: "journals" }),
+    ...["a", "b"].map(name => query(name, "Comparison subject for this mode. Use inputs for its label and allowed values.", { ...textField, maxLength: 256 })),
+    query("pick", "Select a chart group using its key.", { ...textField, maxLength: 256 }),
+    query("include", "Journal shelves ranking.", { ...textField, enum: ["health", "all"] }),
+    query("topic", "Desk topic from inputs in topics mode or a second institution key in journals mode.", { ...textField, maxLength: 256 }),
+    query("search", "Journal title search.", { ...textField, maxLength: 256 }),
+    query("cut", "Minimum authors for bylines.", { ...textField, enum: ["2", "5", "10", "20", "30"] }),
+    query("page", "Paper page, 20 per page.", { type: "integer", minimum: 1, maximum: 5000 }),
+    query("format", "Omit for JSON. Download chart values or this page of paper records as CSV.", { ...textField, enum: ["records", "chart"] }),
+  ]),
+};
+
 export function openApiDocument(origin: string) {
   return {
     openapi: "3.1.0",
@@ -364,13 +511,13 @@ export function openApiDocument(origin: string) {
       version: serverVersion,
       summary: "Read-only JSON for healthcare research and regional public data connected to the nine-county Delaware Valley.",
       description:
-        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. List routes return ${directoryPageSize} records a page; the page size is fixed. Responses are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. For agents, the same records are available from the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
+        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. Directory listing routes return ${directoryPageSize} records a page; the page size is fixed. Directory listings are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. For dated comparisons use /api/data/v1/answers and /api/data/v1/graphics. Follow each api link to cite an edition. Directory drawings depend on visible source collections. Agents can also use the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
       license: { name: "MIT", identifier: "MIT" },
     },
     externalDocs: { description: "Setup for assistants and the REST API", url: origin + "/discover/connect#rest" },
     servers: [{ url: origin }],
-    paths: { ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
-    components: { schemas },
+    paths: { ...discoveryPaths, ...comparisonPaths, ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
+    components: { schemas: { ...schemas, ...discoverySchemas, ...comparisonSchemas } },
   };
 }
 

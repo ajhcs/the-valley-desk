@@ -10,8 +10,14 @@ const directoryAssets = new Set([
   "desk-home.css", "desk-impact.css", "desk-answers.css", "desk-hospitals.css", "desk-directory.css", "desk-records.css",
   "desk-profiles.css", "desk-profiles.js", "desk-actions.js",
   // Built from drawings/ by scripts/drawings/build.mjs. The stylesheets name the fonts beside them.
+  "drawing-studies.js", "drawing-studies.css", "drawing-journals.js", "drawing-journals.css",
+  "commons-graphics.css", "commons-answers.css",
   "drawing-finances.js", "drawing-finances.css", "drawing-papers.js", "drawing-papers.css", "drawing-boundaries.js", "drawing-boundaries.css",
   "desk-plex-400.woff2", "desk-plex-500.woff2", "desk-plex-600.woff2",
+  // Directory-only subsets from public/. See desk-plex-licenses.txt for both OFL notices.
+  "desk-plex-ext-400.woff2", "desk-plex-ext-600.woff2",
+  "desk-plex-serif-500.woff2", "desk-plex-serif-600.woff2",
+  "desk-plex-serif-ext-500.woff2", "desk-plex-serif-ext-600.woff2",
 ]);
 
 /** Files whose name holds a mark of their contents (scripts/drawings/build.mjs). They outlast a Worker version, so they carry none. */

@@ -36,3 +36,12 @@ test("a drug's regional kinds lose their figures below the minimum", () => {
   assert.deepEqual((out.cash as Record<string, unknown>).median_ratio, "2");
   assert.deepEqual(out.limit_basis, ["asp"]);
 });
+
+test("a missing or invalid county count cannot authorize a median", () => {
+  const result = limitOverview({ by_county: { "42101": { negotiated: {
+    A: ["3.50", null], B: { median: "3.50", publishers: 3.5 }, C: ["3.50", "three"],
+  } } } });
+  assert.deepEqual(result.by_county, { "42101": { negotiated: {
+    A: [null, null], B: { median: null, publishers: 3.5 }, C: [null, "three"],
+  } } });
+});

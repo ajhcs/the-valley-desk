@@ -80,9 +80,9 @@ test("clinical studies honor staged visibility, show registry evidence and disap
     sqlite.exec("UPDATE study_visibility SET enabled=1");
     sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
     const html = await (await get(env, detail)).text();
-    assert.match(html, /Example clinic.*Philadelphia County.*Active not recruiting/);
+    assert.match(html, /Example clinic.*Philadelphia County.*Site status Active not recruiting/);
     assert.match(html, /<p class="record-kind"><span class="kind">[\s\S]*?Observational study<\/span><\/p>/);
-    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading" id="local-sites">Delaware Valley sites<\/h2>/);
+    assert.match(html, /<h1>Example cardiac care study<\/h1>\s*<dl class="study-registry"><div><dt>Overall registry status<\/dt><dd>Completed<\/dd>.*Registry updated.*2026-11-18.*Registry ID.*NCT00000001.*<\/dl>\s*<h2 class="sites-heading" id="local-sites">Delaware Valley sites<\/h2>/);
     assert.match(html, /confirm current local availability/);
     assert.match(html, /clinicaltrials\.gov\/study\/NCT00000001/);
     assert.equal((await (await get(env, "/api/directory/studies/" + id)).json()).study.id, id);
@@ -181,7 +181,7 @@ test("protocol: stateless modern requests, legacy handshake and transport rules"
     assert.equal(list.body.result.ttlMs, 0);
     assert.deepEqual(
       list.body.result.tools.map((tool: { name: string }) => tool.name),
-      ["search", "fetch", "whats_new", "list_institutions", "list_topics_and_counties"],
+      ["search", "fetch", "whats_new", "list_institutions", "list_topics_and_counties", "find_editions"],
     );
     for (const tool of list.body.result.tools) {
       assert.deepEqual(
@@ -211,7 +211,7 @@ test("protocol: stateless modern requests, legacy handshake and transport rules"
     assert.equal(notified.status, 202);
     assert.equal(notified.body, null);
     const legacyList = await post(env, { jsonrpc: "2.0", id: 2, method: "tools/list" }, { "mcp-protocol-version": "2025-06-18" });
-    assert.equal(legacyList.body.result.tools.length, 5);
+    assert.equal(legacyList.body.result.tools.length, 6);
     assert.equal(legacyList.body.result.ttlMs, undefined);
     assert.deepEqual((await post(env, { jsonrpc: "2.0", id: 3, method: "ping" })).body.result, {});
     const legacyUnknown = await post(env, { jsonrpc: "2.0", id: 4, method: "prompts/list" });
@@ -486,11 +486,20 @@ test("caps on pages, inputs and response size", async () => {
     assert.ok(new TextEncoder().encode(JSON.stringify(full.structuredContent)).length <= saved);
     assert.equal(full.structuredContent.truncated, undefined);
     limits.resultBytes = 3000;
-    const small = (await call(env, "search", {})).structuredContent;
-    assert.equal(small.truncated, true);
-    assert.ok(small.results.length >= 1 && small.results.length < 24);
-    assert.ok(new TextEncoder().encode(JSON.stringify(small)).length <= 3000 + 20);
-    assert.equal((await call(env, "list_institutions")).structuredContent.truncated, true);
+    const small = await call(env, "search", {});
+    assert.equal(small.isError, true);
+    assert.match(small.content[0].text, /3000 bytes.*api\/directory\/listings/);
+    const names: string[] = [];
+    let offset = 0;
+    do {
+      const page = (await call(env, "list_institutions", { offset })).structuredContent;
+      assert.ok(Buffer.byteLength(JSON.stringify(page)) <= limits.resultBytes);
+      names.push(...page.institutions.map((item: { name: string }) => item.name));
+      assert.ok(!page.next_offset || page.next_offset > offset);
+      offset = page.next_offset;
+    } while (offset);
+    limits.resultBytes = saved;
+    assert.deepEqual(names, (await call(env, "list_institutions")).structuredContent.institutions.map((item: { name: string }) => item.name));
   } finally {
     limits.resultBytes = saved;
     close();
@@ -531,6 +540,7 @@ test("discovery: connect page, server card, llms.txt, sitemap, methodology and d
     assert.match(html, /<link rel="canonical" href="https:\/\/thevalleydesk\.org\/discover\/connect">/);
     assert.match(html, /claude mcp add --transport http valley-desk https:\/\/thevalleydesk\.org\/mcp/);
     for (const tool of toolDefinitions) assert.ok(html.includes(`<code>${tool.name}</code>`));
+    for (const catalog of ["answers", "graphics"]) assert.ok(html.includes(`href="/api/data/v1/${catalog}"`));
     assert.match(html, /id="privacy"/);
     assert.match(html, /data-copy-text="https:\/\/thevalleydesk\.org\/mcp">Copy address<\/button>/);
     assert.match(html, /href="#claude"[\s\S]+href="#chatgpt"[\s\S]+href="#other"/);
@@ -598,7 +608,13 @@ test("WebMCP script registers the server's tools and is inert without the API", 
       assert.ok(tool.description && tool.inputSchema.type === "object");
       assert.equal(tool.outputSchema?.type, "object", tool.name + " registers its output schema");
       assert.equal(tool.annotations.readOnlyHint, true);
+      assert.equal(tool.annotations.untrustedContentHint, true);
     }
+    const editions = registered.find((tool) => tool.name === "find_editions");
+    const answer = await editions.execute({ id: "county-coverage", edition: "2025" }, {});
+    assert.equal(answer.total, 1);
+    assert.equal(answer.results[0].url, origin + "/discover/data/answers/county-coverage/2025");
+    assert.equal(answer.results[0].source.url, "https://data.cdc.gov/d/swc5-untb");
     const search = registered.find((tool) => tool.name === "search");
     const output = await search.execute({ query: "GOATOOLS", kind: "project" }, { signal: new AbortController().signal });
     assert.equal(output.results[0].url, origin + "/discover/work/" + removedProject);
@@ -871,7 +887,7 @@ test("study detail reaches the page, the API and the assistant, and is optional"
     const html = await (await get(env, "/discover/study/" + id)).text();
     for (const shown of [/Example University/, /Enrollment<\/dt><dd>1,200 estimated/, /Ages<\/dt><dd>18 Years and older/, /Sex<\/dt><dd>Female/,
       /Start<\/dt><dd><time[^>]*>[^<]*2024<\/time> \(actual\)/, /Results posted<\/dt><dd>No/, /Sites here<\/strong> · 2 of 9 sites · 2 countries/,
-      /Example Clinic Campus/, /Site not named/, /Recruiting, not updated in over a year/, /assigned by rule/])
+      /Example Clinic Campus/, /Site name not published/, /Recruiting, not updated in over a year/, /assigned by rule/])
       assert.match(html, shown);
     assert.doesNotMatch(html, /Site 12|date added|Date added|Lung Diseases|Attacks.*Attacks/);
     const api = (await (await get(env, "/api/directory/studies/" + id)).json()).study;
@@ -887,10 +903,19 @@ test("study detail reaches the page, the API and the assistant, and is optional"
     const fetched = (await call(env, "fetch", { id: origin + "/discover/study/" + id })).structuredContent.metadata;
     assert.equal(fetched.sponsor.name, "Example University");
     assert.equal(fetched.sites_total, 9);
-    assert.equal(fetched.sites[1].display_name, "Site not named");
+    assert.equal(fetched.sites[1].display_name, "Site name not published");
     assert.equal(fetched.has_results, false);
     const found = (await call(env, "search", { kind: "study" })).structuredContent.results[0];
     assert.equal(found.enrollment.count, 1200);
+    assert.equal(found.overall_status, "Recruiting");
+    assert.equal(found.source_checked, study.checked);
+    assert.equal(found.matching_sites[1].status, null);
+    assert.doesNotMatch(JSON.stringify([found, fetched]), /Site 12/);
+    for (const [county, expected] of [["Camden", 0], ["Philadelphia", 1]]) {
+      const page = await call(env, "search", { kind: "study", county, local_recruiting: 1 });
+      assert.equal(page.structuredContent.results.length, expected);
+      if (expected) assert.deepEqual(page.structuredContent.results[0].matching_sites.map((s: any) => s.status), ["RECRUITING"]);
+    }
     // Without the table the page is the listing as it was.
     sqlite.exec("DROP TABLE research_study_places; DROP TABLE research_study_details");
     const bare = await get(env, "/discover/study/" + id);
@@ -903,4 +928,44 @@ test("study detail reaches the page, the API and the assistant, and is optional"
   } finally {
     close();
   }
+});
+
+test("find_editions uses dated public evidence without database access", async () => {
+  const env = { DIRECTORY_PUBLIC_ENABLED: "true" };
+  const lookup = async (args: Record<string, unknown>) => {
+    const result = await call(env, "find_editions", args);
+    assert.equal(result.isError, false, result.content[0].text.slice(0, 100));
+    assert.ok(Buffer.byteLength(result.content[0].text) <= limits.resultBytes);
+    return result.structuredContent;
+  };
+  const answers = await lookup({ q: "Philadelphia OVERDOSE", kind: "answer" });
+  assert.equal(answers.total, 2);
+  assert.equal(answers.results[0].latest, true);
+  const prior = (await lookup({ id: "overdoses", edition: "2025-04-29" })).results[0];
+  assert.equal(prior.latest, false);
+  assert.equal(prior.api, origin + "/api/data/v1/answers/overdoses/2025-04-29");
+  assert.equal(prior.files[1].url, origin + "/data-answers/overdoses/2025-04-29/counts.csv");
+  const first = await lookup({});
+  assert.equal(first.results.length, 10);
+  const seen = new Set<string>();
+  for (let page = first; ; page = await lookup({ offset: page.next_offset })) {
+    for (const row of page.results) {
+      assert.ok(row.answer && row.scope && row.source.name && row.source.url && row.files.length);
+      assert.equal(seen.has(row.api), false);
+      seen.add(row.api);
+    }
+    if (!page.truncated) break;
+  }
+  assert.equal(seen.size, first.total);
+  const graphic = (await lookup({ kind: "graphic", id: "emergency-visits" })).results[0];
+  assert.equal(graphic.api, origin + "/api/data/v1/graphics/emergency-visits/" + graphic.edition);
+  assert.match(graphic.files[1].url, /emergency-visits\/manifest.json$/);
+  assert.equal((await lookup({ kind: "answer", id: "emergency-visits" })).total, 0);
+  assert.equal((await call(env, "find_editions", { kind: "regional-data" })).isError, true);
+  const disabled = { DIRECTORY_PUBLIC_ENABLED: "false", ASSETS: { fetch: async () => new Response("", { status: 404 }) } };
+  const hidden = await worker.fetch(new Request(origin + "/mcp", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_editions", arguments: {} } }),
+  }), disabled, {});
+  assert.equal(hidden.status, 404);
 });

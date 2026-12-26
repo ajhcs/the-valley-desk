@@ -1,0 +1,8 @@
+{
+  "time": {
+    "sql": "select r.subject_id id, json_extract(r.fields,'$.facility_name_as_reported') reported, r.county_fips county, case json_extract(r.fields,'$.measure_id') when 'hbips2_overall_rate_per_1000' then 'restraint' else 'seclusion' end kind, case when r.status='reported' then cast(json_extract(r.fields,'$.numerator_as_reported') as real) end hours, case when r.status='reported' then cast(json_extract(r.fields,'$.denominator_as_reported') as real) end days, json_extract(r.fields,'$.value') rate, r.status, json_extract(r.fields,'$.footnote') footnote, r.period_start start, r.period_end finish, r.source_record_id record, r.source_url url, json_extract(r.fields,'$.publisher_release') release from commons_records r where r.record_type='inpatient-psychiatric-quality' and r.source_id='cms-ipf-quality-2026-11' and json_extract(r.fields,'$.measure_id') in ('hbips2_overall_rate_per_1000','hbips3_overall_rate_per_1000') order by r.subject_id, kind"
+  },
+  "source": {
+    "sql": "select title, publisher, url, attribution, loaded from commons_sources where source_id='cms-ipf-quality-2026-11' and active=1"
+  }
+}

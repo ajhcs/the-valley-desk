@@ -1,0 +1,8 @@
+{
+  "items": {
+    "sql": "select json_extract(fields,'$.station_number') station, json_extract(fields,'$.release_fiscal_year') fy, json_extract(fields,'$.release_fiscal_quarter') fq, id, source_record_id file, source_url zip, json_extract(fields,'$.measure_label') label, json_extract(fields,'$.category') cat, json_extract(fields,'$.unit_as_reported') unit, json_extract(fields,'$.preferred_direction') dir, json_extract(fields,'$.score') score, period_start pa, period_end pb, json_extract(fields,'$.period_source') pf, json_extract(fields,'$.source_comparisons.\"Community Hospital Data Time Frame\"') ct, json_extract(fields,'$.source_comparisons.\"Compared to National (CMS Measure)\"') verdict, coalesce(json_extract(fields,'$.source_comparisons.\"Community Hospital Regional  Median or Average\"'),json_extract(fields,'$.source_comparisons.\"Regional  Median or Average\"')) reg, coalesce(json_extract(fields,'$.source_comparisons.\"Community Hospital National Median or Average\"'),json_extract(fields,'$.source_comparisons.\"U.S. National Median or Average\"')) nat, json_extract(fields,'$.source_comparisons.\"VA Median or Average\"') va, json_extract(fields,'$.source_comparisons.\"CMS 5 Star Median\"') five, coalesce(json_extract(fields,'$.source_comparisons.\"Community Hospital National Bottom 10%\"'),json_extract(fields,'$.source_comparisons.\"U.S. National Bottom 10%\"')) bot from commons_records where record_type='va-community-care-comparison' and json_extract(fields,'$.station_number') in ('642','542') order by station,fy desc,fq desc,id"
+  },
+  "sources": {
+    "sql": "select source_id id, title, url, attribution, loaded from commons_sources where active=1 and source_id like 'va-vac3-%' order by source_id desc"
+  }
+}

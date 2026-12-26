@@ -1,0 +1,8 @@
+{
+  "values": {
+    "sql": "select replace(measure_id,'county-health-rankings-2025/','') m, replace(geo_id,'county:','') c, value v, low, high, period, marks from observations where suppressed=0 and measure_id like 'county-health-rankings-2025/%' and geo_id in ('county:42017','county:42029','county:42045','county:42091','county:42101','county:34005','county:34007','county:34015','county:34021') and replace(measure_id,'county-health-rankings-2025/','') in ('v147','v154','v137','v004','v179','v063','v125','v171','v138','v015','v005','v085','v024','v050','v155','v088')"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url, substr(notice,1,instr(notice,'is implied.')+10) notice from datasets where id='regional:county-health-rankings-2025'"
+  }
+}

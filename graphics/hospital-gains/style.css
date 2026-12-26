@@ -1,0 +1,59 @@
+/* Blue is a gain, deeper with each one. Rust is the hospital chosen. Ink is the one it is set beside. */
+main { all: unset; display: block; position: relative; min-height: 100vh; overflow: clip; --k-margin: var(--m); }
+html { scrollbar-gutter: auto; }
+main > header, #who, #pair, #key { position: absolute; left: var(--m); width: var(--col); box-sizing: border-box; z-index: 2; }
+h1 { margin: 0; font-size: var(--t-4); font-weight: 600; line-height: 1.22; letter-spacing: -.028em; }
+#when { margin: 20px 0 0; font-size: var(--t-2); line-height: 26px; } #when .k-word { font-weight: 600; }
+#draw { position: absolute; } #art { display: block; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#art text { font: 400 13px var(--sans); fill: var(--text); font-variant-numeric: tabular-nums; pointer-events: none; }
+
+.ring { fill: var(--viz-1); fill-opacity: .085; stroke: var(--viz-1); stroke-width: 2; }
+.disc { cursor: pointer; outline: none; }
+.disc circle { stroke-width: 1.25; transition: fill var(--k-quick), opacity var(--k-quick); }
+.n3 circle, .n3.key { fill: var(--map-4); stroke: var(--map-4); } .n2 circle { fill: var(--map-3); stroke: var(--map-3); } .n1 circle { fill: var(--map-2); stroke: var(--map-3); } .n0 circle { fill: var(--paper); stroke: var(--text); }
+.disc.me circle { fill: var(--viz-2); stroke: var(--viz-2); } .disc.other circle { fill: var(--text); stroke: var(--text); }
+.disc.aside circle { stroke-dasharray: 4 3; fill: var(--paper); stroke-width: 2; } .disc.me.aside circle { stroke: var(--viz-2); } .disc.other.aside circle { stroke: var(--text); }
+#art .disc text { paint-order: stroke; stroke: none; } #art .n3 text.in, #art .me text.in, #art .other text.in { fill: var(--paper); }
+#art .aside text.in { fill: var(--text); } #art .me text { font-weight: 600; fill: var(--viz-2); } #art .other text { font-weight: 600; } #art .me:not(.aside) text.in { fill: var(--paper); }
+.disc.dim circle { opacity: .22; } #art .disc.dim text { opacity: 0; }
+.disc .halo { fill: none !important; stroke: none !important; } .disc:is(.at, :focus-visible) .halo { stroke: var(--text) !important; stroke-width: 2; } .disc:focus-visible .halo { stroke: var(--accent) !important; }
+#art .tag { font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+#art .disc text, #axis, #counts, .drop { transition: opacity .16s; } .moving #art .disc text, .moving #axis, .moving #counts, .moving .drop { opacity: 0 !important; transition: none; }
+.none { cursor: pointer; outline: none; } .none rect.box { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-dasharray: 3.5 3.5; } .none.me rect.box { stroke: var(--viz-2); stroke-width: 2.5; } .none.other rect.box { stroke-width: 2.5; } .none rect.hit { fill: transparent; } .none:is(:hover, .at) rect.box { stroke-dasharray: none; } .none:focus-visible rect.hit { stroke: var(--accent); stroke-width: 2; }
+#axis line { stroke: var(--text); stroke-width: 1; } #axis .cut { stroke: var(--field); stroke-dasharray: 2 4; } #axis .drop { stroke-width: 1.5; } #axis .drop.me { stroke: var(--viz-2); }
+#art .val { font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; } #art .val.me { fill: var(--viz-2); }
+
+.name { position: absolute; left: 0; top: 0; width: max-content; font-size: var(--t-3); line-height: 1.25; font-weight: 600; letter-spacing: -.012em; transition: translate var(--m-move) var(--m-ease); }
+.name .k-word { color: var(--accent); } .name small { display: block; margin-top: 7px; font-size: var(--t-1); line-height: 18px; font-weight: 400; letter-spacing: 0; white-space: pre; font-variant-numeric: tabular-nums; } .name small b { font-weight: 600; }
+.lined .name:not(.on) .k-word { font-weight: 400; } .low .name, .tight .name { font-size: var(--t-2); }
+.still .name { transition: none; }
+#all { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; font-size: var(--t-2); font-weight: 600; } #all[hidden] { display: none; }
+#counts > * { position: absolute; translate: -50% -50%; font-size: var(--t-3); line-height: 1; } #counts .mid { font-size: var(--t-4); letter-spacing: -.03em; } #counts .word { translate: none; font-size: var(--t-1); line-height: 18px; white-space: nowrap; } #counts .word .ev-act { font-size: var(--t-2); }
+.low #counts .mid, .tight #counts .mid { font-size: var(--t-3); } .low #counts > :not(.mid, .word), .tight #counts > :not(.mid, .word) { font-size: var(--t-2); }
+
+#pair table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } #pair :is(th, td) { padding: 0; border: 0; background: none; text-align: left; vertical-align: top; font-weight: 400; }
+#pair thead th { padding-bottom: 12px; font-size: var(--t-2); font-weight: 600; line-height: 1.3; width: 50%; } #pair thead th + th { padding-left: 10px; } #pair td + td { padding-left: 10px; }
+#pair .me, #pair .me .k-word { color: var(--viz-2); } #pair thead .small { padding-bottom: 6px; font-size: var(--t-1); line-height: 17px; }
+#pair .what th { padding: 9px 0 2px; font-size: var(--t-1); line-height: 18px; border-top: 1px solid var(--line); font-weight: 600; } #pair .what span { font-weight: 400; }
+#pair td b { display: block; font-size: var(--t-3); line-height: 1.2; font-weight: 600; letter-spacing: -.012em; } #pair td span { display: block; padding-bottom: 9px; font-size: var(--t-1); line-height: 18px; color: var(--text); } #pair td b.gone { font-size: var(--t-2); line-height: 26px; }
+#pair td b .un { font-size: var(--t-1); letter-spacing: 0; font-weight: 400; display: inline; padding: 0; color: inherit; }
+.low #pair .what th { padding-top: 5px; } .low #pair td span { padding-bottom: 5px; } .low #pair td b { font-size: 1.125rem; }
+
+#key { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: var(--t-1); line-height: 18px; } #key li { display: flex; align-items: center; gap: 8px; } #key svg { flex: none; overflow: visible; } #key .ring { fill-opacity: .12; }
+.two { justify-content: space-between; gap: 28px; } .two .aside { flex: none; font-weight: 400; color: var(--text); font-size: var(--t-1); } .long { width: 28rem; }
+main.stack > header, .stack #who, .stack #pair, .stack #key, .stack #draw { position: relative; left: auto; top: auto !important; bottom: auto !important; width: auto; margin-inline: var(--m); }
+.stack { padding-bottom: 76px; box-sizing: border-box; } main.stack > header { padding-top: 22px; } .stack #draw { margin-top: 18px; } .stack #pair { margin-top: 22px; } .stack #key { margin-top: 18px; }
+.phone h1 { font-size: 1.75rem; }
+@media (prefers-reduced-motion: reduce) { .name { transition: none !important; } }
+#key .whole { width: 100%; }
+.low h1 { font-size: 1.75rem; } .low #when { margin-top: 12px; font-size: var(--t-1); line-height: 22px; } .stack #when { margin-top: 14px; } .low #pair thead th { padding-bottom: 9px; } .low #pair .what th, .low #pair td span { line-height: 16px; }
+#key .aside circle { stroke: var(--text); } #art .tag.me { fill: var(--viz-2); }
+#who h2 { margin: 0; font-size: var(--t-1); font-weight: 600; line-height: 24px; } #who ul { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 20px; } #who button { all: unset; box-sizing: border-box; width: 100%; min-height: 40px; line-height: 40px; font-size: var(--t-1); cursor: pointer; white-space: nowrap; } #who button.me { color: var(--viz-2); font-weight: 600; } #who button.other { font-weight: 600; } #who button:focus-visible { outline: 2px solid var(--accent); } .stack #who { margin-top: 22px; }
+#key .blues { gap: 14px; } #key .blues span { display: flex; align-items: center; gap: 6px; }
+#art .lead { stroke: var(--text); stroke-width: 1; } #art .lead.me { stroke: var(--viz-2); }
+.name small { transition: opacity .16s; } .moving .name small { opacity: 0; transition: none; }
+.with { display: block; font-weight: 400; font-size: var(--t-1); line-height: 18px; }
+.k-corner { margin-bottom: var(--sink, 0px); }
+.low #pair .what th { padding-top: 4px; padding-bottom: 0; } .low #pair td span { padding-bottom: 4px; }
+.name small { text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 3px var(--paper); }
+main:not(.low, .stack) #pair .what th { padding-top: 14px; } main:not(.low, .stack) #pair td span:not(.un) { padding-bottom: 14px; }

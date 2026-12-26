@@ -1,0 +1,23 @@
+{
+  "hospitals": {
+    "sql": "select id, ccn, type, county, state, beds from lab.hospitals where status='open' order by id"
+  },
+  "cost": {
+    "sql": "select a.geo_id id, cast(substr(a.period,1,4) as int) yr, substr(a.period,1,10) ps, substr(a.period,12) pe, coalesce((select source_url from institution_reports r where r.source_record_id=substr(a.other,8) and r.reporter_id='reporter:cms-cost-report:'||substr(a.geo_id,10)), (select source_url from datasets where id='regional:cms-hospital-cost-report-history')) url, substr(a.other,8) rec, m.value main, a.value beds, case when a.marks like 'short report%' then 'short report' when a.marks like 'long report%' then 'long report' end mark from observations a join observations m on m.measure_id='cms-hospital-cost-report-history/beds-hospital' and m.geo_id=a.geo_id and m.period=a.period and m.other=a.other where a.measure_id='cms-hospital-cost-report-history/beds-with-subproviders' and a.period>='2011' and a.geo_id in (select id from lab.hospitals where status='open') order by 1,2,4"
+  },
+  "pa": {
+    "sql": "select distinct coalesce('facility:'||substr(l.to_id,10), i.entity_id, h.id) id, json_extract(r.fields,'$.licensed_beds') beds, json_extract(r.fields,'$.staffed_beds') staffed, r.source_url url, r.source_record_id rec, i.entity_id is null loose from commons_records r left join institution_identifiers i on i.namespace='pa-hospital-questionnaire' and i.identifier=r.subject_id left join institution_links l on l.from_id=i.entity_id and l.relationship='reporting-facility' and l.to_id like 'provider:%' left join lab.hospitals h on i.entity_id is null and h.status='open' and h.state='PA' and lower(h.name)=lower(json_extract(r.fields,'$.facility_name_as_reported')) where r.source_id='pa-hospital-questionnaire-2025' and r.record_type='hospital-capacity' and coalesce(l.to_id, i.entity_id, h.id) is not null"
+  },
+  "nj": {
+    "sql": "select distinct 'facility:'||substr(l.to_id,10) id, r.subject_id site, json_extract(r.fields,'$.state_license_number') rec, json_extract(r.fields,'$.observed_on') seen, json_extract(r.fields,'$.survey_index_url') url, (select sum(value) from json_each(json_extract(r.fields,'$.licensed_beds_by_category'))) beds, (select sum(value) from json_each(json_extract(r.fields,'$.licensed_beds_by_category')) where key like '%bassinet%') cribs from commons_records r join institution_links l on l.from_id='site:'||r.subject_id and l.relationship in ('reporting-facility','shared-reporting-unit') and l.to_id like 'provider:%' where r.record_type='hospital-license-capacity' order by 1,2"
+  },
+  "units": {
+    "sql": "select distinct 'facility:'||substr(l.to_id,10) id, json_extract(r.fields,'$.measure_label') unit, json_extract(r.fields,'$.licensed_beds') beds from commons_records r join institution_identifiers i on i.namespace='pa-hospital-questionnaire' and i.identifier=r.subject_id join institution_links l on l.from_id=i.entity_id and l.relationship='reporting-facility' and l.to_id like 'provider:%' where r.record_type='inpatient-unit-capacity' and json_extract(r.fields,'$.measure_label') in ('COMP MEDICAL REHAB','PSYCHIATRIC >17','PSYCHIATRIC 0-17') and json_extract(r.fields,'$.licensed_beds')>0"
+  },
+  "campuses": {
+    "sql": "select 'facility:'||substr(l.to_id,10) id, l.from_id site, l.relationship='reporting-facility' main from institution_links l join lab.hospitals h on h.id='facility:'||substr(l.to_id,10) and h.status='open' where l.from_id like 'site:%' and l.relationship in ('reporting-facility','shared-reporting-unit') union select u.parent, l.from_id, 0 from institution_links l join lab.hospitals u on u.id='facility:'||substr(l.to_id,10) and u.status='unit' join lab.hospitals h on h.id=u.parent and h.status='open' where l.from_id like 'site:%' and l.relationship='shared-reporting-unit' order by 1,3 desc,2"
+  },
+  "joined": {
+    "sql": "select replace(successor,'\"','') id, id gone, terminated_on at from lab.hospitals where successor is not null and terminated_on>='2011' order by 3"
+  }
+}

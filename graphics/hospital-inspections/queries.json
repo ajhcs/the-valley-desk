@@ -1,0 +1,8 @@
+{
+  "visits": {
+    "sql": "select json_extract(r.fields,'$.survey_event_id') id, r.subject_id h, r.period_start d, json_extract(r.fields,'$.survey_type') t, json_extract(r.fields,'$.facility_name_as_reported') a, json_extract(r.fields,'$.city_as_reported') w, json_extract(r.fields,'$.hospital_subtype')='Transplant Hospitals' p, (select group_concat(json_extract(g.value,'$.code')||'|'||substr(json_extract(g.value,'$.type'),1,1),';') from json_each(r.fields,'$.published_tags') g where json_extract(g.value,'$.code') not like '%0000' and json_extract(g.value,'$.type') in ('Condition','Standard','Element')) c, json_extract(o.fields,'$.outcome') o, json_extract(o.fields,'$.outcome_basis') b from commons_records r left join commons_records o on o.record_type='hospital-survey-outcome' and o.source_record_id=r.source_record_id where r.record_type='hospital-survey' order by r.period_start, r.id"
+  },
+  "rules": {
+    "sql": "select json_extract(g.value,'$.code') code, min(json_extract(g.value,'$.description')) name from commons_records r join json_each(r.fields,'$.published_tags') g where r.record_type='hospital-survey' and json_extract(g.value,'$.code') not like '%0000' and json_extract(g.value,'$.description')<>'No Tag Description Available' group by 1"
+  }
+}

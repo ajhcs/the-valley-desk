@@ -119,3 +119,17 @@ test("notes stay beside their values, and a measure with wider geographies opens
   assert.doesNotMatch(every.match(/<svg viewBox="0 0 640[\s\S]*?<\/svg>/)![0], /98,765/);
   assert.match(every, /Philadelphia[^<]*: 14 deaths · preliminary<\/title>/);
 });
+
+test("large observation exports cover the sorted selection in exact windows and say when the total is a lower bound", async () => {
+  const { measureDownloads } = await import("../src/data/commons-measure-comparison");
+  const base = "https://example.org/api/data/v1/observations?filters=selected&sort=value%3Adesc";
+  const result = { total: 2043, from: 2000, size: 100 };
+  const { downloads } = measureDownloads(base, result, 43, 1000);
+  assert.match(downloads, /Download this page as CSV.*Full selection in 3 CSV parts/s);
+  const parts = [...downloads.matchAll(/href="([^"]+format=csv)"/g)].map(m => new URL(m[1]!.replaceAll("&amp;", "&")).searchParams);
+  assert.deepEqual(parts.map(p => [p.get("from"), p.get("size")]), [["2000", "100"], ["0", "1000"], ["1000", "1000"], ["2000", "43"]]);
+  assert.ok(parts.every(p => p.get("filters") === "selected" && p.get("sort") === "value:desc"));
+  const large = measureDownloads(base, { ...result, total: 10000, total_is_lower_bound: true, from: 10100 }, 100, 1000);
+  assert.match(large.downloads, /Rows 10,001–10,200.*lower bound/s);
+  assert.doesNotMatch(large.downloads, /Full selection/);
+});

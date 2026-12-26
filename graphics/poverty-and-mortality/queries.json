@@ -1,0 +1,20 @@
+{
+  "deaths": {
+    "sql": "select substr(geo_id,25) g, cast(period as integer) y, case when instr(other,' · ')>0 then substr(other,1,instr(other,' · ')-1) else other end cause, max(case when measure_id like '%/age-adjusted-mortality-rate-per-100k' then value end) rate, max(case when measure_id like '%/count-of-deaths' then value end) n, max(suppressed) held from observations where measure_id in ('philadelphia-vital-mortality/age-adjusted-mortality-rate-per-100k','philadelphia-vital-mortality/count-of-deaths') and period in ('2012','2013','2014','2017','2018','2019','2022','2023','2024') and geo_id like 'planning-district:%' and sex='All sexes' and race='All races/ethnicities' and age='All ages' group by 1,2,3"
+  },
+  "poverty": {
+    "sql": "select substr(geo_id,25) g, cast(period as integer) y, value v, suppressed held from observations where measure_id='philadelphia-vital-social-determinants/percent-of-population-in-poverty' and geo_id like 'planning-district:%' and period in ('2014','2019','2024')"
+  },
+  "districts": {
+    "sql": "select substr(g.id,25) g, g.name, o.value people from geographies g left join observations o on o.geo_id=g.id and o.measure_id='philadelphia-vital-population/count-all-races-ethnicities' and o.period='2020' where g.type='planning-district' order by g.name"
+  },
+  "sources": {
+    "sql": "select id, title, publisher, source_url url, notice, source_updated updated from datasets where id in ('regional:philadelphia-vital-mortality','regional:philadelphia-vital-social-determinants','regional:philadelphia-vital-population','regional:philadelphia-vital-citywide') order by id"
+  },
+  "whole": {
+    "sql": "select 'city' g, cast(period as integer) y, other cause, max(case when measure_id='philadelphia-vital-citywide/age-adjusted-mortality-rate-per-100k' then value end) rate, max(case when measure_id='philadelphia-vital-citywide/count-of-deaths' then value end) n, max(suppressed) held from observations where measure_id in ('philadelphia-vital-citywide/age-adjusted-mortality-rate-per-100k','philadelphia-vital-citywide/count-of-deaths') and period in ('2012','2013','2014','2017','2018','2019','2022','2023','2024') and geo_id='county:42101' and sex='' and race='' and age='' group by 2,3"
+  },
+  "wholepoor": {
+    "sql": "select 'city' g, cast(period as integer) y, value v, suppressed held from observations where measure_id='philadelphia-vital-citywide/percent-of-population-in-poverty' and geo_id='county:42101' and sex='' and race='' and age='' and period in ('2014','2019','2024')"
+  }
+}

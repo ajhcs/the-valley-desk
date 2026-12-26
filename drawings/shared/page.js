@@ -26,7 +26,11 @@ export async function get(url) {
   return res.json();
 }
 /** The faces a drawing measures its words with. */
-export const faces = (...weights) => Promise.all(weights.map((w) => document.fonts.load(`${w} 16px "Desk Plex"`)));
+export async function faces(...weights) {
+  if (!document.fonts?.load) return;
+  // A missing face must not prevent the drawing from measuring the browser's fallback.
+  await Promise.allSettled(weights.map(async (w) => document.fonts.load(`${w} 16px "Desk Plex"`)));
+}
 
 /** Sheets, lists and tips stand on the whole page, so they hang from one layer at its end, in the drawing's own style. */
 let layer_;

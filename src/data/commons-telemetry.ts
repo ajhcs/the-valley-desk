@@ -35,10 +35,21 @@ export function dataFault(error: unknown): DataFault {
   return faults.find(([, pattern]) => pattern.test(text))?.[0] ?? "other";
 }
 
+/** These rejections apply to the binding, including any compatibility fallback. */
+export function databaseOverloaded(fault: DataFault) {
+  return fault === "overloaded_resources" || fault === "overloaded_queue"
+    || fault === "cpu_limit" || fault === "memory_limit";
+}
+
 export type CommonsTrace = {
   stage: string;
   dataRowsRead: number;
+  /** Physical submissions, including rejected ones. Only returned metadata measures rows. */
   dataQueries: number;
+  dataResults?: number;
+  dataMeasured?: number;
+  dataLargeReads?: number;
+  dataSkipped?: number;
   dataFailures: number;
   /** At most one SELECT can wait for an import and try again per request. */
   dataImportRetries?: number;
@@ -59,7 +70,7 @@ export type CommonsTrace = {
 const views = new Set(["prices", "coverage", "records", "hospital-coverage", "hospital-index", "hospitals",
   "history", "comparisons", "infections", "explore", "finances", "sites", "measures", "start", "340b", "drug-prices", "codes"]);
 const routes = new Set(["hospital-prices", "filing-index", "records", "coverage", "hospital-coverage", "observations",
-  "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances",
+  "answers", "graphics", "places", "datasets", "geographies", "history", "explorer", "provenance", "hospital-finances",
   "code-meanings", "codes", "drug-prices", "code-context", "search", "resolve", "hospitals", "340b", "counties"]);
 
 function endpoint(url: URL) {
@@ -92,7 +103,7 @@ const location = (request: Request) => {
 
 export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
-  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataFailures: 0, dataWaiting: 0, dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [] };
+  const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataResults: 0, dataMeasured: 0, dataLargeReads: 0, dataFailures: 0, dataWaiting: 0, dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [] };
   let status = 500;
   // A reader who gives up ends the request without reaching the log below.
   const waiting = setTimeout(() => console.log({
@@ -113,6 +124,7 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
     if (always || probe || Math.random() < 0.01) {
       console.log({
         event: "commons_response", endpoint: endpoint(new URL(request.url)), status,
+        httpFailure: status >= 500, overloaded: Object.keys(trace.dataFaults).some(key => databaseOverloaded(key as DataFault)),
         colo: location(request), sampleRate: always || probe ? 1 : 0.01, probe,
         elapsedMs, ...trace,
       });

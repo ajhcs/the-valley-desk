@@ -1,0 +1,8 @@
+{
+  "reports": {
+    "sql": "select h.id, h.ccn, h.type, h.status, h.county_fips county, cast(f.release_year as int) year, f.period, f.net_patient_revenue_usd revenue, f.operating_expense_usd expense, json_extract(u.fields,'$.statistics.\"Total Discharges (V + XVIII + XIX + Unknown)\"') discharges, u.source_record_id report, u.source_url url from lab.hospitals h join lab.hospital_finance f on f.facility_id=h.id left join commons_records u on u.record_type='hospital-cost-report-utilization' and u.subject_id=h.id and u.period_start=substr(f.period,1,10) and json_extract(u.fields,'$.release_year')=cast(f.release_year as int) order by h.id, f.release_year"
+  },
+  "sources": {
+    "sql": "select title, source_url url, publisher from datasets where id in ('regional:cms-hospital-cost-report-2022','regional:cms-hospital-cost-report-2023','regional:cms-hospital-cost-report-2024') order by id"
+  }
+}

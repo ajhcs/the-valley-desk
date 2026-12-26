@@ -129,3 +129,51 @@ The sitemap index uses current kind totals. Numbered files seek to the first ID 
 Install `ops/daily_summary.py` and `ops/research-summary.sql` together. The guarded runner builds both new tables alongside the existing pair tables in paced, restartable batches. It verifies coverage and publishes all four together. The previous Worker ignores the additive tables. A rollback can restore the previous Worker first. A refresh by an older runner leaves the new projections stale and the generation check disables them.
 
 Look for `directory_reads` in Worker logs. These events cover the public directory handler. They exclude Commons database reads. The Worker logs every request with at least 5,000 measured rows, a D1 error, a server error or at least five seconds elapsed, and samples 1% of the rest. Group by route, cache and operation. Weight routine events by the reciprocal of sampleRate for estimates. The rows and dbMs fields sum reported statement metadata including batch members. Missing metadata increments missing. Failed calls without results increment failures and have unknown cost. Shared work is counted on the request that issued it. Elapsed time can differ from summed D1 duration. No SQL, raw request URLs, search terms or user identifiers are included in these events.
+
+## Journal and study refresh
+
+Use the updated `ops/research-summary.sql` with `ops/daily_summary.py` on directory schema 0059 or later. This refresh installs the journal projection and three roster invalidation triggers. No new migration is needed. Run a full recount even when the daily deltas are empty. The study site labels also require the [site label refresh](clinical-studies.md#site-label-refresh). Complete those changes before the final recount.
+
+For an isolated local rehearsal with migrations and a populated fixture already installed in the disposable D1 directory, run from the release checkout.
+
+```sh
+npx --no-install wrangler d1 execute the-valley-desk --local --persist-to node_modules/.journal-rehearsal/db --file ops/research-summary.sql
+PYTHONPATH=ops python3 -m unittest test_daily_directory.SummaryMarkerTests test_daily_directory.SummaryMemoryTests
+```
+
+For an authorized production recount, use the guarded runner below in the installed checkout. This command writes to the configured remote directory. Confirm the release revision and an idle directory importer first. Preserve the bookmark and command output with the release receipt. The runner stages the large lists, checks coverage and retains the existing directory import revision. A raw SQL file run alone would change that revision.
+
+```sh
+PYTHONPATH=ops python3 - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from daily_d1 import D1
+from daily_summary import PROGRESS, refresh
+
+root = Path.cwd()
+db = D1(root)
+revision = db.revision()
+if not revision or db.rows(PROGRESS, "pending summary"):
+    raise SystemExit("Resolve the missing directory revision or pending refresh first")
+print("Pre-refresh bookmark", db.bookmark(), flush=True)
+with TemporaryDirectory(dir=root / "node_modules") as folder:
+    sql = Path(folder) / "summary-refresh.sql"
+    sql.write_bytes((root / "ops/research-summary.sql").read_bytes())
+    refresh(db, sql, revision, revision, summary_only=True)
+proof = db.rows("""
+SELECT count(*) AS current,
+ (SELECT count(*) FROM sqlite_master WHERE type='trigger'
+  AND name IN ('invalidate_snapshot_roster_insert','invalidate_snapshot_roster_update',
+               'invalidate_snapshot_roster_delete')) AS triggers,
+ (SELECT count(*) FROM research_journal_works) AS works
+FROM research_current_snapshot s JOIN research_summary_publications p
+ ON p.field='journal-index' AND p.value=s.generation
+""", "journal generation")
+print(proof)
+if (db.revision() != revision or db.rows(PROGRESS, "remaining summary")
+        or proof[0]["current"] != 1 or proof[0]["triggers"] != 3 or not proof[0]["works"]):
+    raise SystemExit("Journal refresh verification failed")
+PY
+```
+
+If interrupted, let the installed runner resume its matching checkpoint. Do not delete progress rows. Verify that the HTML and JSON routes agree on the latest count, the linked paper IDs and the snapshot date. Use an isolated fixture to test roster changes and withdrawals. Replaying an identical institution record keeps the generation and HTTP revision. Changing its parent clears the generation and changes the HTTP revision. The API then returns 503 until refresh, when the new parent appears. A removed publication must stay absent after refresh. The old Worker can ignore the new table and triggers. A refresh with older SQL removes the journal marker and disables journal reads until a current recount completes.

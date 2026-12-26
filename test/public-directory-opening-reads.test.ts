@@ -368,3 +368,177 @@ test("overlapping details share only the project removals and retain their own v
   for (const { removals } of records)
     assert.equal(calls.flat().filter(sql => sql.includes(removals + " WHERE id=?")).length, 2);
 });
+
+test("study cards, lists, feeds and detail use public labels and distinguish site status from overall status", async t => {
+  const { sqlite, render } = directory(t);
+  for (const legacy of [false, true]) {
+    const sites = [
+      { facility: "Example Clinic", city: "Philadelphia", status: "COMPLETED" },
+      { facility: "Example Person", city: "Betaville", status: "RECRUITING", kind: "person" },
+      { facility: "Sponsor-held site", city: "Gammaville", status: null, kind: "placeholder" },
+      { facility: "River Hospital", city: "Deltaville", status: "RECRUITING" },
+    ].map(({kind, ...site}) => ({...study.sites[0], ...site, kind, ...(legacy ? { display_name:
+      kind === "person" ? "Site not named" : kind === "placeholder" ? "Site name not published" : site.facility } : {})}));
+    const row = {...study, status: "RECRUITING", sites, site_labels_version: 1, ...(legacy ? {} : {sites_total: 6})};
+    sqlite.prepare("UPDATE research_listings SET record=? WHERE id=?").run(JSON.stringify(row), row.id);
+    const read = async (path: string) => {
+      const {status, body} = await render(path);
+      assert.equal(status, 200, path);
+      assert.doesNotMatch(body, /Example Person|Sponsor-held site/);
+      return body;
+    };
+    const api = "/api/directory/studies";
+    const detail = JSON.parse(await read(api + "/" + row.id)).study;
+    assert.deepEqual(detail.sites.map((s: {facility: string}) => s.facility),
+      ["Example Clinic", "Site not named", "Site name not published", "River Hospital"]);
+    assert.equal(detail.status, "RECRUITING");
+    assert.deepEqual(detail.sites.map((s: {status: string | null}) => s.status), ["COMPLETED", "RECRUITING", null, "RECRUITING"]);
+    assert.equal(detail.checked, row.checked);
+    assert.equal(detail.last_updated, row.last_updated);
+    assert.deepEqual(JSON.parse(await read(api)).studies[0].sites, detail.sites);
+    assert.deepEqual(JSON.parse(await read("/api/directory/listings?kind=study")).listings[0].record.sites, detail.sites);
+    await read("/discover/updates.xml?kind=study");
+    assert.match(await read("/discover/study/" + row.id), /Site status unavailable/);
+    for (const city of ["Philadelphia", "Gammaville"]) {
+      assert.equal(JSON.parse(await read(api + "?local_recruiting=1&site=" + city)).studies.length, 0);
+    }
+    const selected = JSON.parse(await read(api + "?site=Philadelphia&status=RECRUITING")).studies[0];
+    assert.deepEqual(selected.sites, detail.sites);
+    assert.deepEqual(selected.matching_sites, [detail.sites[0]]);
+    const local = JSON.parse(await read("/api/directory/listings?kind=study&local_recruiting=1")).listings[0].record;
+    assert.deepEqual(local.matching_sites, [detail.sites[1], detail.sites[3]]);
+    for (const hidden of ["Person", "Sponsor-held"])
+      assert.equal(JSON.parse(await read(api + "?site=" + hidden)).studies.length, 0);
+    const cards = "/discover/works?kind=study&site=";
+    assert.match(await read(cards + "Philadelphia"), /Example Clinic[^<]+Site status Completed/);
+    assert.match(await read(cards + "Gammaville"), /Site name not published[^<]+Site status unavailable/);
+    assert.match(await read(cards + "Betaville&local_recruiting=1"), /Site not named, Betaville/);
+    assert.match(await read(cards + "Deltaville&local_recruiting=1"), /River Hospital, Deltaville/);
+    assert.equal(sqlite.prepare("SELECT record FROM research_listings WHERE id=?").get(row.id)!.record, JSON.stringify(row));
+  }
+});
+
+test("an overloaded opening batch stops physical reads and keeps removal checks closed", async t => {
+  const { env, calls, render, sqlite } = directory(t);
+  const logs: any[] = [];
+  t.mock.method(console, "log", (line: unknown) => logs.push(line));
+  t.mock.method(console, "error", (...args: unknown[]) => logs.push(args));
+  const run = env.VALLEY_DESK_DB.batch;
+  env.VALLEY_DESK_DB.batch = async list => {
+    if (!list[0]!.sql.includes("public_directory_removals")) return run(list);
+    calls.push(list.map(item => item.sql));
+    throw Error("D1 DB is overloaded: Too many resources consumed. private-note");
+  };
+  const paper = records[0]!;
+  assert.equal((await render(paper.path)).status, 503);
+  assert.equal(calls.filter(group => group.length > 1).length, 1);
+  assert.ok(calls.at(-1)![0]!.includes("public_directory_removals"));
+  const receipt = logs.find(entry => entry.event === "directory_reads");
+  assert.equal(receipt.status, 503);
+  assert.equal(receipt.httpFailure, true);
+  assert.equal(receipt.overloaded, true);
+  assert.equal(receipt.calls, calls.length);
+  assert.equal(receipt.submitted, calls.flat().length);
+  assert.equal(receipt.queries, calls.flat().length - calls.at(-1)!.length);
+  assert.equal(receipt.faults.overloaded_resources, 1);
+  assert.doesNotMatch(JSON.stringify(logs), /private-note|pmid|SELECT |\/discover\//);
+  env.VALLEY_DESK_DB.batch = run;
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(paper.id);
+  assert.equal((await render(paper.path)).status, 410);
+});
+
+test("study drawing mounts on the study landing only and both projections follow removals", async t => {
+  const { sqlite, render } = directory(t);
+  const route = "/api/directory/drawings/studies";
+  sqlite.prepare("UPDATE research_listings SET record=? WHERE id=?").run(JSON.stringify({
+    ...study, status:"RECRUITING", first_posted:"2001-08-31", conditions:["HIV infection"],
+    sites:[{...study.sites[0], facility:"Example Person", kind:"person"}],
+  }), study.id);
+  const page = (await render("/discover/works?kind=study")).body;
+  assert.ok(page.includes('data-drawing="studies"'), "study drawing was not mounted");
+  assert.ok(page.includes("drawing-studies.js") && page.includes("drawing-studies.css"));
+  assert.ok(!(await render("/discover/works?kind=study&county=philadelphia")).body.includes('data-drawing="studies"'));
+  const read = async (suffix = "") => {
+    const result = await render(route + suffix);
+    assert.equal(result.status,200);
+    assert.doesNotMatch(result.body,/Example Person/);
+    return JSON.parse(result.body);
+  };
+  assert.equal((await read()).studies[0].sites[0].display_name,"Site not named");
+  const cohort = await read("/cohorts");
+  assert.deepEqual(cohort.dictionary, ["HIV infection"]);
+  assert.deepEqual(cohort.studies, [[study.id,"2001-08-31",study.checked,[0],null]]);
+  assert.equal((await render(route + "/other")).status,404);
+  sqlite.prepare("INSERT INTO study_removals(id) VALUES(?)").run(study.id);
+  for (const suffix of ["", "/cohorts"]) {
+    const response = await render(route + suffix);
+    assert.ok([200,404].includes(response.status));
+    assert.doesNotMatch(response.body,/NCT00000001|HIV infection/);
+  }
+});
+
+test("an old index cannot answer site-only queries until the matching labels and keywords are refreshed", async t => {
+  const { sqlite, render } = directory(t);
+  const sites = ["Dr. Lee Hiddenperson", "Research Facility", "CHOP"].map(facility => ({...study.sites[0], facility}));
+  const update = sqlite.prepare("UPDATE research_listings SET record=?,keywords=? WHERE id=?");
+  update.run(JSON.stringify({...study,sites,conditions:["Sleep apnea"]}), "Sleep apnea Dr. Lee Hiddenperson Research Facility CHOP", study.id);
+  const ask = async (query: string) => {
+    const result = await render("/api/directory/listings?" + query);
+    assert.equal(result.status,200);
+    return JSON.parse(result.body).listings.filter((l: {kind:string})=>l.kind === "study");
+  };
+  for (const q of ["Lee","Hiddenperson","Research+Facility","CHOP"]) {
+    for (const suffix of ["", "&kind=study", "&kind=study&sort=name", "&kind=study&sort=original"])
+      assert.deepEqual(await ask("q="+q+suffix),[]);
+    assert.deepEqual(await ask("kind=study&site="+q),[]);
+  }
+  assert.equal((await ask("q=cardiac&kind=study")).length,1);
+  assert.equal((await ask("kind=study&site=19104")).length,1);
+  const detail = await render("/api/directory/studies/"+study.id);
+  assert.doesNotMatch(detail.body,/Hiddenperson|Research Facility|CHOP/);
+  const refreshed = sites.map((s,i)=>({...s, display_name:["Site not named","Site name not published","CHOP"][i]}));
+  update.run(JSON.stringify({...study,sites:refreshed,site_labels_version:1}), "Cardiac disease Site not named Site name not published CHOP", study.id);
+  for (const query of ["q=CHOP","kind=study&site=CHOP","kind=study&q=CHOP&site=19104"]) {
+    const [hit] = await ask(query);
+    assert.equal(hit.record.sites[2].facility,"CHOP");
+    assert.ok(!("site_labels_version" in hit.record));
+  }
+  assert.deepEqual(await ask("q=Hiddenperson"),[]);
+});
+
+test("extended study imports cannot use a raw site name until the loader certifies its public labels", async t => {
+  const { sqlite, render } = directory(t);
+  const update = sqlite.prepare("UPDATE research_listings SET record=?, keywords=? WHERE id=?");
+  const sites = [
+    { ...study.sites[0], facility: "Example Hiddenperson MD" },
+    { ...study.sites[0], kind: "office", facility: "Example Hiddenoffice" },
+    { ...study.sites[0], facility: "Example Clinic" },
+  ];
+  const record = { ...study, sites_total: 6, first_posted: "2001-10-01", status: "RECRUITING", sites };
+  const search = async (key: string) => {
+    const r = await render("/api/directory/studies?" + key);
+    assert.equal(r.status, 200);
+    return JSON.parse(r.body).studies.length;
+  };
+  const verify = async () => {
+    for (const url of ["/api/directory/studies", "/api/directory/studies/" + study.id,
+      "/discover/study/" + study.id, "/api/directory/drawings/studies"]) {
+      const result = await render(url);
+      assert.equal(result.status, 200);
+      assert.doesNotMatch(result.body, /Hiddenperson|Hiddenoffice/);
+      assert.match(result.body, /Site not named/);
+    }
+    for (const term of ["Hiddenperson", "Hiddenoffice"]) {
+      for (const key of ["q", "site"]) assert.equal(await search(key + "=" + term), 0);
+    }
+    assert.equal(await search("site=19104"), 1);
+  };
+  update.run(JSON.stringify(record), "Example Hiddenperson MD Example Hiddenoffice Example Clinic", study.id);
+  await verify();
+  assert.equal(await search("site=Clinic"), 0);
+  update.run(JSON.stringify({ ...record, site_labels_version: 1,
+    sites: sites.map((site, i) => i === 2 ? site : { ...site, display_name: "Site not named" }) }),
+    "Site not named Site not named Example Clinic", study.id);
+  await verify();
+  assert.equal(await search("site=Clinic"), 1);
+});

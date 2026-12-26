@@ -1,0 +1,11 @@
+{
+  "drugs": {
+    "sql": "select key code, coalesce(json_extract(body,'$.brand'),json_extract(body,'$.generic')) brand, json_extract(body,'$.generic') generic, json_extract(body,'$.categories') conditions, json_extract(body,'$.evidence') words, json_extract(body,'$.labels') labels, json_extract(body,'$.note') note, json_extract(body,'$.supportive_categories') setting, json_extract(body,'$.basis') basis, cast(json_extract(body,'$.spending_2024') as real) usd from code_meaning_context where section='drug-conditions' and collection='drugs' and json_extract(body,'$.spending_2024') is not null order by usd desc"
+  },
+  "conditions": {
+    "sql": "select key, json_extract(body,'$.label') label, json_extract(body,'$.group') grp, json_extract(body,'$.patterns') words from code_meaning_context where section='drug-conditions' and collection='categories' order by key"
+  },
+  "share": {
+    "sql": "select max(cast(json_extract(d.body,'$.cumulative_share') as real)) share, count(*) n, max(d.rank) last from lab.drugs d join code_meaning_context c on c.section='drug-conditions' and c.collection='drugs' and c.key=d.drug"
+  }
+}

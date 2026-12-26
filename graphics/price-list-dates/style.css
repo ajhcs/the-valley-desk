@@ -1,0 +1,53 @@
+/* A run of twelve months. A sheet is one price list, piled on the day it is a year old; blue and rust are the two systems compared; ink is the day the reader holds. */
+:root { --rest: light-dark(#a39d90, #7d7b74); --aged: light-dark(#f0e3c0, #4a4229); }
+body { overflow-x: clip; }
+main { all: unset; display: block; position: relative; min-height: 100vh; }
+svg { display: block; overflow: visible; }
+.is-a { --own: var(--viz-1); } .is-b { --own: var(--viz-2); }
+
+header { padding: 38px var(--m, 40px) 28px; }
+h1 { font-size: var(--t-4); letter-spacing: -.03em; line-height: 1.15; text-wrap: balance; }
+#where { margin: 12px 0 0; font-size: var(--t-2); line-height: 24px; } #where .k-word { font-weight: 600; } #where svg { display: inline-block; vertical-align: -4px; margin-right: 9px; }
+.k-row { justify-content: space-between; } .c-of { font-weight: 400; color: var(--text); white-space: nowrap; }
+.c-pick { width: 26rem; --k-on: var(--own); } .c-nobody { padding: 10px 20px; }
+.c-dates { width: 21rem; } .c-any { display: flex; justify-content: space-between; align-items: center; padding: 4px 20px 10px; } .c-any input { min-height: 40px; padding: 0 8px; background: var(--card); border: 1px solid var(--field); border-radius: 2px; }
+
+#stage, #run { position: relative; }
+.c-label { position: absolute; display: grid; justify-items: start; width: max-content; white-space: nowrap; transition: left var(--m-move) var(--m-ease), top var(--m-move) var(--m-ease), opacity .15s; }
+.c-label.is-right { justify-items: end; } .c-label .k-word { color: var(--own); font-size: var(--t-3); line-height: 28px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 5px; } .c-says { font-size: var(--t-3); line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
+.is-hush { opacity: 0; }
+#hand { position: absolute; z-index: 1; display: flex; align-items: baseline; gap: 14px; width: max-content; max-width: calc(100vw - 32px); font-size: var(--t-2); line-height: 28px; } #hand .k-word { font-size: var(--t-3); font-weight: 600; }
+
+#year { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#year text { font-size: 13px; } #year .c-first { font-size: 16px; font-weight: 600; }
+.c-rule { stroke: var(--field); stroke-width: 1; } .c-past { stroke: var(--text); stroke-width: 3; } .c-run path { stroke: var(--field); fill: none; }
+.c-foot { stroke: var(--field); stroke-width: 1; fill: none; } .c-ties path { stroke: var(--own); stroke-width: 1.25; fill: none; }
+.c-sheet, .c-tag, .c-run > g { transition: transform var(--m-move) var(--m-ease), opacity .2s; }
+.is-new, .is-gone { opacity: 0; } .is-gone { pointer-events: none; }
+.is-still * { transition: none !important; }
+.c-prints rect { fill: none; stroke: var(--own, var(--rest)); stroke-dasharray: 2 2; }
+/* A sheet ages: its color drains to yellowed paper, its corner turns further down and it slips a little in the pile, from the foot of the pile up. */
+.c-leaf, .c-corner, .c-sheet .c-face, .c-ear { transition: transform .5s cubic-bezier(.3, 1.5, .5, 1), fill .35s, stroke .35s; transition-delay: calc(var(--n, 0) * 26ms); }
+.c-sheet .c-face { fill: var(--own, var(--rest)); stroke: var(--own, var(--rest)); stroke-width: 1; stroke-linejoin: round; }
+.c-cut { fill: var(--paper); } .c-ear { fill: color-mix(in oklab, var(--own, var(--rest)) 45%, var(--paper)); stroke: var(--own, var(--rest)); stroke-width: 1; stroke-linejoin: round; }
+.c-corner { transform: scale(.55); }
+.c-sheet.is-due .c-leaf { transform: rotate(var(--tilt)); } .c-sheet.is-due .c-corner { transform: none; } .c-sheet.is-due .c-face { fill: var(--aged); stroke: var(--own, var(--text)); } .c-sheet.is-due .c-ear { fill: color-mix(in oklab, var(--aged) 70%, var(--text)); stroke: var(--own, var(--text)); }
+.c-sheet.is-due.is-page .c-leaf { transform: none; }
+.c-sheet.is-none .c-face { fill: none; stroke-dasharray: 2.5 2; } .c-sheet.is-none .c-corner { visibility: hidden; }
+#year .c-sheet.is-look .c-face, #year .c-sheet.is-item .c-face { stroke: var(--text); stroke-width: 2; }
+.c-tag text { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.c-touch rect { fill: transparent; } .c-touch g { cursor: pointer; outline: none; } .c-touch g:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
+.c-line { stroke: var(--text); stroke-width: 1.5; fill: none; pointer-events: none; }
+.c-hand { cursor: ew-resize; outline: none; touch-action: none; } .c-hand.is-side { cursor: ns-resize; } .c-hand.is-side > :not(.c-reach) { transform: rotate(90deg); }
+.c-reach { fill: transparent; } .c-hand > .c-face { fill: var(--text); } .c-groove { stroke: var(--paper); stroke-width: 1.5; } .c-hand:focus-visible > .c-face { stroke: var(--accent); stroke-width: 3; paint-order: stroke; }
+
+#open { position: absolute; transition: opacity .3s .16s; pointer-events: none; } #open.is-new { opacity: 0; transition: none; } #open > * { pointer-events: auto; }
+.c-what { position: absolute; top: 2px; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 2px 24px; font-size: var(--t-2); line-height: 24px; } .c-what b { font-weight: 600; }
+.c-name { all: unset; box-sizing: border-box; position: absolute; display: flex; align-items: center; padding: 0 0 0 22px; font-size: var(--t-2); line-height: 20px; cursor: pointer; } .c-name:hover, .c-name.is-item { text-decoration: underline; text-underline-offset: 3px; } .c-name.is-item { font-weight: 600; } .c-name:focus-visible { outline: 2px solid var(--accent); }
+
+.is-phone header { padding: 24px 16px 14px; } .is-phone h1 { font-size: 1.75rem; }
+.is-phone #hand { position: sticky; top: 0; z-index: 2; width: auto; max-width: none; padding: 8px 16px 10px; background: var(--paper); flex-wrap: wrap; gap: 2px 12px; font-size: var(--t-1); line-height: 22px; } .is-phone #hand .k-word { font-size: var(--t-2); }
+.is-phone .c-label .k-word, .is-phone .c-says { font-size: var(--t-2); line-height: 21px; } .is-phone .c-label .k-word::before { inset: -10px -8px -12px; }
+.is-phone .c-pick, .is-phone .c-dates { width: auto; }
+@media (max-height: 760px) and (min-width: 640px) { header { padding-top: 24px; padding-bottom: 12px; } #where { margin-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { #year *, #open, .c-label { transition: none !important; } }

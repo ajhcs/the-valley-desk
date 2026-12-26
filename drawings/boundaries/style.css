@@ -127,3 +127,23 @@
 #stage.b-narrow:not(.b-phone) #head { max-width: 23rem; }
 #stage.b-narrow:not(.b-phone) #moved { display: block; }
 #head #back { white-space: normal; text-align: right; text-wrap: balance; } #moved { text-wrap: balance; }
+
+/* Keep the comparison and its reason readable at the narrowest dial size. */
+#handle.b-withheld #jump { font-size: 16px; line-height: 19px; white-space: normal; text-wrap: balance; max-width: 120px; }
+#handle.b-withheld small { display: none; }
+.b-phone #handle.b-withheld #jump { grid-row: 2 / 4; max-width: 142px; }
+.b-ages b { white-space: normal; font-size: var(--t-1); }
+.b-ages small { white-space: normal; }
+.b-ages .k-row { padding-block: 6px; }
+.b-count thead th:last-child { width: 45%; }
+.b-count td:last-child { font-size: var(--t-1); }
+.b-count .b-warning td { color: var(--alternate-4); text-align: left; line-height: 1.25; }
+.b-method { font-size: var(--t-1); }
+.b-check { width: min(26rem, calc(100vw - 24px)); padding: 1rem; font-size: var(--t-1); line-height: 1.4; }
+.b-check b, .b-check label { font-size: var(--t-2); font-weight: 600; }
+.b-check label { display: block; margin-top: 1rem; }
+.b-check input { width: 100%; height: 36px; accent-color: var(--accent); }
+.b-check table { width: 100%; border-collapse: collapse; text-align: right; }
+.b-check :is(th, td) { padding: .35rem .12rem; border-bottom: 1px solid var(--line); }
+.b-check th:first-child { text-align: left; }
+.b-check :is(p, button) { margin-top: .6rem; }

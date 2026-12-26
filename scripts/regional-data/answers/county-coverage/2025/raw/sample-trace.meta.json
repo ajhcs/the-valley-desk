@@ -1,0 +1,9 @@
+{
+  "url": "https://thevalleydesk.org/api/data/v1/provenance?measure_id=cdc-swc5-untb%2Fsleep-ageadjprv&geo_id=county%3A42017&period=2022&release=regional%3Acdc-swc5-untb%402026-12-21-f70494f4bc185220",
+  "utc": "2026-12-25T20:23:25.342208+00:00",
+  "sha256": "bff0462cd67b9489b415839136611a47420d923ae55ae77899c3d8c9e9a0f99d",
+  "headers": {
+    "Date": "Fri, 25 Dec 2026 20:23:25 GMT",
+    "Content-Type": "application/json; charset=utf-8"
+  }
+}

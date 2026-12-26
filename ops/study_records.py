@@ -9,6 +9,123 @@ The first collector wrote the original shape. scripts/trials/collect.py now also
 Eligibility text, contacts, investigators, heading ancestors and match evidence are not loaded.
 """
 import re
+from functools import cache
+from pathlib import Path
+import sys
+
+@cache
+def legacy_names():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "trials"))
+    try:
+        from trial_sites import SiteNames
+        return SiteNames()
+    finally:
+        sys.path.pop(0)
+
+
+def legacy_site(site):
+    """Reuse the collector on unclassified imports, preserving the original source label."""
+    names = legacy_names()
+    label = site["facility"]
+    kind = names.kind(label)
+    if kind == "named" and re.search(r"\bsite(?:s| \d+)?$", label, re.I):
+        kind = "placeholder"
+    classified = dict(site)
+    if kind in ("person", "placeholder", "office"):
+        classified["kind"] = kind
+    return {**classified, "display_name": public_site_name(classified)}
+
+
+# The collector's strong credential test requires a comma. Some registry entries
+# omit it. Withhold ambiguous labels without changing the underlying match or credit.
+# Match a trailing sequence of degrees and roles, not an embedded abbreviation
+# in an institution name such as "MD Anderson Cancer Center".
+CLINICAL_DEGREE = r"(?:m\.?d|d\.?o|ph\.?d|d\.?p\.?m|d\.?m\.?d|d\.?d\.?s|pa-c|n\.?p|r\.?n|o\.?d)\.?"
+ADDITIONAL_CREDENTIAL = (
+    r"(?:m\.?p\.?h|m\.?s(?:c)?|m\.?b\.?a|f\.?a\.?c\.?[a-z]{1,3}|p\.?i|principal investigator|"
+    r"sub[- ]?investigator|investigator|fellow|director)\.?")
+CREDENTIAL = re.compile(
+    rf"(?:^|[\s,(]){CLINICAL_DEGREE}(?:[\s,;()/]+(?:{CLINICAL_DEGREE}|{ADDITIONAL_CREDENTIAL}))*[\s,;)]*$", re.I)
+CONTACT = re.compile(
+    r"[^\s@]+@[^\s@]+\.[a-z]{2,}\b|(?<!\d)(?:\+?1[ ./-]*)?\(?[2-9]\d{2}\)?[ ./-]*[2-9]\d{2}[ ./-]*\d{4}(?!\d)", re.I)
+
+
+@cache
+def reviewed_sites():
+    matcher = legacy_names()
+    from trial_sites import normal
+    return normal, set(matcher.reviewed) | set(matcher.exact) | set().union(*matcher.classified.values())
+
+
+# Check the prefix separately. A clinic name after a credential should
+# not make a personal name at the start of the label look institutional.
+PERSON_MARKER = re.compile(
+    r"\b(?:md|do|phd|dpm|dmd|dds|pa[- ]?c|aprn|crnp|np|fnp(?:-c)?|rn|od|dnp|mph|"
+    r"principal investigator|investigator|physician|nurse practitioner|study coordinator|"
+    r"medical director|jr|sr|junior|senior)\b", re.I)
+
+
+def personal_prefix(label, matcher):
+    normal, reviewed = reviewed_sites()
+    if normal(label) in reviewed:
+        return False
+    text = label.replace(".", "")
+    for marker in PERSON_MARKER.finditer(text):
+        tail = text[marker.end():]
+        # Registry investigator codes and professional corporations are site labels.
+        if marker[0].lower() == "investigator" and re.match(r"[\s:#-]*\d", tail):
+            continue
+        if re.search(r"\b(?:pc|llc|pllc|llp|inc|ltd)\s*$", tail, re.I) and not re.match(r"\s*[-–—]", tail):
+            continue
+        prefix = normal(text[:marker.start()])
+        if prefix in reviewed or not matcher.person_candidate(prefix.title()):
+            continue
+        # An institution may be named after someone with a generational suffix.
+        if marker[0].lower() in {"jr", "sr", "junior", "senior"}:
+            if re.match(r"\s+(?:memorial|children['’]?s|pediatric|hospital|clinic|medical|center|institute|school)\b", tail, re.I):
+                continue
+        return True
+    return False
+
+
+def public_site_name(site):
+    kind = site.get("kind")
+    if kind == "person":
+        return "Site not named"
+    if kind == "placeholder":
+        return "Site name not published"
+    label = site.get("display_name") or site["facility"]
+    if not label or CONTACT.search(label):
+        return "Site not named"
+    if kind == "office" or label in ("Site not named", "Site name not published"):
+        return label
+    matcher = legacy_names()
+    if CREDENTIAL.search(label) or matcher.kind(label) == "person" or personal_prefix(label, matcher):
+        return "Site not named"
+    if matcher.person_candidate(label):
+        normal, reviewed = reviewed_sites()
+        if normal(label) not in reviewed:
+            return "Site not named"
+    return label
+
+
+def extended_site(site):
+    """Keep classified source facts. Only add a display override when required."""
+    label = public_site_name(site)
+    if site.get("kind") in ("person", "placeholder") and not site.get("display_name"):
+        return site
+    return {**site, "display_name": label} if label != site["facility"] else site
+
+
+SITE_LABELS_VERSION = 1
+
+
+def listing_keywords(listing, headings=()):
+    """Generate the same study search fields on import and on the one-time FTS refresh."""
+    fields = [listing["id"], listing.get("topic"), *listing["institutions"], *listing["counties"],
+              *listing["conditions"], *headings, *(public_site_name(site) for site in listing["sites"])]
+    return " ".join(filter(None, fields))
+
 
 ORIGINAL = set("id title type status phases first_posted last_updated conditions sites institutions counties source url "
                "label connection added checked".split())
@@ -136,7 +253,7 @@ def split(r):
     """Row -> (listing record, details record or None, [(county, institution)])."""
     extended = check(r)
     if not extended:
-        return r, None, []
+        return {**r, "site_labels_version": SITE_LABELS_VERSION, "sites": [legacy_site(site) for site in r["sites"]]}, None, []
     listing = {k: v for k, v in r.items() if k in ORIGINAL | LISTING}
     sites = []
     for site in r["sites"]:
@@ -145,8 +262,9 @@ def split(r):
             kept["kind"] = site["kind"]
         if site.get("display_name", site["facility"]) != site["facility"]:
             kept["display_name"] = site["display_name"]
-        sites.append(kept)
+        sites.append(extended_site(kept))
     listing["sites"] = sites
+    listing["site_labels_version"] = SITE_LABELS_VERSION
     details = {k: r[k] for k in DETAILS}
     details["primary_outcomes"] = [o["measure"] for o in r["primary_outcomes"][:3]]
     details["id"] = r["id"]

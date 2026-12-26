@@ -1,0 +1,105 @@
+"""Read a local SQLite snapshot and audit or prepare guarded study updates. Never executes a remote command."""
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+
+import study_records as studies
+
+
+def quote(value):
+    if "\0" in value:
+        raise ValueError("Unexpected NUL")
+    return "'" + value.replace("'", "''") + "'"
+
+
+def refreshed(record, details):
+    """Rebuild only the public site projections and search fields from held source facts."""
+    row = json.loads(record)
+    if not row.get("sites") or row.get("site_labels_version", 0) > studies.SITE_LABELS_VERSION:
+        raise ValueError("Unsupported site shape or version for " + row["id"])
+    if "sites_total" in row:
+        if not details:
+            raise ValueError("Missing extended study headings for " + row["id"])
+        detail = json.loads(details)
+        if detail["id"] != row["id"]:
+            raise ValueError("Mismatched study details")
+        headings = detail["conditions_mesh"]
+        row["sites"] = [studies.extended_site(site) for site in row["sites"]]
+    else:
+        headings = []
+        # The original rows have no flags. Preserve any prior reviewed masking.
+        for index, site in enumerate(row["sites"]):
+            if site.get("kind") not in ("person", "placeholder", "office"):
+                original = {key: site[key] for key in studies.SITE}
+                classified = studies.legacy_site(original)
+                if site.get("display_name") in ("Site not named", "Site name not published"):
+                    classified["display_name"] = site["display_name"]
+                row["sites"][index] = {**site, **classified}
+            else:
+                row["sites"][index] = studies.extended_site(site)
+    row["site_labels_version"] = studies.SITE_LABELS_VERSION
+    new = record if row == json.loads(record) else json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return new, studies.listing_keywords(row, headings)
+
+
+def plan(db):
+    has_details = db.execute("SELECT 1 FROM sqlite_master WHERE name='research_study_details'").fetchone()
+    details_sql = "(SELECT record FROM research_study_details WHERE id=l.id)" if has_details else "NULL"
+    for identifier, record, keywords, details in db.execute(
+            f"SELECT id,record,keywords,{details_sql} FROM research_listings l WHERE kind='study' ORDER BY id"):
+        data = json.loads(record)
+        if data["id"] != identifier:
+            raise ValueError("Mismatched study listing")
+        new, text = refreshed(record, details)
+        if new == record and text == keywords:
+            yield None
+            continue
+        # One atomic UPDATE per study. The existing trigger replaces its FTS entry.
+        guard = ""
+        if "sites_total" in data:
+            guard = f" AND EXISTS(SELECT 1 FROM research_study_details WHERE id={quote(identifier)} AND record={quote(details)})"
+        statement = (f"UPDATE research_listings SET record={quote(new)},keywords={quote(text)} "
+                     f"WHERE kind='study' AND id={quote(identifier)} AND record={quote(record)} "
+                     f"AND keywords={quote(keywords)}{guard};")
+        if len(statement.encode()) > 100000:
+            raise ValueError("Use the chunked original input loader for oversized study " + identifier)
+        yield statement
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshot", type=Path)
+    parser.add_argument("--emit", type=Path, help="New private SQL file. Without this option, fail if any study needs refresh.")
+    args = parser.parse_args()
+    db = sqlite3.connect(args.snapshot.resolve().as_uri() + "?mode=ro", uri=True)
+    db.execute("PRAGMA query_only=ON")
+    db.execute("BEGIN")
+    counts = Counter(studies=0, changed=0)
+    output = open(args.emit, "x", encoding="utf8", opener=lambda path, flags: os.open(path, flags, 0o600)) if args.emit else None
+    try:
+        for statement in plan(db):
+            counts["studies"] += 1
+            if statement:
+                counts["changed"] += 1
+                if output:
+                    output.write(statement + "\n")
+        if not counts["studies"]:
+            raise ValueError("No studies to verify")
+    except Exception:
+        if output:
+            args.emit.unlink()
+        raise
+    finally:
+        if output:
+            output.close()
+        db.close()
+    print(json.dumps(counts, sort_keys=True))
+    return int(not output and counts["changed"] > 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,11 @@
+{
+  "returns": {
+    "sql": "with hospital_schedule as materialized (select distinct other id from observations where measure_id='irs-990-hospital-filings/total-community-benefits') select r.source_record_id id, substr(r.reporter_id,18) ein, r.period_start s, r.period_end e, r.source_url url, o.value v, r.source_record_id in (select id from hospital_schedule) hospital from institution_reports r join observations o on o.measure_id='irs-990-hospital-filings/total-expenses' and o.geo_id='filing-organization:'||substr(r.reporter_id,18) and o.other=r.source_record_id where r.source='regional:irs-990-hospital-filings' and coalesce(o.marks,'') not like '%replaced by a later return%' order by 2,3"
+  },
+  "joined": {
+    "sql": "select into_.ein ein, gone.name name, gone.ein gone_ein, min(st.date_end) joined, (select x.url from history_sources x where x.event_id=e.id and x.url like '%'||into_.ein||'%' order by x.published desc limit 1) url from history_events e join history_organizations into_ on into_.event_id=e.id and into_.position=1 join history_organizations gone on gone.event_id=e.id and gone.position=0 join history_stages st on st.event_id=e.id and st.stage='provider_termination' where e.change='hospital_merged_into_another_filing' and into_.ein is not null group by e.id"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url, notice from datasets where id='regional:irs-990-hospital-filings'"
+  }
+}

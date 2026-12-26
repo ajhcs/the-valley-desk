@@ -1,0 +1,8 @@
+{
+  "reports": {
+    "sql": "select cast(source_record_id as text) id, cast(substr(period_start,1,4) as integer) year, cast(json_extract(fields,'$.establishment_id') as integer) est, json_extract(fields,'$.establishment_name') filed, json_extract(fields,'$.street_address') street, json_extract(fields,'$.city') city, json_extract(fields,'$.zip_code') zip, county_fips county, json_extract(fields,'$.naics_code') type, json_extract(fields,'$.annual_average_employees') staff, json_extract(fields,'$.total_hours_worked') hours, json_extract(fields,'$.injuries') injuries, json_extract(fields,'$.respiratory_conditions') breathing, json_extract(fields,'$.skin_disorders')+json_extract(fields,'$.poisonings')+json_extract(fields,'$.hearing_loss')+json_extract(fields,'$.other_illnesses') other, json_extract(fields,'$.days_away_from_work_cases') away, json_extract(fields,'$.job_transfer_or_restriction_cases') restricted, json_extract(fields,'$.other_recordable_cases') neither, json_extract(fields,'$.work_related_deaths') deaths, json_extract(fields,'$.days_away_from_work') days_away, json_extract(fields,'$.days_of_job_transfer_or_restriction') days_duty, json_extract(fields,'$.usable_for_rates') usable, json_extract(fields,'$.counts_in_totals') counted, json_extract(fields,'$.rate_note') note, source_url url, source_locator locator from commons_records where record_type='occupational-injury-summary' order by period_start, source_record_id"
+  },
+  "source": {
+    "sql": "select title, url, attribution, publisher from commons_sources where source_id='osha-ita-300a'"
+  }
+}

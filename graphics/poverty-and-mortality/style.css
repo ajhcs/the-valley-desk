@@ -1,0 +1,120 @@
+html { background: var(--paper); scroll-padding-top: 150px; }
+body { overflow-x: hidden; }
+body > .sr-only { top: 0; }
+#app { position: relative; width: 100%; margin: 0; padding: 0; --ease: var(--m-ease); }
+#app * { -webkit-tap-highlight-color: transparent; }
+h1 { font-size: var(--t-4); letter-spacing: -.025em; line-height: 1.15; }
+h1 .poor { color: var(--map-4); }
+#cause { color: var(--alternate-4); --accent: var(--alternate-4); text-align: left; }
+#head { z-index: 6; }
+#where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; margin-top: 12px; font-size: var(--t-2); line-height: 1.5; }
+#where .k-word, .end .k-word { font-size: inherit; font-weight: 600; white-space: nowrap; }
+/* The figures of the choice: a strip over the drawing, a small table on a phone; beside the stair, which holds them, they are not repeated. */
+#figs { background: var(--paper); font-size: var(--t-2); line-height: 24px; font-variant-numeric: tabular-nums; }
+#figs p { margin: 0; } #figs b { font-weight: 600; } .f-name { display: inline-flex; align-items: center; gap: 8px; } .f-head { font-size: 13px; font-weight: 600; } .f-p { color: var(--map-4); } .f-head .f-d { color: var(--alternate-4); }
+#app:not(.phone) #figs { display: flex; flex-wrap: wrap; gap: 0 32px; margin-top: 14px; } #app:not(.phone) .f-row { display: flex; gap: 10px; } #app.beside:not(.phone) #figs { display: none; } .sign { flex: none; } .phone .f-who { display: none; }
+#app:not(.phone) :is(.f-head, .f-row .f-p) { display: none; }
+.phone #figs { position: sticky; top: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 16px; padding: 8px 16px; } .phone #figs p { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; } .phone #figs p > :not(:first-child) { text-align: right; } .phone .f-diff { border-top: 1px solid var(--rule); margin-top: 3px !important; padding-top: 3px; }
+.gone { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 400; }
+#levels { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0 12px; margin-top: 6px; font-size: 13px; } #levels p { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; line-height: 16px; align-items: center; margin: 0; min-height: 26px; } #levels b { white-space: nowrap; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .l-p > :first-child { color: var(--map-4); font-weight: 600; } .l-d > :first-child { color: var(--alternate-4); font-weight: 600; } .phone #levels { display: none; }
+#tie { margin: 4px 0 0; font-size: var(--t-2); line-height: 1.45; min-height: 1.45em; }
+
+#art { position: absolute; left: 0; top: 0; width: 100%; display: block; pointer-events: none; }
+#art text { font-size: 13px; font-variant-numeric: tabular-nums; fill: var(--text); }
+#art .unit { font-weight: 400; }
+#art .on { font-weight: 600; }
+#art .plate text { fill: var(--paper); font-weight: 600; }
+.d { fill: var(--alternate-2); } .d.other { fill: var(--alternate-1); } .p { fill: var(--map-2); }
+.two .d { fill: var(--alternate-4); } .two .d.other { fill: var(--alternate-3); } .two .p { fill: var(--map-4); }
+.over:not(.two) .d:not(.other) { fill: var(--alternate-3); } .over:not(.two) .p { fill: var(--map-3); }
+.lit .d:not(.this) { opacity: .28; }
+.lost.dl { fill: none; stroke: var(--alternate-4); } .lost.pl { fill: none; stroke: var(--map-4); }
+.was { stroke: var(--text); stroke-width: 2; }
+
+#bands { position: absolute; inset: 0; pointer-events: none; }
+.band { all: unset; position: absolute; box-sizing: border-box; cursor: pointer; pointer-events: auto; border-radius: var(--k-round); }
+.band.grip { cursor: grab; touch-action: pan-y; } .drag .band { cursor: grabbing; }
+.band:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* The stair: from one district's rate to the other's, one step for each cause. */
+#stair { position: absolute; z-index: 2; }
+#steps { position: relative; }
+.step { all: unset; position: absolute; left: 0; right: 0; box-sizing: border-box; display: grid; grid-template-columns: var(--names) minmax(0, 1fr) 58px; align-items: center; gap: 0 10px; height: var(--row); font-size: 13px; cursor: pointer; transition: transform var(--m-move) var(--m-ease); }
+.step .num { font-variant-numeric: tabular-nums; text-align: right; }
+.step .lane { position: relative; height: 100%; }
+.step i { position: absolute; top: 3px; bottom: 3px; min-width: 1.5px; background: var(--alternate-4); transition: left var(--m-move) var(--m-ease), width var(--m-move) var(--m-ease), opacity .2s; }
+.step i.less { background: none; border: 1.5px solid var(--alternate-4); }
+.step i::after { content: ""; position: absolute; top: 100%; height: 7px; right: -.5px; border-right: 1px solid var(--text); }
+.step i.less::after { right: auto; left: -1px; }
+.step.last i::after, .pick .step[aria-pressed="true"]:has(.own:not(:empty)) i::after { display: none; }
+.step.rest i { background: var(--alternate-3); }
+.step.rest i.less { background: none; border-color: var(--alternate-3); }
+.pick .step:not([aria-pressed="true"], .holds) i { opacity: .35; }
+.step[aria-pressed="true"] { font-weight: 600; }
+.pick .step[aria-pressed="true"] { background: var(--surface); }
+.step[aria-pressed="true"] .who { text-decoration: underline 2px var(--alternate-4); text-underline-offset: 4px; }
+@media (hover: hover) { .step:hover { background: var(--surface); } }
+.step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.end { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: var(--t-2); min-height: 40px; }
+.end b { font-weight: 600; font-size: var(--t-3); letter-spacing: -.01em; }
+.tag { display: inline-flex; align-items: center; gap: 10px; }
+.tag svg { flex: none; }
+#stairname { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+#map { position: absolute; z-index: 1; }
+#map path { fill: var(--surface); stroke: var(--field); stroke-width: .8; cursor: pointer; vector-effect: non-scaling-stroke; }
+#map path:hover { fill: var(--line); }
+#map .one { fill: var(--paper); stroke: var(--text); stroke-width: 2.4; } #map .two { fill: var(--text); stroke: var(--text); }
+
+#key { position: absolute; z-index: 2; }
+#key .ev-key ul { gap: 0 20px; }
+@media (pointer: fine) { #app .ev-item { min-height: 24px; } }
+
+/* Choosing a cause: the same districts in the same order, one small drawing for each. */
+.causes { width: min(560px, calc(100vw - 32px)); }
+.causes .heads, .causes .k-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px 86px; gap: 16px; align-items: center; font-variant-numeric: tabular-nums; }
+.causes .heads { padding: 6px 20px 8px; font-size: 13px; font-weight: 600; align-items: end; }
+.causes .k-row { min-height: 36px; padding-block: 3px; }
+.causes .inside { padding-left: 36px; }
+.causes .n { text-align: right; } .causes svg { display: block; }
+.places { width: min(400px, calc(100vw - 32px)); }
+.places .heads, .places .k-row { display: grid; grid-template-columns: minmax(0, 1fr) 66px 66px; gap: 12px; font-variant-numeric: tabular-nums; }
+.places .heads { padding: 4px 20px 8px; font-size: 13px; font-weight: 600; align-items: end; }
+.places .n, .places .heads :not(:first-child) { text-align: right; }
+.places .k-row { min-height: 34px; }
+
+.low #where { margin-top: 8px; }
+.phone h1 { font-size: 1.375rem; letter-spacing: -.015em; line-height: 1.3; }
+.phone #where { margin-top: 6px; gap: 0 20px; font-size: 13px; }
+.phone #where .k-word { min-height: 40px; }
+.phone #head { display: contents; }
+.phone #name { padding: 10px 16px 0; }
+.phone #tie { position: relative; padding: 0 16px; margin-top: 0; }
+.phone #tie { font-size: 13px; min-height: 0; }
+@media (max-width: 699px) { .causes .heads, .causes .k-row { grid-template-columns: minmax(0, 1fr) 88px 72px; gap: 8px; padding-inline: 14px; font-size: 13px; } .causes .k-row { min-height: 40px; } .causes .inside { padding-left: 26px; } .places .k-row { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .step, .step i { transition: none; } }
+#art .ud { fill: var(--alternate-4); font-weight: 600; } #art .up { fill: var(--map-4); font-weight: 600; }
+
+/* the slices, named once beside the last column */
+.tags { transition: opacity .2s; } .tags.off { opacity: 0; } .tags.off * { display: none; }
+/* what stands inside the last step */
+.step.total .lane i { display: none; }
+.step.sub { height: var(--sub); grid-template-columns: minmax(0, 1fr) auto auto; gap: 0; padding-left: 14px; }
+.step.sub .side { display: flex; justify-content: end; box-sizing: border-box; width: 78px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.step.heads { cursor: default; background: none !important; } .step.heads { height: auto; align-items: end; } .step.heads .side { flex-direction: column; align-items: end; line-height: 16px; padding-top: 6px; font-weight: 600; }
+#levels .side { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+/* the chosen cause has its own two rates on its row, as the ends of the stair are all causes */
+.step .own { display: none; } .step[aria-pressed="true"]:not(.total) .own:not(:empty) { grid-column: 1 / -1; display: flex; gap: 20px; height: 24px; align-items: start; font-weight: 400; } .own > span { display: inline-flex; align-items: center; gap: 6px; } .own b { font-weight: 600; }
+.pick .step[aria-pressed="true"]:has(.own:not(:empty)) { height: calc(var(--row) + 24px); grid-template-rows: var(--row) 24px; }
+.step .who { white-space: nowrap; }
+.step.hot .who, .step.holds .who { font-weight: 600; }
+
+/* the whole city, one line across the districts */
+.whole { fill: none; stroke: var(--text); stroke-width: 1.2; }
+#art .cityname { font-weight: 600; } .nums text { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+#app:not(.phone) .f-city { display: none; } .phone .f-city { font-weight: 400; } .phone .f-city b { font-weight: 400; }
+
+#reading { margin: 12px clamp(16px, 5vw, 88px) 0; padding: 8px 0 12px; border-bottom: 1px solid var(--line); font: inherit; font-size: 15px; line-height: 1.42; font-variant-numeric: tabular-nums; }
+#reading:empty { display: none; }
+#reading b { font-weight: 600; }
+#reading p { margin: 3px 0 0; }
+@media(max-width: 500px) { #reading { font-size: 14px; } }

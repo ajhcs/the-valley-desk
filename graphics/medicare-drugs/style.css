@@ -1,0 +1,82 @@
+:root { --a: var(--viz-1); --b: var(--viz-2); --a-part: light-dark(#b9c4ea, #3f4b80); --b-part: light-dark(#e6bda9, #6b4037); --ink-soft: light-dark(#8d897f, #85888f); --liquid: light-dark(#ebe8df, #25272e); --cap: light-dark(#c4c0b4, #565962); }
+body { margin: 0; }
+main { position: relative; box-sizing: border-box; width: 100%; max-width: 1640px; min-height: 100vh; margin: 0 auto; padding: 34px 96px 72px; overflow-x: clip; --k-margin: 96px; }
+main.tight { padding-inline: 48px; --k-margin: 48px; } main.phone { --k-margin: 20px; }
+h1 { margin: 0; font-size: var(--t-4); line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 40px; font-size: var(--t-2); line-height: 26px; }
+#ruler { display: inline-flex; align-items: center; gap: 10px; } #ruler svg { flex: none; } #ruler b { font-weight: 600; }
+p { margin: 0; } .under { margin-top: 10px; }
+
+.side { --c: var(--a); --part: var(--a-part); } .side.is-b { --c: var(--b); --part: var(--b-part); text-align: right; }
+#sides { display: flex; justify-content: space-between; gap: 8px 40px; margin: 34px 0 14px; }
+.s1 { font-size: var(--t-3); line-height: 34px; } .s2 { font-size: var(--t-2); line-height: 26px; }
+.s1 { margin-bottom: 4px; }
+.side .k-word { color: var(--c); font-weight: 600; }
+.fig { font-weight: 600; font-size: inherit; color: var(--text); text-decoration-color: var(--ink-soft); white-space: nowrap; }
+.sw { display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -1px; background: var(--c, var(--text)); }
+.sw.part { background: var(--part); outline: 1px solid var(--c); outline-offset: -1px; }
+.both-sw { background: var(--liquid); outline: 1px solid var(--text); outline-offset: -1px; }
+.sw.none, .c-bar .none { background: repeating-linear-gradient(0deg, var(--text) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, var(--text) 0 1px, transparent 1px 4px); outline: 1px solid var(--text); outline-offset: -1px; }
+
+/* The bench. */
+#bench { position: relative; }
+#bench svg { display: block; overflow: visible; cursor: pointer; touch-action: manipulation; }
+.shelf { stroke: var(--text); stroke-width: 1.5; }
+.vial { --c: var(--text); outline: none; } .vial.z0 { --c: var(--a); } .vial.z2 { --c: var(--b); }
+.vial .glass { fill: none; stroke: var(--c); stroke-width: 1.25; } .vial.z1 .glass { stroke: var(--text); }
+.vial .fill { fill: var(--liquid); transition: fill .3s; } .vial.z0 :is(.fill, .cap) { fill: var(--a-part); } .vial.z2 :is(.fill, .cap) { fill: var(--b-part); }
+.vial .cap { fill: var(--liquid); stroke: var(--c); stroke-width: .75; transition: transform .16s var(--m-ease), fill .3s; }
+.vial .paper { fill: var(--card); stroke: var(--c); stroke-width: .75; }
+.vial .back { fill: var(--paper); } .vial.sole :is(.back, .fill, .paper, .cap) { fill: var(--c); }
+.vial.skin .fill { fill: url(#mesh); } .mesh { fill: none; stroke: var(--text); stroke-width: .8; opacity: .55; }
+.vial text { fill: var(--text); font-size: 13px; }
+.vial .print text { font-size: inherit; } .vial .print text[font-size="16"] { font-size: 16px; } .vial .print text[font-size="22"] { font-size: 22px; } .vial .print text[font-size="12"] { font-size: 12px; } .vial .print text[font-size="13"] { font-size: 13px; }
+.vial .print .across { font-size: 13px; }
+.vial .head { font-weight: 600; } .vial .amt { font-weight: 400; }
+.tick { fill: none; stroke: var(--ink-soft); stroke-width: 2.5; transition: stroke .3s; }
+.ln.in-a .tick { stroke: var(--a); stroke-width: 5; } .ln.in-b .tick { stroke: var(--b); stroke-width: 5; }
+.vial .ln.in-a text { fill: var(--a); font-weight: 600; } .vial .ln.in-b text { fill: var(--b); font-weight: 600; } .vial .ln.in-a.in-b text { fill: var(--text); }
+.ln.in-a.in-b .tick { stroke: var(--text); }
+.vial.sole .print text { fill: var(--paper); } .vial.sole .ln .tick { stroke: var(--paper); }
+.vname { text-anchor: middle; } .vname tspan:first-child { font-weight: 600; } :is(.vname, .lead).off { visibility: hidden; } .lead { fill: none; stroke: var(--c); stroke-width: 1; } .plate { fill: var(--paper); }
+.bar.a { fill: var(--a-part); } .bar.b { fill: var(--b-part); } .bar.a.full { fill: var(--a); } .bar.b.full { fill: var(--b); } .bar.none { fill: url(#mesh); stroke: var(--text); stroke-width: .75; }
+.span { fill: none; stroke: var(--text); stroke-width: 1.25; pointer-events: none; }
+.both { position: absolute; left: 0; top: 0; font-size: var(--t-2); line-height: 26px; white-space: nowrap; }
+/* Touched: the cap lifts. Kept: the cap is off and the glass is drawn in ink. */
+.vial.is-hot .cap { transform: translateY(-4px); } .vial.is-chosen .cap { transform: translateY(-6px); }
+.phone .vial.is-hot .cap { transform: translateX(-3px); } .phone .vial.is-chosen .cap { transform: translateX(-5px); }
+.vial:is(.is-hot, .is-chosen) .glass { stroke: var(--text); stroke-width: 2.25; }
+.vial:focus-visible .glass { stroke: var(--accent); stroke-width: 3; }
+
+#read { position: absolute; left: 96px; max-width: 46%; font-size: var(--t-2); line-height: 1.45; pointer-events: none; }
+.tight :is(#read, #key) { left: 48px; }
+#read .many { font-size: var(--t-1); line-height: 1.4; }
+#read .in-a { color: var(--a); font-weight: 600; } #read .in-b { color: var(--b); font-weight: 600; } #read .in-a.in-b { color: var(--text); }
+#key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 30px; height: 40px; position: absolute; left: 96px; bottom: 16px; font-size: var(--t-1); }
+#key > span { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; } #key .sw { margin: 0; }
+.kg { fill: var(--liquid); stroke: var(--text); } .kc { fill: var(--cap); } .kt { stroke: var(--text); stroke-width: 1.5; } .sole :is(.kg, .kc) { fill: var(--text); } .sole .kt { stroke: var(--paper); } .rule { fill: none; stroke: var(--text); stroke-width: 1.25; }
+
+/* Choosing: every condition with its two amounts. */
+.c-sheet { width: 620px; }
+.c-row, .c-head { display: grid; grid-template-columns: minmax(0, 1fr) 130px 62px 62px; gap: 0 12px; }
+.c-head { padding: 0 20px 4px; font-size: var(--t-1); line-height: 1.2; } .c-head span { white-space: nowrap; justify-self: end; }
+.c-row.kid { padding-left: 38px; } .c-row.ill { font-weight: 600; margin-top: 6px; }
+.c-row .c-n { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--t-1); }
+.c-bar { position: relative; height: 10px; } .c-bar i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 1px; } .c-bar .part { background: var(--a-part); } .c-bar .full { background: var(--a); }
+.is-b .c-bar .part { background: var(--b-part); } .is-b .c-bar .full { background: var(--b); }
+.c-name small { display: block; font-size: var(--t-1); font-weight: 400; color: var(--text); }
+.c-none { padding: 10px 20px; }
+.swap { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+.phone { padding: 22px 20px 64px; }
+.phone h1 { font-size: 1.75rem; } .phone .under { line-height: 1.35; display: contents; }
+main.phone { display: flex; flex-direction: column; } main.phone header { display: contents; } .phone h1 { order: 0; } .phone #scope { order: 1; margin-top: 6px; } .phone #sides { order: 2; display: block; margin: 16px 0 0; } .phone #two { text-align: left; margin-top: 8px; } .phone #ruler { order: 3; margin-top: 14px; font-size: var(--t-1); } .phone #bench { order: 4; margin-top: 10px; } .phone #key { order: 5; position: static; height: auto; margin: 18px 0 0; } .phone #read { display: none; }
+.phone .s1 { font-size: var(--t-2); line-height: 26px; margin: 0; } .phone .s2 { padding-left: 21px; text-indent: -21px; } .phone .s2 * { text-indent: 0; } .phone .s-both { display: block; } .phone .s2, .phone .s-both { font-size: var(--t-2); line-height: 26px; }
+@media (max-width: 699px) { .c-sheet { width: auto; } .c-row, .c-head { grid-template-columns: minmax(0, 1fr) 56px 56px; } .c-bar, .c-head span:nth-child(2) { display: none; } .c-row.kid { padding-left: 32px; } }
+@media (prefers-reduced-motion: reduce) { .vial * { transition: none !important; } }
+main.short { padding-top: 22px; } .short #sides { margin: 14px 0 10px; } .short .under { margin-top: 4px; }
+.tight .s1 { font-size: var(--t-2); line-height: 26px; margin: 0; } .tight .s2 { font-size: var(--t-1); line-height: 22px; } .tight #two { flex: none; max-width: 50%; }
+.all-uses, #small-bottles { margin: 12px 0 0; font-size: var(--t-1); line-height: 1.5; }
+#small-bottles summary { cursor: pointer; }
+#small-bottles ul { padding-left: 18px; columns: 18rem; }
+#small-bottles li { break-inside: avoid; margin-block: 5px; }

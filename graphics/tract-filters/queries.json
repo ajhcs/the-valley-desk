@@ -1,0 +1,14 @@
+{
+  "census": {
+    "sql": "select geo_id id, group_concat(substr(measure_id,10)||':'||value||':'||(high-value),'|') v from observations where measure_id in ('acs-2024-poverty/b17001-001','acs-2024-poverty/b17001-002','acs-2024-vehicle-access/b08201-001','acs-2024-vehicle-access/b08201-002','acs-2024-health-insurance/b27010-001','acs-2024-health-insurance/b27010-017','acs-2024-health-insurance/b27010-033','acs-2024-health-insurance/b27010-050','acs-2024-health-insurance/b27010-066','acs-2024-disability/b18101-001','acs-2024-disability/b18101-004','acs-2024-disability/b18101-007','acs-2024-disability/b18101-010','acs-2024-disability/b18101-013','acs-2024-disability/b18101-016','acs-2024-disability/b18101-019','acs-2024-disability/b18101-023','acs-2024-disability/b18101-026','acs-2024-disability/b18101-029','acs-2024-disability/b18101-032','acs-2024-disability/b18101-035','acs-2024-disability/b18101-038','acs-2024-disability/b18101-009','acs-2024-disability/b18101-028','acs-2024-disability/b18101-015','acs-2024-disability/b18101-018','acs-2024-disability/b18101-034','acs-2024-disability/b18101-037') and period='2020-2024' and geo_id like 'tract:%' and value is not null and high>=low and suppressed=0 group by geo_id"
+  },
+  "places": {
+    "sql": "select geo_id id, group_concat(substr(measure_id,15,instr(measure_id,'-crdprv')-15)||':'||value||':'||low||':'||high,'|') v from observations where measure_id in ('cdc-ai6z-tcin/diabetes-crdprv','cdc-ai6z-tcin/bphigh-crdprv','cdc-ai6z-tcin/obesity-crdprv','cdc-ai6z-tcin/csmoking-crdprv','cdc-ai6z-tcin/casthma-crdprv','cdc-ai6z-tcin/copd-crdprv','cdc-ai6z-tcin/mhlth-crdprv','cdc-ai6z-tcin/sleep-crdprv','cdc-ai6z-tcin/ghlth-crdprv','cdc-ai6z-tcin/dental-crdprv') and period in ('2021','2022') and geo_id like 'tract:%' and value is not null and high>=low and suppressed=0 group by geo_id"
+  },
+  "years": {
+    "sql": "select substr(measure_id,15,instr(measure_id,'-crdprv')-15) id, min(period) a, max(period) b from observations where measure_id in ('cdc-ai6z-tcin/diabetes-crdprv','cdc-ai6z-tcin/bphigh-crdprv','cdc-ai6z-tcin/obesity-crdprv','cdc-ai6z-tcin/csmoking-crdprv','cdc-ai6z-tcin/casthma-crdprv','cdc-ai6z-tcin/copd-crdprv','cdc-ai6z-tcin/mhlth-crdprv','cdc-ai6z-tcin/sleep-crdprv','cdc-ai6z-tcin/ghlth-crdprv','cdc-ai6z-tcin/dental-crdprv') and period in ('2021','2022') and geo_id like 'tract:%' group by 1"
+  },
+  "sources": {
+    "sql": "select id, title, publisher, source_url url from datasets where id in ('regional:cdc-ai6z-tcin','regional:acs-2024-poverty','regional:acs-2024-vehicle-access','regional:acs-2024-disability','regional:acs-2024-health-insurance')"
+  }
+}

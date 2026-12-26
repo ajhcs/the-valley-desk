@@ -9,7 +9,7 @@ Rules (also printed in the dataset notice):
  - Only systems with activity code A (active) are listed; the county table counts violations of every system that has ever served the county.
  - Violations are counted by the year their non-compliance period began (2016 to 2026). 'Health-based' is the file's own flag.
  - PFAS: if ucmr5-occurrence-data-by-state.zip (EPA UCMR 5 occurrence data) is in RAW_DIR, each tested system's highest detected result per compound is added in ng/L; detected means at or above the method reporting level. Only systems required to test (all large and a sample of small ones) have results.
- - Lead 90th percentile (contaminant code PB90) is the system's most recent reported result; federal action level 0.015 mg/L (15 micrograms per litre).
+ - Lead 90th percentile (contaminant code PB90) is the system's most recent reported result; comparison benchmark 0.015 mg/L (15 micrograms per litre).
 """
 import csv, gzip, io, json, os, sys, zipfile, collections, statistics
 
@@ -29,6 +29,28 @@ def date_year(s):
 
 def mdy(s):
     return s[-4:] + '-' + s[:2] + '-' + s[3:5] if s and len(s) == 10 else ''
+
+def sample_attributes(a, result=None, above=None):
+    a['Counting unit'] = 'One PWSID across all listed counties. Population covers the full system and can overlap.'
+    a['Record date meaning'] = 'System last reported date, separate from sampling'
+    if result is None:
+        a['Lead sampling'] = 'Unknown — no result in this file'
+        return
+    period = result.split(', sampling ')[1]
+    a['Lead, system tap 90th percentile (mg/L)'] = result
+    a['Lead above 0.015 mg/L (benchmark only)'] = f"{above} · {period} · {a['System type']}"
+
+
+def county_mark(measure):
+    note = 'Systems can repeat across counties. Do not sum counties.'
+    if measure == 'sdwa-community-population':
+        return note + ' Full system populations can overlap and do not count unique residents.'
+    if measure.startswith('sdwa-lead'):
+        return note + ' Latest sampling periods vary by system and can date back decades. Benchmark only.'
+    if measure.startswith('ucmr5'):
+        return note + ' Treated water at distribution entry points.'
+    return note
+
 
 def main(raw, out):
     z = zipfile.ZipFile(os.path.join(raw, 'SDWA_latest_downloads.zip'))
@@ -109,17 +131,18 @@ def main(raw, out):
                 a['Contaminants in health-based violations'] = '; '.join('%s (%d)' % (k, v) for k, v in recent[p].most_common(4))
             if p in pf:
                 det = {k: g for k, g in pf[p].items() if g['det']}
-                a['PFAS in treated water, UCMR 5 (%s to %s)' % (min(pf_years), max(pf_years))] = ('detected: ' + '; '.join('%s %g ng/L at most' % (k, g['max']) for k, g in sorted(det.items())) if det else 'none detected at or above the reporting levels') + ' (%d compounds tested)' % len(pf[p])
+                a['PFAS at distribution entry points, UCMR 5 (%s to %s)' % (min(pf_years), max(pf_years))] = ('detected: ' + '; '.join('%s %g ng/L at most' % (k, g['max']) for k, g in sorted(det.items())) if det else 'none detected at or above the reporting levels') + ' (%d compounds tested)' % len(pf[p])
             if p in lead:
                 end, start, v, sign = lead[p]
-                a['Lead, 90th percentile of home taps (mg/L)'] = '%s%g, sampling %s to %s' % (sign, v, start, end)
-                a['Lead above the federal action level (0.015 mg/L)'] = 'yes' if v > 0.015 else 'no'
+                sample_attributes(a, '%s%g, sampling %s to %s' % (sign, v, start, end), 'yes' if v > 0.015 else 'no')
+            else:
+                sample_attributes(a)
             sites.append([p + ':' + c, s['PWS_NAME'].title() if s['PWS_NAME'].isupper() else s['PWS_NAME'], TYPES.get(s['PWS_TYPE_CODE'], s['PWS_TYPE_CODE']), '', s['CITY_NAME'].title(), s['ZIP_CODE'][:5], c, '', '', mdy(s['LAST_REPORTED_DATE']),
                           json.dumps(a, ensure_ascii=False, sort_keys=True)])
     # values
     vals = []
     def add(c, measure, label, unit, period, other, value):
-        vals.append(['county', c, NINE[c] + ' County, ' + STATE[c[:2]], c, measure, label, unit, 'Drinking water', period, '', '', '', other, value, '', '', 'reported'])
+        vals.append(['county', c, NINE[c] + ' County, ' + STATE[c[:2]], c, measure, label, unit, 'Drinking water', period, '', '', '', ' · '.join(filter(None, (other, county_mark(measure)))), value, '', '', 'reported'])
     stat = collections.defaultdict(collections.Counter); pop = collections.Counter()
     for p, s in pws.items():
         if s['PWS_ACTIVITY_CODE'] != 'A':
@@ -131,7 +154,7 @@ def main(raw, out):
     for c in sorted(NINE):
         for t, n in sorted(stat[c].items()):
             add(c, 'sdwa-active-systems', 'Active public water systems', 'systems', '2026Q3', TYPES.get(t, t), n)
-        add(c, 'sdwa-community-population', 'People served by active community water systems', 'people', '2026Q3', '', pop[c])
+        add(c, 'sdwa-community-population', 'Population served by active community systems (full systems, possible overlap)', 'people', '2026Q3', '', pop[c])
         for y in range(2016, 2027):
             cnt = by_year.get((c, str(y)), collections.Counter())
             add(c, 'sdwa-violations', 'Drinking water violations that began in the year', 'violations', str(y), '', cnt['all'])

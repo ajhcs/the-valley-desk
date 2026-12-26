@@ -1,0 +1,17 @@
+/* What every element shares. Each element's stylesheet imports this, so an element works alone and together. */
+:root {
+  --k-quick: .12s;   /* a color or a tint answers */
+  --k-glide: .24s;   /* marks move to a new value */
+  --m-move: .56s;    /* a thing travels to its new place */
+  --m-ease: cubic-bezier(.3, 0, .1, 1);
+  --t-1: .8125rem; --t-2: 1rem; --t-3: 1.375rem; --t-4: 2.375rem; --t-5: 4rem;   /* the only text sizes on a page */
+  --k-round: 2px;
+  --k-lift: 0 8px 26px light-dark(rgb(0 0 0 / .13), rgb(0 0 0 / .5));
+  --k-notch-under: calc(.015em - 5px);   /* a notch hanging from a text underline at .26em, clear of the letters at any size */
+  --k-notch: polygon(0 0, 100% 0, 50% 100%);
+}
+/* The sign that something opens choices: a 2px rule with a notch hanging from its end. */
+.k-notch { position: relative; white-space: nowrap; }
+.k-notch::after { content: ""; position: absolute; right: 0; bottom: -5px; width: 11px; height: 6px; background: var(--accent); clip-path: var(--k-notch); }
+[aria-expanded="true"] .k-notch::after { clip-path: polygon(0 100%, 100% 100%, 50% 0); bottom: -9px; }
+@media (forced-colors: active) { .k-notch::after { background: LinkText; forced-color-adjust: none; } }

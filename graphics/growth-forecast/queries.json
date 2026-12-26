@@ -1,0 +1,11 @@
+{
+  "forecast": {
+    "sql": "select county_fips c, cast(period as integer) y, value v from observations where measure_id='dvrpc-2050-population-employment-forecasts/population' and geo_id='county:'||county_fips and period in ('2020','2025','2030','2035','2040','2045','2050') and suppressed=0 and value is not null order by 1,2"
+  },
+  "estimate": {
+    "sql": "select county_fips c, cast(substr(period_start,1,4) as integer) y, json_extract(fields,'$.population.value') v, json_extract(fields,'$.release_vintage') d, source_record_id id, source_url url, source_locator at from commons_records where record_type='county_personal_income' and period_start>='2021' and period_start<'2026' and json_extract(fields,'$.population.value') is not null order by 1,2"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url url, notice, source_updated d, license from datasets where id='regional:dvrpc-2050-population-employment-forecasts'"
+  }
+}

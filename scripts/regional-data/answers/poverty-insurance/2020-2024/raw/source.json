@@ -1,0 +1,10 @@
+{
+  "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-c27016.dat",
+  "source_last_modified": "Thu, 29 Jan 2026 13:29:58 GMT",
+  "checked_utc": "2026-12-25T20:40:04.630664+00:00",
+  "source_bytes": 108011605,
+  "source_data_rows": 299181,
+  "source_sha256": "b862da1716ba90e98ec9d2bf64970b63ae3bd9b74d5fa3eaa7689101690d834f",
+  "kept_data_rows": 1458,
+  "kept_uncompressed_sha256": "e9ae2f6fdb0dbe40918ebc086cd040bd47e7bf071b31bb31e039e703d69ef635"
+}

@@ -1,0 +1,56 @@
+/* Blue is where at least one hospital is ahead on both. Ink has none ahead. Rust is the hospital chosen, and the corner ahead of it. */
+main { --ground: color-mix(in oklab, var(--map-4) 6%, var(--paper)); --zone: color-mix(in oklab, var(--viz-2) 13%, var(--paper)); all: unset; display: block; position: relative; min-height: 100vh; overflow: clip; }
+html { scrollbar-gutter: auto; }
+header { position: relative; z-index: 2; width: fit-content; max-width: calc(100% - var(--m)); padding: 32px 0 0 var(--m); }
+h1 { margin: 0; font-size: var(--t-4); font-weight: 600; line-height: 1.15; letter-spacing: -.028em; text-wrap: balance; }
+#scope { margin: 10px 0 0; font-size: var(--t-2); line-height: 1.5; } #scope .ev-act { font-weight: 600; }
+.low h1 { font-size: 1.875rem; } .low header { padding-top: 22px; }
+.stack header { max-width: none; padding-right: var(--m); } .phone h1 { font-size: 1.75rem; } .phone header { padding-top: 16px; }
+
+#art { display: block; position: absolute; inset: 0 auto auto 0; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#art text { font: 400 13px var(--sans); fill: var(--text); font-variant-numeric: tabular-nums; pointer-events: none; }
+#ground, .km .ground { fill: var(--ground); } #zone, .km .zone { fill: var(--zone); }
+#edge { fill: none; stroke: var(--text); stroke-width: 1.25; }
+.rule, .tick, #corner path { fill: none; stroke: var(--text); stroke-width: 1; }
+#window { fill: none; stroke: var(--viz-2); stroke-width: 2.5; pointer-events: none; }
+#look { fill: none; stroke: var(--text); stroke-width: 1; pointer-events: none; }
+#art .val { font-size: 16px; font-weight: 600; } #art .val.me { fill: var(--viz-2); }
+.dot { cursor: pointer; outline: none; } .reach { fill: transparent; } .ring { fill: none; stroke: transparent; stroke-width: 2; }
+.face { fill: var(--paper); stroke: var(--text); stroke-width: 1.25; transition: r .24s, fill .24s; }
+.free .face { fill: var(--text); } .me .face { fill: var(--viz-2); stroke: var(--viz-2); } .other .face { stroke-width: 2.5; } .dot.other .ring { stroke: var(--text); }
+.free.me .face { stroke: var(--text); stroke-width: 3; }
+.aside .face { stroke: var(--field); stroke-dasharray: 2 2; } .none { pointer-events: none; visibility: hidden; }
+.dot.at .ring { stroke: var(--text); } .dot:focus-visible .ring { stroke: var(--accent); stroke-width: 3; }
+#art #names text { font-weight: 600; paint-order: stroke; stroke: var(--halo, var(--paper)); stroke-width: 4px; stroke-linejoin: round; } #art #names .me text { fill: var(--viz-2); } #art #names .note { font-weight: 400; font-size: 13px; }
+
+.axis { position: absolute; z-index: 2; font-size: var(--t-1); line-height: 1.35; } .axis .k-word { font-size: var(--t-2); font-weight: 600; line-height: 1.35; } .axis p { margin: 7px 0 0; } .axis p span { white-space: nowrap; } #art #corner.me text { fill: var(--viz-2); } #corner.me path { stroke: var(--viz-2); }
+#yname { text-align: right; } .phone .axis .k-word { font-size: var(--t-1); }
+
+#side { position: absolute; z-index: 1; right: var(--m); width: var(--col); display: flex; flex-direction: column; font-size: var(--t-2); line-height: 1.45; }
+.stack #side { left: var(--m); width: auto; }
+#side p { margin: 0; }
+h2 { margin: 0; font-size: var(--t-3); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; color: var(--viz-2); } #side .full { margin-top: 8px; font-size: var(--t-1); }
+#one table { width: 100%; margin: 18px 0 14px; border-collapse: collapse; font-variant-numeric: tabular-nums; } #one :is(th, td) { padding: 5px 0; vertical-align: top; text-align: right; font-weight: 400; border: 0; background: none; } #one tbody th { text-align: left; }
+#one thead th { font-size: var(--t-1); font-weight: 600; } #margin { font-size: var(--t-1); line-height: 1.35; text-align: left !important; } #one thead small { display: block; font-size: var(--t-1); font-weight: 400; } #one tr.me td { color: var(--viz-2); font-weight: 600; font-size: var(--t-3); line-height: 1.2; } #one tr.me td .gone { font-size: var(--t-1); } #one tr.me td small { margin-top: 3px; } #one tr.me th { color: var(--viz-2); font-weight: 600; } #stands > span { display: block; } #stands .ev-act { font-weight: 600; } #one tr.group th { padding-top: 10px; font-size: var(--t-1); font-weight: 600; border-top: 1px solid var(--line); }
+#one td small { display: block; font-size: var(--t-1); line-height: 1.2; color: var(--text); } #one tr > * + * { padding-left: 16px; white-space: nowrap; } #one tbody td { white-space: nowrap; } #one .gone { font-size: var(--t-1); }
+#one th button:not(.ev-act) { all: unset; cursor: pointer; position: relative; } #one th button:not(.ev-act)::before { content: ""; position: absolute; inset: -9px -8px; } #one th button:not(.ev-act):hover { text-decoration: underline; text-underline-offset: .25em; } #one th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.acts { display: flex; flex-wrap: wrap; gap: 14px 24px; } .acts .k-word { font-weight: 600; }
+#key { margin: auto 0 0; padding: 26px 0 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: var(--t-1); line-height: 18px; } #key li { display: flex; align-items: center; gap: 7px; } .km { flex: none; }
+.two { justify-content: space-between; gap: 28px; } .two .aside { flex: none; font-weight: 400; color: var(--text); font-size: var(--t-1); } .group { margin: 0; padding: 10px 20px 4px; font-size: var(--t-1); font-weight: 600; } .long { width: 27rem; }
+#side .ev-v { white-space: normal; }
+.me.aside .face { stroke: var(--viz-2); fill: var(--paper); stroke-width: 2.5; stroke-dasharray: none; }
+.lead { stroke: var(--text); stroke-width: 1; } .me .lead { stroke: var(--viz-2); }
+.phone .axis p span { display: block; } .phone .turn { display: none; } .way { margin: 0 0 -1px 2px; overflow: visible; } .way path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+#art #names .quiet text { font-weight: 400; stroke-width: 0; } #art #names .quiet.at text { font-weight: 600; stroke-width: 4px; } .axis p b { font-weight: 600; white-space: nowrap; }
+#seat { fill: var(--viz-2); pointer-events: none; visibility: hidden; } .moving #seat:not(.none) { visibility: visible; } .swap.moving .dot.me .face { r: 5px !important; } .moving .dot.me .face { fill: var(--paper); stroke: var(--text); stroke-width: 1.25; } .moving .dot.free .face { fill: var(--text); } .moving .face { transition: none; }
+.left { display: flex; align-items: center; margin: 0; min-height: var(--k-row); padding: 4px 20px; line-height: 1.25; box-sizing: border-box; } .k-row small { display: block; font-size: var(--t-1); font-weight: 400; color: var(--text); }
+#side .ev-act { white-space: normal; }
+.phone #art .val { font-size: 15px; }
+#art #axes .num { transition: opacity .16s; } .moving #art #axes .num, .moving #axes .num { opacity: 0; transition: none; }
+#art #names > g { transition: opacity .16s; } .moving.swap #art #names > g, .moving #art #names > g:not(.me) { opacity: 0; transition: none; }
+#one tr.me small { color: inherit; font-weight: 400; }
+.low:not(.stack) #one tr > * + * { padding-left: 8px; }
+.left .aside { flex: 0 1 auto; max-width: 46%; text-align: right; }
+/* A closed hospital that would change who has none ahead: seen, never compared. */
+#shut circle, .shut .face { fill: var(--paper); stroke: var(--text); stroke-width: 1.75; stroke-dasharray: 3 2.4; } #shut { transition: opacity .16s; } .moving #shut { opacity: 0; transition: none; }
+#one thead th small { white-space: normal; max-width: 4.9em; margin: 2px 0 0 auto; }

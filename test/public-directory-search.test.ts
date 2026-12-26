@@ -1,0 +1,132 @@
+import { answers, serveDataAnswer } from "../src/data/commons-answers";
+import { graphicIndex, graphics, serveGraphic } from "../src/data/commons-editions";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { starts } from "../src/data/commons-explorer";
+import { publishedShortcuts, shortcuts } from "../src/ingest/public-directory-shortcuts";
+import { serveDirectorySearch } from "../src/ingest/public-directory-search";
+
+function fixture() {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(`
+    CREATE TABLE commons_unified_release(id INTEGER, generation INTEGER);
+    INSERT INTO commons_unified_release VALUES(1,2);
+    CREATE TABLE commons_entities(generation INTEGER,kind TEXT,id TEXT,body TEXT);
+    CREATE TABLE commons_aliases(generation INTEGER,kind TEXT,id TEXT,alias TEXT);
+    CREATE VIRTUAL TABLE commons_search USING fts5(name,terms,kind UNINDEXED,generation UNINDEXED,id UNINDEXED);
+    CREATE TABLE hospital_coverage_sites(id TEXT,name TEXT,city TEXT,county_fips TEXT,status TEXT);
+    INSERT INTO hospital_coverage_sites VALUES('nj:test','Harbor Hospital','Camden','34007','listed'),
+      ('nj:other','Riverside Hospital','Camden','34007','listed');
+    INSERT INTO commons_search VALUES('Original Medical Center','','hospital',2,'facility:310123'),
+      ('Example Medicine','','drug',2,'J1234'), ('Discontinued Drug','','drug',1,'J9999');
+  `);
+  const card = { name: "Riverside Hospital", id: "facility:310123", ccn: "310123", status: "open",
+    names: ["Original Medical Center"], covers: { campuses: [
+      { site_id: "nj:test", name: "Harbor Hospital" }, { site_id: "nj:other", name: "Riverside Hospital" },
+    ] }, program_340b: { entity_id: "facility:310123", registrations: [{ id_340b: "DSH310123" }] } };
+  sql.prepare("INSERT INTO commons_entities VALUES (2,'hospital',?,?)").run(card.id, JSON.stringify(card));
+  for (const alias of ["310123", "provider:310123", "facility:310123", "nj:test", "dsh310123"])
+    sql.prepare("INSERT INTO commons_aliases VALUES (2,'hospital',?,?)").run(card.id, alias);
+  const db = { prepare(query: string) {
+    const select = <T>(args: unknown[]) => Promise.resolve({ results: sql.prepare(query).all(...args as never[]) as T[] });
+    return { all: <T>() => select<T>([]), bind: (...args: unknown[]) => ({ all: <T>() => select<T>(args) }) };
+  } };
+  const origin = "https://example.org";
+  const ask = (q: string, commons = true) => serveDirectorySearch(new Request(origin + "/discover/search?" + new URLSearchParams({ q })),
+    db, origin, undefined, { commons, publications: true, studies: true, datasets: true });
+  return { db, sql, ask };
+}
+
+test("search reuses explorer questions, checks qualifiers and preserves explicit research searches", async t => {
+  const { db, sql, ask } = fixture();
+  t.after(() => sql.close());
+  for (const [title, choice] of starts) {
+    const [hit] = await shortcuts(db, title.toUpperCase(), true);
+    const params = new URL(hit!.href, "https://example.org").searchParams;
+    assert.equal(params.get("view"), "explore");
+    for (const [k, v] of Object.entries(choice)) assert.equal(params.get(k), v);
+  }
+  const page = await (await ask("Where is life expectancy highest?")).text();
+  assert.match(page, /a=county-health-rankings-2025%2Fv147&amp;chart=rank&amp;period=2020-2022/);
+  assert.match(page, /q=Where\+is\+life\+expectancy\+highest%3F/);
+  for (const q of ["Montgomery County, Maryland", "Montgomery MD", "Camden County, GA", "Camden County, Georgia",
+    "Montgomery County MD clinical trials", "Delaware County, New York clinical trials", "Camden County FIPS 42101 publications"]) {
+    const response = await ask(q);
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /do not match/, q);
+  }
+  for (const q of ["Philadelphia 19104 clinical trials", "Camden 08103 hospital", "Philadelphia OR Camden studies",
+    "Philadelphia FIPS 42101 and Montgomery County FIPS 42091"]) {
+    assert.equal((await ask(q, false)).status, 302, q);
+  }
+  assert.equal((await ask("Camden County NJ FIPS 34007 clinical trials")).headers.get("location"), "/discover/works?kind=study&county=camden");
+  assert.equal((await ask("Philadelphia 19104 clinical trials")).headers.get("location"), "/discover/works?kind=study&county=philadelphia&site=19104");
+  assert.equal((await ask("clinical trials about asthma in ZIP code 08103")).headers.get("location"), "/discover/works?kind=study&site=08103&q=asthma");
+  assert.equal((await ask("CHOP research software")).headers.get("location"), "/discover/works?kind=project&institution=chop");
+  assert.equal((await ask("asthma trials")).headers.get("location"), "/discover/works?kind=study&q=asthma");
+  assert.equal((await ask("310123", false)).status, 302);
+  for (const q of ["Where was life expectancy highest in 2010?", "2050 households", "2060 population",
+    "How have overdose deaths changed in Camden County, NJ?", "hospital parking prices", "Camden County library hours",
+    "retail drug prices only, exclude hospitals", "What will my Example Medicine cost at the hospital?"])
+    assert.deepEqual(await shortcuts(db, q, true), [], q);
+});
+
+test("site, prior name, reporting ID and registration lead to distinct current records", async t => {
+  const { db, sql } = fixture();
+  t.after(() => sql.close());
+  for (const q of ["Harbor Hospital", "NJ:test", "CCN 310123", "provider:310123", "facility:310123", "Original Medical Center"]) {
+    const hits = await shortcuts(db, q, true);
+    assert.equal(hits[0]?.href, "/discover/data?view=hospital&id=facility%3A310123", q);
+    assert.match(hits[0]!.source, /Shared reporting profile for 2 campuses/);
+    assert.equal(hits.filter(h => h.href.endsWith("#site-checklist")).length, 2);
+  }
+  const [registration] = await shortcuts(db, "DSH310123", true);
+  assert.match(registration!.title, /Riverside Hospital .*DSH310123/);
+  assert.match(registration!.href, /view=340b&subject=facility%3A310123/);
+  assert.match((await shortcuts(db, "Example Medicine prices across hospitals", true))[0]!.href, /view=drug-prices&drug=J1234/);
+  assert.deepEqual(await shortcuts(db, "Discontinued Drug prices across hospitals", true), []);
+  sql.exec("UPDATE commons_unified_release SET generation=3");
+  assert.deepEqual(await shortcuts(db, "310123", true), []);
+  const [site] = await shortcuts(db, "Harbor Hospital", true);
+  assert.match(site!.href, /view=hospital-coverage&county=34007&site=nj%3Atest#site-checklist/);
+});
+
+test("published titles and complete questions lead to working comparisons or dated answers without a roster lookup", async t => {
+  const { ask, sql } = fixture();
+  t.after(() => sql.close());
+  let reads = 0;
+  const noReads = { prepare(): never { reads++; throw new Error("Static comparison should not need SQL"); } };
+  const origin = "https://example.org", nav = { commons: true, studies: true, publications: true, datasets: true };
+  const cases: [string, string][] = [
+    ["emergency room times", graphicIndex + "/emergency-visits"],
+    ["HUP vs Cooper wait times", graphicIndex + "/emergency-visits"],
+    ["Cooper versus HUP ER visit times", graphicIndex + "/emergency-visits"],
+    ["graphics", graphicIndex],
+    ["hospital inspections", graphicIndex + "/hospital-inspections"],
+    ["research questions", "/discover/data/answers"],
+    ["uninsured poverty", "/discover/data/answers/poverty-insurance/2020-2024"],
+    ["poverty and health insurance in Camden County, NJ", "/discover/data/answers/poverty-insurance/2020-2024?county=34007#selection"],
+    ["did overdose deaths go down", answers.find(a => a.current.endsWith("/overdoses"))!.permanent],
+    ["CDC PLACES gaps", "/discover/data/answers/county-coverage/2025"],
+  ];
+  for (const g of graphics) cases.push([g.title, graphicIndex + "/" + g.slug]);
+  for (const a of answers) cases.push([a.title, a.permanent]);
+  for (const [question, href] of cases) {
+    const hits = publishedShortcuts(question, true);
+    assert.ok(hits.some(h => h.href === href), question);
+    const request = new Request(origin + "/discover/search?" + new URLSearchParams({ q: question }));
+    const response = await serveDirectorySearch(request, noReads, origin, undefined, nav);
+    assert.equal(reads, 0, question);
+    assert.equal(response.status, 200, question);
+    assert.ok((await response.text()).includes('href="' + href + '"'), question);
+    const route = href.startsWith(graphicIndex) ? serveGraphic : serveDataAnswer;
+    const target = route(new Request(origin + href), origin, undefined, nav);
+    assert.equal(target.status, 200, href);
+    if (href.includes("#")) assert.ok((await target.text()).includes('id="selection"'));
+  }
+  for (const q of ["HUP vs Cooper wait times today", "Temple vs Cooper wait times", "uninsured poverty in Camden County, GA",
+    "CDC PLACES gaps in 2018", "did overdose deaths go down in New York", "emergency room times for children"]) {
+    assert.doesNotMatch(await (await ask(q)).text(), /href="\/discover\/data\/(?:answers|graphics)\//, q);
+  }
+});

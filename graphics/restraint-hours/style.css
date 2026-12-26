@@ -1,0 +1,61 @@
+body { overflow-x: hidden; }
+main { position: relative; width: 100%; max-width: none; padding: 0 0 72px; --a: var(--viz-1); --b: var(--viz-2); --band: light-dark(#b4c2ec, #5262a6); --band-at: light-dark(#8497df, #7c90e0); --k-margin: var(--side); }
+header { padding: 36px var(--side) 0; }
+h1 { font-size: var(--t-4); line-height: 1.15; letter-spacing: -.03em; }
+#scope { margin-top: 14px; font-size: var(--t-2); }
+
+#shape { display: flex; gap: 32px; padding: 22px 0 10px var(--left); }
+#shape button { all: unset; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: var(--t-2); color: var(--accent); cursor: pointer; border-bottom: 2px solid transparent; }
+#shape button[aria-pressed="true"] { color: var(--text); font-weight: 600; border-color: currentColor; }
+#shape button:hover { border-color: currentColor; }
+#shape button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+#shape svg { flex: none; fill: currentColor; }
+
+/* the key: one band to scale, with a name on each of its parts */
+#key { position: absolute; right: var(--side); top: 122px; font-size: var(--t-1); }
+#key .k { font-weight: 600; } #key .dim { fill: none; stroke: var(--text); } #key .piece { fill: var(--band-at); stroke: var(--paper); }
+.tight #key { top: 27px; } .tight h1 { font-size: 2rem; }
+
+#bands { display: block; font-size: var(--t-1); -webkit-tap-highlight-color: transparent; }
+#bands text, #key text { fill: var(--text); font-size: var(--t-1); }
+.hit { fill: transparent; } .row { cursor: pointer; outline: none; }
+.band, .edge { fill: var(--band); transition: fill var(--k-quick), fill-opacity var(--k-quick); }
+.edge { fill: var(--band-at); }
+.cuts { fill: none; stroke: var(--paper); stroke-width: 1; shape-rendering: geometricPrecision; }
+.tick { stroke: var(--viz-grid); } .mean { stroke: var(--text); fill: none; } .meanname, .tickname { font-weight: 500; }
+.row.a :is(.band, .edge) { fill: var(--a); } .row.b :is(.band, .edge) { fill: var(--b); }
+#bands .row.a :is(.name, .value) { fill: var(--a); } #bands .row.b :is(.name, .value) { fill: var(--b); } .row:is(.a, .b) :is(.name, .value) { font-weight: 600; } .row:is(.a, .b) .value { font-size: var(--t-2); }
+.row.lit:not(.a, .b) :is(.band, .edge) { fill: var(--band-at); } .row.dim :is(.band, .edge) { fill-opacity: .3; } .row.dim .cuts { opacity: 0; }
+.row :is(.act, .open) { visibility: hidden; font-weight: 600; }
+.row.at:not(.a, .b) :is(.band, .edge) { fill: var(--band-at); fill-opacity: 1; } .row.at .name { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+#bands .row.at:not(.a, .b) :is(.name, .act) { fill: var(--b); } .row.at:not(.a, .b) .act { visibility: visible; }
+.row.at:is(.a, .b) .open { visibility: visible; } .row.at:is(.a, .b) .days { visibility: hidden; } #bands .open { fill: var(--accent); }
+.row.run :is(.band, .edge, .cuts, .days, .open, .end, .none) { display: none; } .runhead { font-weight: 600; }
+.row:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+/* while bands change places only they are seen, with the names of the two chosen; the new scale and figures come when they have arrived */
+.scale, .row :is(.name, .end, .days) { transition: opacity .16s; } .moving :is(.scale, .end, .days, .row:not(.a, .b) .name) { opacity: 0; transition: none; }
+
+#pair { position: absolute; left: var(--px); top: var(--py); width: var(--pw); background: var(--paper); }
+/* a table of figures: the same three columns for the two, for how far apart they are and for hospitals together */
+.one { display: grid; grid-template-columns: minmax(0, 1fr) 82px 104px 72px; column-gap: 16px; align-items: baseline; padding-bottom: 18px; font-size: var(--t-2); text-align: right; }
+.one > .minutes { grid-column: 2; } .one > .hours { grid-column: 3; } .one > .days { grid-column: 4; } .one > .lack { grid-column: 2 / -1; }
+.heads { font-size: var(--t-1); font-weight: 600; line-height: 1.3; align-items: end; padding-bottom: 14px; }
+.one h2 { font-size: var(--t-2); line-height: 1.35; letter-spacing: -.01em; margin: 0; text-align: left; } .one.a { color: var(--a); } .one.b { color: var(--b); }
+.one p { color: var(--text); line-height: 1.3; font-variant-numeric: tabular-nums; } .one .r { line-height: 1; white-space: nowrap; } .one .r b { font-size: 1.75rem; font-weight: 600; letter-spacing: -.03em; }
+.one .ev-act { margin: 0; font-weight: inherit; font-size: inherit; } .r .ev-act { color: inherit; } .r .ev-act { text-decoration-thickness: 2px; text-underline-offset: .16em; }
+#apart { padding: 12px 0 0; border-top: 1px solid var(--rule); } #apart b { font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; } #apart .word { font-size: var(--t-2); white-space: nowrap; justify-self: end; }
+.glide :is(#pair, #rest) { transition: top .62s cubic-bezier(.65, 0, .35, 1); }
+#rest { position: absolute; left: var(--px); top: var(--my); width: var(--pw); display: grid; }
+#rest .one { grid-area: 1 / 1; align-content: start; padding: 0; } #rest .r b { font-size: var(--t-3); line-height: 1.2; letter-spacing: -.015em; } #rest .at { color: var(--b); visibility: hidden; } #rest.pointing .all { visibility: hidden; } #rest.pointing .at { visibility: visible; }
+
+.phone { display: flex; flex-direction: column; } .phone :is(#pair, #rest, #key) { position: static; width: auto; margin: 0 var(--side); } .phone header { padding-top: 24px; } .phone h1 { font-size: 1.75rem; line-height: 1.4; }
+.phone #pair { order: 1; margin-top: 24px; } .phone :is(#shape, #key, #bands) { order: 2; } .phone #key { align-self: start; margin: 10px var(--side) 14px; } .phone #rest { order: 3; margin-top: 22px; }
+/* where there is less room a name has its own line over its figures */
+:is(.phone, .tight) .one { grid-template-columns: 5.25rem 1fr 1fr; } :is(.phone, .tight) .one > :is(h2, .lack) { grid-column: 1 / -1; margin-bottom: 6px; } :is(.phone, .tight) .one > .minutes { grid-column: 1; text-align: left; } :is(.phone, .tight) .one > .hours { grid-column: 2; } :is(.phone, .tight) .one > .days { grid-column: 3; } :is(.phone, .tight) .heads > span:first-child { display: none; } :is(.phone, .tight) .lack { text-align: left; }
+:is(.phone, .tight) #apart h2 { grid-column: 2 / -1; grid-row: 1; margin: 0; } :is(.phone, .tight).by-hours #apart h2 { grid-column: 1; } :is(.phone, .tight) #apart b { grid-row: 1; } :is(.phone, .tight):not(.by-hours) #apart .word { justify-self: start; }
+.phone #shape { gap: 22px; padding-top: 22px; } .phone #shape button { font-size: var(--t-1); }
+@media (prefers-reduced-motion: reduce) { #page * { transition: none !important; } }
+
+.k-row .grow { flex: 1; } .k-row span:last-child:not(.grow) { font-weight: 400; color: var(--text); white-space: nowrap; }
+.pick { width: 430px; } @media (max-width: 699px) { .pick { max-height: 46vh; } } .pick .unit { padding: 4px 20px 6px; text-align: right; font-size: var(--t-1); } .nohit { padding: 10px 20px; }
+#key, #key svg { overflow: visible; }

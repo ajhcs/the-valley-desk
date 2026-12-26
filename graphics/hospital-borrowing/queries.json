@@ -1,0 +1,11 @@
+{
+  "listings": {
+    "sql": "select source_locator locator, json_extract(fields,'$.filer_ein') ein, json_extract(fields,'$.issue_date') d, json_extract(fields,'$.issue_price_usd') p, json_extract(fields,'$.issuer_name_as_filed') issuer, json_extract(fields,'$.issue_reference_as_filed') ref, period_end pe, json_extract(fields,'$.irs_object_id') obj, json_extract(fields,'$.part_ii_proceeds.capital_expenditures_usd') built, json_extract(fields,'$.part_ii_proceeds.unspent_usd') unspent, json_extract(fields,'$.part_ii_proceeds.total_proceeds_usd') total from commons_records where record_type='tax-exempt-bond-filing' and json_extract(fields,'$.issue_date') is not null and json_extract(fields,'$.issue_price_usd') is not null and json_extract(fields,'$.irs_object_id') not in ('201601319349302115','201921359349312712','202101339349302045','202243189349312274','202321319349307702','202341329349302069','202441369349315614') order by period_end, id"
+  },
+  "returns": {
+    "sql": "select distinct json_extract(fields,'$.irs_object_id') obj, source_url url from commons_records where record_type='tax-exempt-bond-filing'"
+  },
+  "source": {
+    "sql": "select publisher, title, url, attribution from commons_sources where source_id in ('irs-hospital-tax-exempt-bonds','irs-hospital-tax-exempt-bonds-parent-filers') order by source_id"
+  }
+}

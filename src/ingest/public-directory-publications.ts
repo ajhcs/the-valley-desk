@@ -5,13 +5,13 @@ import { icon } from "./public-directory-icons";
 import { facetSlug, pageLinks, pageNumber, readStoredSummary, renderListingCards, rows, type Listing, type ResearchDb } from "./public-directory-research";
 import { count, healthTopic, html, partialDateText } from "./public-directory-ui";
 import type { DirectoryCatalog } from "./public-directory-data";
-import { papersRoute } from "../data/drawing-papers";
+import { affiliatedPair, ListsPending, paperMatrix, pairPapers, papersRoute } from "../data/drawing-papers";
 
 export const connectionsPath = "/discover/connections";
 type PairField = "county" | "institution";
-export function pairPath(field: PairField, left: string, right: string) {
+export function pairPath(field: PairField, left: string, right: string, historical = false) {
   const [a, b] = [left, right].sort();
-  return connectionsPath + "?" + new URLSearchParams({ pair: field, left: a, right: b });
+  return connectionsPath + "?" + new URLSearchParams({ pair: field, left: a, right: b, ...(historical && { period: "all" }) });
 }
 const publicationsPath = `${browsePath}?kind=publication`;
 
@@ -33,6 +33,9 @@ export type PublicationFigures = {
   counties: Tally[];
   /** Institutions at their top level: a medical school counts toward its university. A health system stands apart from its university. */
   roots: Tally[];
+  paperScope?: string;
+  historical?: boolean;
+  tableOnly?: boolean;
   /** Older summaries without membership evidence cannot safely adjust for removals. */
   pairCountsPending?: boolean;
   /** Pair evidence can survive a withdrawal that invalidates wider totals. */
@@ -340,6 +343,26 @@ function pairLabel(field: PairField, id: string, names: Names) {
   return field === "county" ? names.county(id) + " County" : names.institution(id);
 }
 
+/** Only the institutional matrix has a recent series. County counts always cover all years. */
+export async function connectionFigures(db: ResearchDb, searchParams: URLSearchParams) {
+  const figures = await publicationFigures(db, figureFields.connections);
+  if (!figures) return;
+  if (searchParams.get("pair") !== "county") {
+    figures.historical = searchParams.get("period") === "all";
+    figures.tableOnly = searchParams.get("view") === "table";
+    if (!figures.historical) {
+      try {
+        Object.assign(figures, await paperMatrix(db));
+      } catch (error) {
+        // While snapshot lists are unavailable keep only the labelled all-years table.
+        if (!(error instanceof ListsPending) && !/no such (table|view).*research_(current_snapshot|pair_pages|list_pages)/i.test(String(error))) throw error;
+        figures.historical = true;
+      }
+    }
+  }
+  return figures;
+}
+
 const publicationCount = (n: number) => count(n) + (n === 1 ? " shared publication" : " shared publications");
 
 /**
@@ -395,33 +418,41 @@ export async function sharedPublications(
   const pairs = field === "county" ? figures.countyPairs : figures.rootPairs;
   if (!left || !right || left.includes("|") || right.includes("|") || !pairs.has(left + "|" + right)) return;
   const page = pageNumber(params);
-  const works = await pairPage(db, field, left, right, page);
+  const scoped = field === "institution" && figures.paperScope;
+  const group = scoped ? await pairPapers(db, left, right) : null;
+  if (scoped && group?.ids.length !== pairs.get(left + "|" + right)) return;
+  const works = group ? group.ids.slice((page - 1) * 24, page * 24).map(id => ({ id, total: group.ids.length }))
+    : await pairPage(db, field, left, right, page);
   if (page > 1 && !works.length) return;
   const total = works[0]?.total ?? 0;
   const items = await bridgingListings(db, works.map(row => row.id));
   const title = pairLabel(field, left, names) + " and " + pairLabel(field, right, names);
+  if (group && items.length !== works.length) return;
+  const historical = field === "institution" && !!figures.historical;
   const definition = field === "county"
-    ? "Each work names institutions or sites in both counties on the same publication record."
-    : "Each work names both institutions across its publication records. Schools and hospitals count toward their university or health system.";
+    ? "All years. Each work names institutions or sites in both counties on the same publication record."
+    : (figures.paperScope ?? "All years. Earlier coverage is partial and may include retractions.") +
+      " Each co-mention names both institutions across a work’s records. One author or affiliation can name both. Schools and hospitals count with their university or health system." +
+      (affiliatedPair(left, right) ? " This university and its own health system are excluded from rankings." : " A co-mention does not establish collaboration.");
   const summary = publicationCount(total) + ". " + definition + " A preprint and its journal version count once.";
-  const href = pairPath(field, left, right);
-  const back = field === "county" ? "#connections-counties" : "#connections-institutions";
+  const href = pairPath(field, left, right, historical);
+  const back = field === "county" ? "#connections-counties" : (historical ? "?period=all" : "?view=table") + "#connections-institutions";
   const content = `<div class="frame page connections-page">
     <header class="entity-head pair-heading">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${connectionsPath + back}">Connections</a></nav>
       <h1>${html(title)}</h1>
       <p class="pair-total">${publicationCount(total)}</p>
-      <p class="section-note">${definition} A preprint and its journal version count once.</p>
+      <p class="section-note">${html(definition)} A preprint and its journal version count once.</p>
       <div class="pair-actions"><a href="${connectionsPath + back}">Back to the matrix</a><button type="button" data-copy-url>Copy link</button></div>
     </header>
     ${items.length ? renderListingCards(items, catalog) : "<p>No shared publications are currently available.</p>"}
-    ${pageLinks(connectionsPath, new URLSearchParams({ pair: field, left, right }), page, Math.ceil(total / 24))}
+    ${pageLinks(connectionsPath, new URLSearchParams({ pair: field, left, right, ...(historical && { period: "all" }) }), page, Math.ceil(total / 24))}
   </div>`;
   return { title, summary, content, canonical: href + (page > 1 ? "&page=" + page : "") };
 }
 
 /** A square table of shared publications: darker cells share more. The scale is logarithmic. */
-function matrix(ids: string[], label: (id: string) => string, link: (id: string) => string, pairs: Map<string, number>, name: string, field: PairField, names: Names, pending = false) {
+function matrix(ids: string[], label: (id: string) => string, link: (id: string) => string, pairs: Map<string, number>, name: string, field: PairField, names: Names, pending = false, historical = false) {
   const most = Math.max(1, ...ids.flatMap((a) => ids.map((b) => pairs.get([a, b].sort().join("|")) ?? 0)));
   const head = ids.map((id) => `<th scope="col"><a href="${html(link(id))}">${html(label(id))}</a></th>`).join("");
   const body = ids
@@ -433,12 +464,12 @@ function matrix(ids: string[], label: (id: string) => string, link: (id: string)
             const n = pairs.get([row, column].sort().join("|")) ?? 0;
             if (pending) {
               const label = html(`View shared publications · ${pairLabel(field, row, names)} and ${pairLabel(field, column, names)}`);
-              return n ? `<td><a href="${html(pairPath(field, row, column))}" data-shared aria-label="${label}">View</a></td>` : "<td></td>";
+              return n ? `<td><a href="${html(pairPath(field, row, column, historical))}" data-shared aria-label="${label}">View</a></td>` : "<td></td>";
             }
             const level = n ? Math.max(0.06, Math.log(n + 1) / Math.log(most + 1)) : 0;
-            const description = html(`${pairLabel(field, row, names)} and ${pairLabel(field, column, names)} · ${publicationCount(n)}`);
+            const description = html(`${pairLabel(field, row, names)} and ${pairLabel(field, column, names)} · ${publicationCount(n)}${field === "institution" && affiliatedPair(row, column) ? " · University and its own health system" : ""}`);
             const cell = n
-              ? `<a href="${html(pairPath(field, row, column))}" data-shared aria-label="${description}">${count(n)}</a>`
+              ? `<a href="${html(pairPath(field, row, column, historical))}" data-shared aria-label="${description}">${count(n)}</a>`
               : `<span data-shared role="img" aria-label="${description}">·</span>`;
             return `<td style="--level:${(level * 100).toFixed(1)}%"${level > 0.6 ? ' class="is-high"' : ""}>${cell}</td>`;
           })
@@ -451,21 +482,22 @@ function matrix(ids: string[], label: (id: string) => string, link: (id: string)
 const countyShort: Record<string, string> = { Philadelphia: "Phila.", Montgomery: "Montg.", Burlington: "Burl.", Gloucester: "Glouc." };
 
 /** A server-rendered selection makes the ranking addressable without JavaScript. */
-function partnerRanking(ids: string[], names: Names, pairs: Map<string, number>, selected: string | null) {
+function partnerRanking(ids: string[], names: Names, pairs: Map<string, number>, selected: string | null, historical = false) {
   const id = selected && ids.includes(selected) ? selected : ids[0];
   const options = ids.map(value => `<option value="${html(value)}"${value === id ? " selected" : ""}>${html(names.institution(value))}</option>`);
-  const ranked = ids.filter(value => value !== id).map(value => ({
+  const ranked = ids.filter(value => value !== id && !affiliatedPair(id, value)).map(value => ({
     name: names.institution(value),
     n: pairs.get([id, value].sort().join("|")) ?? 0,
-    href: pairPath("institution", id, value),
+    href: pairPath("institution", id, value, historical),
   })).filter(row => row.n).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   return `<div class="partner-rank">
     <form method="get" action="${connectionsPath}#connections-institutions">
-      <label for="partner">Show partners for</label>
+      ${historical ? '<input type="hidden" name="period" value="all">' : '<input type="hidden" name="view" value="table">'}
+      <label for="partner">Show co-mentions for</label>
       <select id="partner" name="partner">${options.join("")}</select>
-      <button class="button secondary" type="submit">Show partners</button>
+      <button class="button secondary" type="submit">Show co-mentions</button>
     </form>
-    ${barList("Partners · shared publications", ranked) || `<p>No shared publications with the other institutions shown.</p>`}
+    ${barList("Co-mentions · shared publications", ranked) || `<p>No shared publications with the other institutions shown.</p>`}
   </div>`;
 }
 
@@ -498,18 +530,22 @@ export function renderConnections(figures: PublicationFigures, names: Names, bri
       <h1>Connections</h1>
     </header>
     ${rootIds.length > 1 ? `<section class="connections-block" id="connections-institutions" aria-label="Shared papers between institutions">
-      <div class="drawing" data-drawing="papers" data-from="${papersRoute}"${selected && rootIds.includes(selected) ? ` data-partner="${html(selected)}"` : ""}>
+      <p class="section-note">Publication counts reflect co-mentions. One author or affiliation can name both institutions, so these counts do not establish collaboration.
+        ${figures.paperScope ? `<a href="${connectionsPath}${figures.tableOnly ? "" : "?view=table"}#connections-institutions">${figures.tableOnly ? "View drawing" : "View table"}</a> ·` : ""}
+        <a href="${connectionsPath}${figures.historical ? "" : "?period=all"}#connections-institutions">${figures.historical ? "Return to 2023 onward" : "View all years"}</a></p>
+      <div${figures.paperScope && !figures.tableOnly ? ` class="drawing" data-drawing="papers" data-from="${papersRoute}"${selected && rootIds.includes(selected) ? ` data-partner="${html(selected)}"` : ""}` : ""}>
         <h2>Publications shared between institutions</h2>
-        <p class="section-note">Includes affiliated schools and hospitals.</p>
-        ${pending ? "" : partnerRanking(rootIds, names, figures.rootPairs, selected)}
-        ${matrix(rootIds, (id) => names.institution(id), (id) => entityHref("institution", id), figures.rootPairs, "Publications shared between each pair of institutions", "institution", names, pending)}
+        <p class="section-note">${html(figures.paperScope ?? "All years. Earlier coverage is partial and may include retractions.")}</p>
+        <p class="section-note">Includes affiliated schools and hospitals. A university and its own health system appear in the table but are excluded from rankings.</p>
+        ${pending ? "" : partnerRanking(rootIds, names, figures.rootPairs, selected, figures.historical)}
+        ${matrix(rootIds, (id) => names.institution(id), (id) => entityHref("institution", id), figures.rootPairs, "Publications shared between each pair of institutions", "institution", names, pending, figures.historical)}
       </div>
     </section>` : ""}
     ${pending ? '<p class="section-note">Pair counts are being refreshed. Open a pair to see the current count and publications.</p>' : headline.length ? figureBand(headline) : ""}
     ${!pending && figures.connectionTotalsPending ? '<p class="section-note">Cross-county totals and topic shares are temporarily unavailable. You can still explore individual pairs.</p>' : ""}
     <section class="connections-block" aria-labelledby="connections-counties">
       <h2 id="connections-counties">Publications shared between counties</h2>
-      ${pending || figures.connectionTotalsPending ? "" : `<p class="section-note">Of ${count(figures.total)} publications, ${count(figures.total - figures.located)} have no county on record. A paper can appear in several pairs.</p>`}
+      ${pending || figures.connectionTotalsPending ? "" : `<p class="section-note">All years. Of ${count(figures.total)} publications, ${count(figures.total - figures.located)} have no county on record. A paper can appear in several pairs.</p>`}
       ${matrix(countyIds, (id) => countyShort[names.county(id)] ?? names.county(id), (id) => entityHref("county", id), figures.countyPairs, "Publications shared between each pair of counties", "county", names, pending)}
     </section>
     <details class="connection-counts"><summary>About the counts</summary>

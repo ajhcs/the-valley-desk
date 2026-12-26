@@ -1,0 +1,99 @@
+/* Valley Desk tokens (from public/directory-chrome.css) and a small ruled baseline. */
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(/desk-plex-400.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url(/desk-plex-500.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; src: url(/desk-plex-600.woff2) format("woff2"); }
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fbfaf7, #141519);
+  --surface: light-dark(#f2f0ea, #1c1e24);
+  --card: light-dark(#ffffff, #181a1f);
+  --text: light-dark(#1c1b19, #ecebe6);
+  --muted: light-dark(#5b5852, #b0ada6);
+  --line: light-dark(#dcd8ce, #34363d);
+  --rule: light-dark(#1c1b19, #d9d7d0);
+  --field: light-dark(#858077, #80848e);
+  --accent: light-dark(#1d2a8f, #aab4ff);
+  --button: light-dark(#1d2a8f, #aab4ff);
+  --button-text: light-dark(#ffffff, #12131a);
+  /* Sequential blue for the first measure, rust for the comparison. */
+  --map-0: light-dark(#f2f0ea, #1f2127);
+  --map-1: light-dark(#dfe5f6, #29304f);
+  --map-2: light-dark(#b4c2ec, #3b477e);
+  --map-3: light-dark(#8497df, #5262a6);
+  --map-4: light-dark(#394db0, #9daeff);
+  --alternate-1: light-dark(#f5e3d9, #392723);
+  --alternate-2: light-dark(#ebc1ac, #633933);
+  --alternate-3: light-dark(#d58d72, #935341);
+  --alternate-4: light-dark(#973e29, #f2a58e);
+  --viz-1: var(--map-4);
+  --viz-2: var(--alternate-4);
+  --viz-3: light-dark(#687bc3, #687ece);
+  --viz-grid: light-dark(#e1dfd8, #383b47);
+  --viz-soft: light-dark(#eef1fc, #222738);
+  /* Categorical identity, fixed order. Never cycle; fold a seventh series into "Other". */
+  --cat-1: light-dark(#394db0, #7f92f0);
+  --cat-2: light-dark(#bf5b38, #d9704a);
+  --cat-3: light-dark(#0090a8, #2aa8c4);
+  --cat-4: light-dark(#a06d12, #b9862f);
+  --cat-5: light-dark(#8b4aa3, #b277c9);
+  --cat-6: light-dark(#5c7a1f, #7c9a3c);
+  --verified: light-dark(#e3efe6, #1c3226);
+  --verified-text: light-dark(#1d4f30, #b5e2c3);
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--text); font: 1rem/1.5 var(--sans); font-variant-numeric: tabular-nums; }
+main { width: min(100% - clamp(1rem, 3vw, 2rem) * 2, 76rem); margin-inline: auto; padding-block: clamp(1rem, 2.5vw, 1.8rem) 2.5rem; }
+h1, h2, h3, p, dl, dd, figure, ol, ul { margin: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); }
+h2 { font-size: 1.1rem; }
+h3 { font-size: 1rem; }
+a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select { accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select, input:is([type="text"], [type="search"], [type="number"], :not([type])) { min-height: 40px; padding: .3rem .5rem; background: var(--card); border: 1px solid var(--field); border-radius: 2px; max-width: 100%; }
+.btn { min-height: 40px; padding: .35rem .8rem; border: 1px solid var(--field); border-radius: 2px; background: var(--card); color: var(--accent); font-weight: 600; font-size: .92rem; cursor: pointer; }
+.btn:hover { background: var(--surface); }
+.btn[aria-pressed="true"] { background: var(--button); color: var(--button-text); border-color: transparent; }
+.btn:disabled { color: var(--muted); cursor: not-allowed; }
+.linkish { border: 0; background: none; padding: .2rem 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+/* Two to five exclusive choices: radios inside .seg, or buttons with aria-pressed. */
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--field); border-radius: 2px; overflow: hidden; }
+.seg label, .seg button { display: inline-flex; align-items: center; min-height: 40px; padding: .3rem .8rem; font-size: .92rem; cursor: pointer; background: var(--card); border: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg :is(label:has(:checked), [aria-pressed="true"]) { background: var(--button); color: var(--button-text); }
+.seg label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; }
+.controls { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem 1.2rem; margin-block: .9rem 1.1rem; }
+:where(.controls label:not(.seg label)) { display: grid; gap: .2rem; font-size: .86rem; color: var(--muted); }
+.muted { color: var(--muted); }
+.note { max-width: 74ch; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.num { text-align: right; }
+.scroll { position: relative; overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: .94rem; }
+table.data caption { text-align: left; color: var(--muted); font-size: .86rem; padding-bottom: .4rem; }
+table.data :is(th, td) { padding: .5rem .7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+table.data thead th { border-bottom-color: var(--rule); font-size: .84rem; vertical-align: bottom; }
+table.data :is(th, td).num { text-align: right; }
+table.data tbody th { font-weight: 500; }
+table.data tbody tr:hover { background: var(--viz-soft); }
+table.data th button { all: unset; cursor: pointer; font-weight: 600; }
+table.data th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 32px; padding: .15rem .6rem; border: 1px solid var(--field); border-radius: 99px; background: var(--card); font-size: .88rem; cursor: pointer; }
+.empty { padding: 1.6rem 0; color: var(--muted); }
+.lab-error { padding: .7rem 1rem; border-left: 3px solid var(--alternate-4); background: var(--alternate-1); }
+.sources { margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--line); font-size: .86rem; color: var(--muted); }
+.sources summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.sources p, .sources li { max-width: 80ch; margin-top: .4rem; }
+:where(svg text) { font-family: var(--sans); fill: var(--text); }
+:where(svg text:not([font-size], [font-size] *)) { font-size: 12px; } /* a font-size attribute on the text or a group round it counts; a fill attribute does not, so give fill as a style or a class */
+svg .axis text, svg text.muted { fill: var(--muted); }
+svg .grid line, svg line.grid { stroke: var(--viz-grid); }
+.lab-tip { position: fixed; z-index: 50; max-width: min(20rem, calc(100vw - 20px)); padding: .5rem .7rem; background: var(--card); color: var(--text); border: 1px solid var(--field); border-radius: 3px; box-shadow: 0 3px 14px rgb(0 0 0 / .14); font-size: .86rem; line-height: 1.4; pointer-events: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 40rem) { select, input:is([type="text"], [type="search"], [type="number"], :not([type])) { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; } }

@@ -146,7 +146,7 @@ async function openExplorer(query: string, extra: Record<string, unknown>[] = []
   );
   runInNewContext(readFileSync("public/commons-explorer.js", "utf8"), {
     document: { getElementById: (id: string) => id === "commons-explorer" ? root : { textContent: payload } },
-    URL, URLSearchParams, location: { search: query, pathname: "/discover/data" },
+    URL, URLSearchParams, location: { search: query, pathname: "/discover/data", origin: "https://example.org" },
     history: { replaceState(_state: unknown, _title: string, url: string) { address = url; } },
     fetch: async () => ({ ok: true, json: async () => catalog }),
   });
@@ -367,6 +367,37 @@ test("the explorer offers calculated resident shares with ranges and the CDC ove
   }
   const measures = await explorerCatalog(d1);
   const rate = measures.find((m) => m.id === "cdc-psx4-wq38/drug-overdose-rate")!;
+  assert.equal(rate.other?.["2024"]?.["42017"], "CDC analysis 2026-05-14 · Reported rate");
   assert.deepEqual(rate.preliminary, ["2025-06-01/2026-05-31"]);
   assert.deepEqual(Object.keys(rate.periods), ["2024", "2025-06-01/2026-05-31"]);
+});
+
+test("Trend follows the eligible measure in either order, including its slider and restored address", async () => {
+  const page = await openExplorer("?a=life&b=series%3Ahealth-care-jobs&chart=time&period=2024");
+  assert.match(page.html(), /Health care jobs over time/);
+  assert.doesNotMatch(page.html(), /Only one period/);
+  assert.match(page.html("foot"), /aria-label="Period for Health care jobs"/);
+  page.slide(1);
+  page.click({ swap: "" });
+  assert.equal(page.params().get("period"), "2025");
+  assert.equal(page.params().get("trend"), "series:health-care-jobs");
+  const restored = await openExplorer("?" + page.params());
+  assert.match(restored.html(), /Health care jobs over time/);
+  assert.match(restored.html("foot"), /aria-valuetext="2025"/);
+});
+
+test("Two eligible trends can be switched without losing their source years or county", async () => {
+  const second = { id: "another", label: "Another series", href: "/discover/data?measure=another", unit: "jobs",
+    subject: "money", source: "Test", periods: { "2017": { "42091": 2 }, "2018": { "42091": 5 } } };
+  const page = await openExplorer("?a=series%3Ahealth-care-jobs&b=another&county=42091&chart=time", [second]);
+  assert.match(page.html(), /data-trend="another"/);
+  page.click({ trend: "another" });
+  assert.match(page.html(), /Another series over time/);
+  page.slide(0);
+  assert.equal(page.params().get("period"), "2017");
+  const source = new URL(page.html("figure").match(/href="([^"]+measure=another[^"]+)"/)![1]!.replaceAll("&amp;", "&"), "https://example.org");
+  assert.equal(source.searchParams.get("geo_id"), "county:42091");
+  assert.equal(source.searchParams.get("period"), "2017");
+  const restored = await openExplorer("?" + source.searchParams.get("from_explorer"), [second]);
+  assert.match(restored.html("foot"), /Period for Another series.*2017/);
 });

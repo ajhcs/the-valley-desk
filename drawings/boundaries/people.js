@@ -1,3 +1,5 @@
+import replicate from "./replicates.json" with { type: "json" };
+export const SOURCE = replicate.source, METHOD = replicate.method;
 // Who is counted, how a tract's share and its margin are worked out, and which borders stand on the ring. The server uses this file too, so nothing here touches a page.
 
 const pad = (n) => String(n).padStart(3, "0"), range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -24,32 +26,63 @@ export const MEASURES = {
     },
   },
 };
-/** The ages the page opens on. The poverty of people 18 to 24 tells where students live. The rest is asked for when a reader opens the ages. */
+/** The ages the page opens on. The rest is asked for when a reader opens the ages. */
 export const opensOn = (what, age) => age === "all" || (what === "poverty" && age === "18-24");
 export const FEW = 100, WIDE = 10, SURE = 2.576 / 1.645, MOST = 24, SHORTEST = .07;
-export const valid = (what, age) => { const w = MEASURES[what] ? what : "poverty"; return [w, MEASURES[w].ages[age] ? age : "all"]; };
+export const valid = (what, age) => { const w = Object.hasOwn(MEASURES, what) ? what : "poverty"; return [w, Object.hasOwn(MEASURES[w].ages, age) ? age : "all"]; };
 
-/** Share and its 90% margin in percent, by the Census Bureau's formula. nv and dv are the squares of the margins of n and d; zero estimates bring one margin, not one each. */
+// The ACS approximation for a proportion uses the numerator margin alone at 100%.
+// https://www2.census.gov/programs-surveys/acs/tech_docs/statistical_testing/2024_Instructions_for_Stat_Testing_ACS.pdf#page=4
 function rate(n, nv, d, dv) {
-  if (!d) return { p: null, moe: null, n: 0, d: 0 };
-  const p = n / d, a = nv, b = p * p * dv, v = a - b <= 0 || n >= d ? a + b : a - b;
-  return { n, d, p: 100 * p, moe: (100 * Math.sqrt(v)) / d };
+  const valid = Number.isFinite(n) && Number.isFinite(d) && n >= 0 && d > 0 && n <= d;
+  const p = valid ? n / d : null, a = nv, b = p * p * dv;
+  const variance = n === d ? a : a - b <= 0 ? a + b : a - b;
+  const moe = valid && [nv, dv].every((m) => Number.isFinite(m) && m >= 0) ? 100 * Math.sqrt(variance) / d : null;
+  return { n, d, p: valid ? 100 * p : null, moe, ok: moe !== null && d >= FEW && moe <= WIDE };
 }
-/** One rate for each tract, in the order of the answer: { n, nv, d, dv }, a list each. ok is false where nobody can say: under 100 people, or a margin over 10 points. */
-export const ratesOf = ({ n, nv, d, dv }) => n.map((_, i) => { const x = rate(n[i], nv[i], d[i], dv[i]); x.ok = x.p !== null && x.d >= FEW && x.moe <= WIDE; return x; });
-export const NOBODY = { p: null, moe: null, n: 0, d: 0, ok: false };
+export const NOBODY = rate(null, null, null, null);
+/** Supply GEOIDs only for all-age poverty on Philadelphia roads. Switch methods
+ * as a set, after checking both estimates and both margins in every tract. */
+export function ratesOf({ n, nv, d, dv }, ids) {
+  const out = n.map((v, i) => rate(v, nv[i], d[i], dv[i]));
+  if (!ids) return out;
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const rows = Object.entries(replicate.tracts);
+  if (!rows.every(([id, [a, av, b, bv]]) => {
+    const i = index.get(id);
+    return i !== undefined && n[i] === a && nv[i] === av && d[i] === b && dv[i] === bv;
+  })) return out;
+  for (const [id, [, , , , moe]] of rows) {
+    const r = out[index.get(id)];
+    Object.assign(r, { replicated: true, moe, ok: r.d >= FEW && moe !== null && moe <= WIDE });
+  }
+  return out;
+}
+export const method = (r) => r.replicated ? "80 Census replicates" : "ACS approximation";
+export function reason(r) {
+  if (r.p === null) return r.d === 0 ? "Population estimate is zero" : "Estimate unavailable";
+  if (r.d < FEW) return `Estimated population below ${FEW}`;
+  if (r.moe === null) return "Margin unavailable";
+  if (r.moe > WIDE) return `Margin over ${WIDE} points`;
+  return "";
+}
+export const status = (x) => x.gap === null
+  ? [x.H, x.L].some((r) => r.p === null || (r.moe === null && r.d >= FEW)) ? "Data unavailable" : "Too uncertain to compare"
+  : x.gap === 0 ? "Equal estimates" : x.test === "within" ? "Within the 90% margin" : `Exceeds the ${x.test}% margin`;
+export const gapText = (x) => x.gap === null ? status(x) : x.gap > 0 && x.d === 0 ? "<0.1" : x.d.toFixed(1);
 /** May a boundary be compared at all? Not beside a park, airport, base or yard, not across the Delaware, not where the tracts only touch at a corner. */
 export const fair = (b) => !!b && !b.apart && b.miles >= SHORTEST;
-const TENTH = (v) => Math.round(Number(`${+v.toPrecision(15)}e1`)) / 10;
+
 /**
- * One pair under one measure and age. gap is the unrounded difference, d the one between the two shares as shown, m its 90% margin.
+ * One pair under one measure and age. gap is the unrounded difference, d the rounded gap, m its 90% margin.
  * test: "99" or "90" for the strictest test the gap passes, "within" when it is no larger than its margin, "none" when a side has no reliable rate.
  */
 export function read(all, b) {
   const A = all[b.a], B = all[b.b], hi = (A.p ?? -1) >= (B.p ?? -1) ? b.a : b.b, lo = hi === b.a ? b.b : b.a, base = { b, id: b.key, key: b.key, hi, lo, H: all[hi], L: all[lo] };
-  if (!A.ok || !B.ok) return { ...base, gap: null, d: 0, m: null, test: "none", sure: 0 };
-  const gap = Math.abs(A.p - B.p), m = Math.hypot(A.moe, B.moe), test = gap > m * SURE ? "99" : gap > m ? "90" : "within";
-  return { ...base, gap, d: (Math.round(TENTH(all[hi].p) * 10) - Math.round(TENTH(all[lo].p) * 10)) / 10, m, test, sure: test === "99" ? 1 : 0 };
+  const m = A.replicated && B.replicated ? replicate.pairs[b.key] : Math.hypot(A.moe, B.moe);
+  if (!A.ok || !B.ok || !Number.isFinite(m)) return { ...base, gap: null, d: null, m: null, test: "none", sure: 0 };
+  const gap = Math.abs(A.p - B.p), test = gap > m * SURE ? "99" : gap > m ? "90" : "within";
+  return { ...base, gap, d: Math.round(+gap.toPrecision(15) * 10) / 10, m, test, sure: test === "99" ? 1 : 0 };
 }
 const alike = (x, y) => Math.abs(x.gap - y.gap) < 1e-9; // one tract against two neighbors at 0% gives one gap twice
 /** Every eligible pair of one place and one kind of boundary, largest gap first; equal gaps share a rank. Both sides have a reliable rate and the gap passes the 90% test. */

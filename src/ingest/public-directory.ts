@@ -1,7 +1,10 @@
+import { dataFault } from "../data/commons-telemetry";
 import { DirectoryReads } from "./public-directory-reads";
 import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import type { CommonsDb } from "../data/commons";
+import { studiesDrawing, studiesRoute } from "../data/drawing-studies";
+import { journalData, journalCsv, journalFormat, journalsPath, journalsRoute, renderJournals } from "../data/drawing-journals";
 import { papersDrawing, papersRoute } from "../data/drawing-papers";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
 import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
@@ -20,6 +23,7 @@ import {
   studyPath,
   studyId,
   studyWithDetails,
+  studyListing,
   datasetsApi,
   dataCommonsPath,
   datasetsPath,
@@ -96,7 +100,7 @@ import { renderDirectoryPage, type DirectoryNav, type DirectoryView } from "./pu
 import { directoryKinds, hasOpeningReads, navFor, optionalRows, readKinds, sharedReads, visibleKindsSql, type SharedReads, type VisibleKinds } from "./public-directory-kinds";
 import { activeGroups, groupList, insightLine, partnerList, partners, pickSimilar, similarCandidates, similarListings } from "./public-directory-discover";
 import {
-  bridgingListings, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
+  bridgingListings, connectionFigures, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
 import { cacheKey, dataVersion, defaultCache, detailVersionHeader, forCache, fromCache, responseRevisionSql, versionFromRow, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
@@ -157,6 +161,8 @@ export function isPublicDirectoryPath(path: string) {
       path.replace(/\/$/, ""),
     ) ||
     path.startsWith(publicationsApi + "/") ||
+    path === studiesRoute || path.startsWith(studiesRoute + "/") ||
+    [journalsPath, journalsRoute].includes(path.replace(/\/$/, "")) ||
     isPapersDrawing(path) ||
     path.startsWith("/discover/publication/") ||
     path.startsWith(studiesApi + "/") ||
@@ -714,7 +720,8 @@ async function renderPublicDirectory(
   let removed: Set<string>;
   const held = publicationsEnabled && revision && db ? sharedReads(db.identity ?? db, revision) : undefined;
   const opening = openingReads(path, held, prefetched);
-  // Use the existing individual reads if this batch cannot run. Removals still fail closed.
+  // Individual reads support older schemas. DirectoryReads blocks further
+  // submissions after an explicit overload. Removals still fail closed.
   const batch = publicationsEnabled && projectRevision && db?.batch && opening.queries.some(Boolean)
     ? timings.measure("preflight", () => batchRows<OpeningRows>(db, opening.queries).catch(() => undefined))
     : undefined;
@@ -740,7 +747,7 @@ async function renderPublicDirectory(
       }
     }
   } catch (error) {
-    console.error("directory_unavailable", "removals", String(error));
+    console.error("directory_unavailable", "removals", dataFault(error));
     return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
   }
 
@@ -799,6 +806,28 @@ async function renderPublicDirectory(
     if (held) held.kinds = kinds;
     ({ hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled } = kinds);
     if (hasRegionalData && !hasPubs) bypassSummaries = true;
+    if (path === studiesRoute || path.startsWith(studiesRoute + "/")) {
+      const parts = path === studiesRoute ? [] : path.slice(studiesRoute.length + 1).split("/");
+      const answer = hasStudies ? await studiesDrawing(researchDb, parts) : undefined;
+      return answer ? json(() => answer) : json(() => ({ error: "drawing_not_found" }), 404);
+    }
+    if (path === journalsPath || path === journalsRoute) {
+      if (!hasPubs) return api ? json(() => ({ error: "drawing_not_found" }), 404) : page({ kind: "not-found" }, 404);
+      const result = await journalData(researchDb, searchParams);
+      if (path === journalsPath) {
+        const view = renderJournals(result);
+        return page({ kind: "research", ...view, breadcrumbs: [["Directory", browsePath], [view.title, path]] }, 200);
+      }
+      if (!result) return json(() => ({ error: "journal_index_unavailable" }), 503);
+      const format = journalFormat(searchParams);
+      if (format === "records" || format === "chart") {
+        return new Response(head ? null : journalCsv(result, format === "records"), {
+          headers: { ...jsonHeaders, "content-type": "text/csv; charset=utf-8",
+            "content-disposition": `attachment; filename="journals-${result.mode}-${format}-${result.page}.csv"` },
+        });
+      }
+      return json(() => result);
+    }
     if (isPapersDrawing(path)) {
       const parts = path.slice(papersRoute.length + 1).split("/").filter(Boolean).map(decode);
       const answer = hasPubs && (parts[0] !== "trials" || hasStudies) ? await papersDrawing(researchDb, parts) : undefined;
@@ -904,7 +933,8 @@ async function renderPublicDirectory(
         researchDb, "SELECT id,title FROM research_visible WHERE kind='regional-data' ORDER BY title COLLATE NOCASE,id LIMIT 100",
       ) : [];
       return new Response(head ? null : llmsTxt(origin, true, hasPubs, hasDatasets, hasStudies, hasRegionalData) +
-        (hasRegionalData ? regionalDataLlms(origin, regionalLinks) : ""), {
+        (hasRegionalData ? regionalDataLlms(origin, regionalLinks) : "") +
+        (hasRegionalData && commons ? "\n## Dated comparisons\n- [Research questions and evidence files](" + origin + "/api/data/v1/answers)\n- [Graphic answers, publishers and table manifests](" + origin + "/api/data/v1/graphics)\nUse each result’s edition URL to cite the opening comparison. Check periods and scope before comparing figures.\n" : ""), {
         headers: { ...noStore, "content-type": "text/plain; charset=utf-8" },
       });
     }
@@ -1040,6 +1070,12 @@ async function renderPublicDirectory(
       let entries: { loc: string; lastmod?: string }[];
       if (path === prefix + "directory.xml") {
         entries = projectSitemap(catalog, removed, origin);
+        if (commons && hasRegionalData) {
+          const { graphicSitemap } = await import("../data/commons-editions");
+          const { answerSitemap } = await import("../data/commons-answers");
+          entries.push(...[...graphicSitemap, ...answerSitemap].map(path => ({ loc: origin + path })));
+        }
+        if (hasPubs) entries.push({ loc: origin + journalsPath });
         if (hasPubs) {
           // Registry institutions are listed once, at their reference ID.
           const refs = await institutions();
@@ -1109,7 +1145,7 @@ async function renderPublicDirectory(
       );
     }
     if (path === connectionsPath) {
-      const figures = hasPubs ? await publicationFigures(researchDb, figureFields.connections) : undefined;
+      const figures = hasPubs ? await connectionFigures(researchDb, searchParams) : undefined;
       if (!figures) return page({ kind: "not-found" }, 404);
       const [connectionRefs, bridging] = await Promise.all([
         institutions(), searchParams.has("pair") ? [] : bridgingListings(researchDb, figures.bridge),
@@ -1323,6 +1359,7 @@ async function renderPublicDirectory(
         const visibleVersions = new Set(versions.map((row) => row.id));
         const regionalById = new Map(regionalRecords.map(r => [r.id,r]));
         const listings = result.items.map((i) =>
+          i.kind === "study" ? { kind: i.kind, record: studyListing(i.record, params) } :
           i.kind === "regional-data" ? {kind:i.kind,record:regionalById.get(i.record.id)!} : i.kind === "project"
             ? { kind: i.kind, record: publicProject(i.record) }
             : i.kind === "publication" ? {
@@ -1586,7 +1623,7 @@ async function renderPublicDirectory(
     }
   } catch (error) {
     await catalogReady?.catch(() => undefined);
-    console.error("directory_unavailable", path, String(error));
+    console.error("directory_unavailable", pageName(path), dataFault(error));
     return unavailable();
   }
 

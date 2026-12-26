@@ -108,6 +108,7 @@ function institutionMatrix(values: Map<string, Map<string, number>>, names: Name
 /** Questions the public data can open, for a reader who wants to look rather than find. */
 const commonsDoor = (research: boolean) => `<section class="home-commons" aria-labelledby="home-commons-title">
     <h2 id="home-commons-title"><a href="${dataCommonsPath}">Data Commons${icon("arrow")}</a></h2>
+    <p class="home-data-links"><a href="${dataCommonsPath}/graphics">Graphics</a> · <a href="${dataCommonsPath}/answers">Research questions</a></p>
     <ul>
       <li><a href="${dataCommonsPath}?view=explore&amp;a=county-health-rankings-2025%2Fv147&amp;chart=rank">Where is life expectancy highest?</a></li>
       <li><a href="${dataCommonsPath}?view=explore&amp;a=county-health-rankings-2025%2Fv147&amp;b=cdc-fu4u-a9bh%2Fdisability-ageadjprv&amp;chart=relate">How does life expectancy vary with disability prevalence?</a></li>

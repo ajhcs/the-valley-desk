@@ -77,7 +77,12 @@
     period: null, full: false, find: "" };
   // Keep the same observations when the reader swaps a series and a single-year measure.
   const supportsPeriod = (period) => [state.a, state.b].some((id) => id && periodsOf(id).includes(period));
+  const trendChoices = () => [state.a, state.b].filter(id => id && periodsOf(id).length > 1 && !measures.get(id).rules?.trend);
   function timeline() {
+    if (state.chart === "time") {
+      const choices = trendChoices();
+      return choices.find(id => id === state.trend) ?? choices.find(id => periodsOf(id).includes(state.period)) ?? choices[0] ?? state.a;
+    }
     const first = periodsOf(state.a);
     if (state.b && (first.length < 2 || (state.period && !first.includes(state.period)))) {
       const second = periodsOf(state.b);
@@ -118,17 +123,23 @@
       : reported["42101"] != null ? "42101" : Object.keys(reported)[0] ?? "42101";
     state.right = knownCounty("right") ? url.get("right") : null;
     state.chart = charts.includes(url.get("chart")) ? url.get("chart") : state.b ? "relate" : "rank";
+    state.trend = url.get("trend");
+    state.find = url.get("find") ?? "";
     state.subject = catalog.subjects.some((s) => s.id === url.get("subject")) ? url.get("subject") : measures.get(state.a)?.subject ?? catalog.subjects[0]?.id;
   }
 
   // The page keeps its plain address until the reader changes something.
   let opened = !location.search;
+  function selection() {
+    const next = new URLSearchParams({ view: "explore" });
+    for (const key of ["a", "b", "county", "right", "chart", "subject", "period", "find"]) if (state[key]) next.set(key, state[key]);
+    if (state.chart === "profile" && state.full) next.set("full", "1");
+    if (state.chart === "time" && trendChoices().length) next.set("trend", timeline());
+    return next;
+  }
   function remember() {
     if (opened) { opened = false; return; }
-    const next = new URLSearchParams({ view: "explore" });
-    for (const key of ["a", "b", "county", "right", "chart", "subject", "period"]) if (state[key]) next.set(key, state[key]);
-    if (state.chart === "profile" && state.full) next.set("full", "1");
-    history.replaceState(null, "", location.pathname + "?" + next);
+    history.replaceState(null, "", location.pathname + "?" + selection() + (location.hash || ""));
   }
 
   // The paired view exposes the reviewed series only. Forward the original second county too.
@@ -139,6 +150,7 @@
       params.set("compare", m.id.slice(7));
       params.set("year", slice(m.id, state.period).period);
     }
+    params.set("from_explorer", selection().toString());
     return "/discover/data?" + params;
   }
 
@@ -203,7 +215,7 @@
       const i = reported.indexOf(c);
       return [reported[i - 1], reported[i + 1]].find((o) => o && overlaps(spans[c.fips], spans[o.fips]));
     };
-    const key = b ? "" : !any ? "No range published" : a.rangeKind === "calculated" ? "Bar: range calculated from the published margins · ≈ overlaps a neighboring county" : "Bar: published range · ≈ overlaps a neighboring county";
+    const key = b ? "" : !any ? "No range published" : a.rangeKind === "calculated" ? "Bar: range calculated from the published margins · ≈ overlaps the next higher or lower estimate" : "Bar: published range · ≈ overlaps the next higher or lower estimate";
     const axis = !b && ra[0] !== ra[1]
       ? `<div class="cx-axis-rank" aria-hidden="true"><span>County</span><span><b>${esc(format(ra[0], a))}</b><b>${esc(format(ra[1], a))}</b></span><span>Value</span></div>` : "";
     return `${axis}${key ? `<p class="cx-rank-key">${esc(key)}</p>` : ""}<ol class="cx-rank">${rows.map((c) => {
@@ -347,7 +359,7 @@
   }
 
   function time() {
-    const a = measures.get(state.a);
+    const a = measures.get(timeline());
     const periods = periodsOf(a.id);
     const trends = () => representative(data.measures.filter((m) => periodsOf(m.id).length > 1 && !m.rules?.trend)).slice(0, 3);
     if (a.rules?.trend && periods.length > 1) {
@@ -387,7 +399,8 @@
     }).join("");
     const now = periods.indexOf(current);
     const ticks = [0, periods.length - 1].map((i) => `<text class="cx-tick" x="${px(i)}" y="${H - 10}" text-anchor="middle">${esc(edge(periods[i]))}${a.preliminary?.includes(periods[i]) ? "*" : ""}</text>`).join("");
-    return `${trendSummary(a, periods, all)}<svg class="cx-time" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " over time, one line per county")}">
+    const toggle = trendChoices().length > 1 ? `<div class="cx-choices" role="group" aria-label="Measure to plot">${trendChoices().map(id => `<button type="button" data-trend="${esc(id)}" aria-pressed="${a.id === id}">${esc(measures.get(id).label)}</button>`).join("")}</div>` : "";
+    return `${toggle}${trendSummary(a, periods, all)}<svg class="cx-time" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " over time, one line per county")}">
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/>
       <text class="cx-tick" x="${L - 6}" y="${py(high) + 4}" text-anchor="end">${esc(format(high, a))}</text><text class="cx-tick" x="${L - 6}" y="${py(low) + 4}" text-anchor="end">${esc(format(low, a))}</text>${ticks}
       ${now >= 0 ? `<line class="cx-now" x1="${px(now)}" y1="${T}" x2="${px(now)}" y2="${H - B}"/>` : ""}${lines}</svg>${a.preliminary?.length ? `<p class="cx-note">* ${esc(a.preliminary.map(periodName).join(", "))}: preliminary, dashed.</p>` : ""}`;
@@ -401,9 +414,57 @@
     profile: "Each row places the county among the nine on that measure's own range. Nothing is computed.",
     grid: "Each row is shaded on its own range, lightest for the lowest county. Nothing is computed.",
   };
+  // Carry the actual period for each measure, including when the other map uses a different year.
+  function sourceUrl(m) {
+    if (m.id.startsWith("series:")) return comparisonUrl(m);
+    if (!m.href.includes("?measure=")) return m.href;
+    const url = new URL(m.href, location.origin);
+    url.searchParams.set("geo_id", "county:" + state.county);
+    const period = slice(m.id, state.period).period;
+    if (period) url.searchParams.set("period", period);
+    const other = m.other?.[period]?.[state.county];
+    if (other) url.searchParams.set("other", other);
+    url.searchParams.set("from_explorer", selection().toString());
+    return url.pathname + url.search;
+  }
+  function traceUrl(m, fips) {
+    if (!m.href.includes("?measure=")) return m.provenance;
+    const { period, by } = slice(m.id, state.period);
+    if (by[fips] == null) return m.provenance;
+    return m.provenance + "&" + new URLSearchParams({ geo_id: "county:" + fips, period, other: m.other?.[period]?.[fips] ?? "" });
+  }
+
+  // Export the maps exactly as loaded. Keep the raw data and display multiplier separate.
+  function downloadMaps() {
+    const lines = [["county_fips", "county", "selected", "measure_id", "measure", "period", "source_years", "value", "unit", "low", "high",
+      "range_type", "display_factor", "display_unit", "preliminary", "source", "calculation", "provenance", "explorer"]];
+    for (const id of [state.a, state.b].filter(Boolean)) {
+      const m = measures.get(id);
+      const { period, by } = slice(id, state.period);
+      for (const county of counties) {
+        const fips = county.fips;
+        const [lo, hi] = m.ranges?.[period]?.[fips] ?? [];
+        lines.push([fips, county.full, fips === state.county, id, m.label, period, m.sourceYears, by[fips], m.unit, lo, hi,
+          lo == null ? "none" : m.rangeKind, m.factor ?? 1, unit(m), !!m.preliminary?.includes(period), m.source, m.calculated,
+          new URL(traceUrl(m, fips), location.origin).href, location.origin + location.pathname + "?" + selection()]);
+      }
+    }
+    const cell = value => {
+      const text = String(value ?? "");
+      const safe = typeof value === "string" && /^\s*[=+@-]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    };
+    const csv = lines.map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = "county-map-values.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
   function figureSource(a, b, open) {
-    const cite = (m) => `<a href="${esc(m.id.startsWith("series:") ? comparisonUrl(m) : m.href)}">${esc(sourceDate(m, slice(m.id, state.period).period))}</a>`;
-    const trace = (m) => `<a href="${esc(m.provenance)}">${esc(m.label)}</a>`;
+    const cite = (m) => `<a href="${esc(sourceUrl(m))}">${esc(sourceDate(m, slice(m.id, state.period).period))}</a>`;
+    const trace = (m) => `<a href="${esc(traceUrl(m, state.county))}">${esc(m.label)}</a>`;
     const withheld = [a, b].filter((m) => m && m.rules?.trend && periodsOf(m.id).length > 1).map((m) => `${esc(m.label)}: ${esc(m.rules.trend)}`);
     return `<details class="figure-source"${open ? " open" : ""}><summary>Source and calculation</summary><dl><dt>Calculation</dt><dd>${esc(calculations[state.chart])}</dd>`
       + (withheld.length ? `<dt>No trend</dt><dd>${withheld.join(" ")}</dd>` : "")
@@ -462,6 +523,10 @@
     if (state.period != null && !supportsPeriod(state.period)) state.period = null;
     const series = timeline(), periods = periodsOf(series);
     const current = slice(series, state.period).period;
+    if (state.chart === "time" && trendChoices().includes(series)) {
+      state.trend = series;
+      state.period = current;
+    }
     remember();
     let question = "";
     for (const link of root.querySelectorAll(".cx-questions a")) {
@@ -475,7 +540,8 @@
       } else link.removeAttribute("aria-current");
     }
 
-    part("question h1").textContent = question || (b ? "Compare county measures" : a.label);
+    const heading = state.chart === "time" && b ? "Trend for " + measures.get(series).label : question || (b ? "Compare county measures" : a.label);
+    if (part("question h1").textContent !== heading) part("question h1").textContent = heading;
     const metadata = caption(a, current);
     part("picked").innerHTML = b ? "" : `<span class="sr-only">${esc(a.label)}</span> ${esc(metadata)}`;
 
@@ -491,7 +557,7 @@
 
     const open = part("figure")?.querySelector("details")?.open;
     // The slider stays in the page while its periods are unchanged, so a drag is not cut short by a redraw.
-    const footKey = [a.id, b?.id, periods.join(",")].join("|");
+    const footKey = [a.id, b?.id, state.chart === "time", series, periods.join(",")].join("|");
     const range = part("foot").querySelector(".cx-period input");
     if (footKey === drawnFoot && range) {
       range.value = String(Math.max(0, periods.indexOf(current)));
@@ -499,9 +565,9 @@
       part("foot").querySelector(".cx-period output").textContent = periodText(measures.get(series), current) ?? "";
     } else {
       drawnFoot = footKey;
-      const slider = periods.length > 1
-        ? `<label class="cx-period"><span>${esc(edge(periods[0]))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period" aria-valuetext="${esc(periodText(measures.get(series), current) ?? "")}"><span>${esc(edge(periods.at(-1)))}</span><output>${esc(periodText(measures.get(series), current) ?? "")}</output></label>` : "";
-      part("foot").innerHTML = `${slider}<div class="cx-figure"></div><div class="cx-links"></div>`;
+      const slider = periods.length > 1 && (state.chart !== "time" || trendChoices().length)
+        ? `<label class="cx-period"><span>${esc(edge(periods[0]))}</span><input type="range" min="0" max="${periods.length - 1}" step="1" value="${Math.max(0, periods.indexOf(current))}" aria-label="Period for ${esc(measures.get(series).label)}" aria-valuetext="${esc(periodText(measures.get(series), current) ?? "")}"><span>${esc(edge(periods.at(-1)))}</span><output>${esc(periodText(measures.get(series), current) ?? "")}</output></label>` : "";
+      part("foot").innerHTML = `${slider}<div class="cx-figure"></div><div class="cx-links"></div><button type="button" class="cx-download">Download map values as CSV (${counties.length * (b ? 2 : 1)} rows)</button>`;
     }
     part("figure").innerHTML = figureSource(a, b, open);
     const paired = a.id.startsWith("series:") ? a : b?.id.startsWith("series:") ? b : null;
@@ -532,10 +598,13 @@
 
   // Input ------------------------------------------------------------------------------------
   function act(target) {
-    const hit = target.closest("[data-a],[data-b],[data-county],[data-chart],[data-subject],[data-clear],[data-swap],[data-profile-all]");
+    const hit = target.closest("[data-a],[data-b],[data-trend],[data-county],[data-chart],[data-subject],[data-clear],[data-swap],[data-profile-all]");
     if (!hit || !root.contains(hit)) return false;
     const d = hit.dataset;
-    if ("swap" in d && state.b) [state.a, state.b] = [state.b, state.a];
+    if (d.trend) {
+      state.trend = d.trend;
+      state.period = slice(d.trend, state.period).period;
+    } else if ("swap" in d && state.b) [state.a, state.b] = [state.b, state.a];
     else if ("profileAll" in d) state.full = !state.full;
     else if (d.clear) state.b = null;
     else if (d.chart) state.chart = d.chart;
@@ -556,6 +625,7 @@
   const live = () => root.classList.contains("cx-live");
   root.addEventListener("click", (event) => {
     if (!live()) return;
+    if (event.target.matches?.(".cx-download")) { downloadMaps(); return; }
     const start = event.target.closest(".cx-questions a");
     if (start) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -568,7 +638,7 @@
       part("questions").querySelector("summary")?.focus();
       return;
     }
-    const keep = document.activeElement?.closest?.("[data-a],[data-b],[data-county],[data-chart],[data-subject],[data-profile-all],[data-clear],[data-swap]");
+    const keep = document.activeElement?.closest?.("[data-a],[data-b],[data-trend],[data-county],[data-chart],[data-subject],[data-profile-all],[data-clear],[data-swap]");
     const selector = keep && [...keep.attributes].filter((x) => x.name.startsWith("data-") && x.name !== "data-tip" && x.name !== "data-tone").map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     const zone = keep?.closest(".cx-chart,.cx-maps,.cx-grid,.cx-subjects,.cx-pairs,.cx-charts,.cx-picked")?.className.split(" ")[0];
     const tile = event.target.closest(".cx-tile");
@@ -597,12 +667,21 @@
   });
 
   function start() {
-    part("chart").innerHTML = `<p class="cx-prompt">Loading</p>`;
-    fetch(data.api + "/explorer", { credentials: "same-origin" })
+    const retry = document.activeElement?.matches?.(".cx-retry");
+    part("request").textContent = "Loading county estimates…";
+    if (retry) part("fallback").querySelector("a")?.focus({ preventScroll: true });
+    fetch(data.api + "/explorer", { credentials: "same-origin", signal: globalThis.AbortSignal?.timeout?.(12000) })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
-      .then((catalog) => { begin(catalog); root.classList.add("cx-live"); render(); })
+      .then((catalog) => {
+        const focused = part("fallback")?.contains?.(document.activeElement);
+        begin(catalog);
+        root.classList.add("cx-live");
+        render();
+        if (focused) part("chart").focus({ preventScroll: true });
+      })
       .catch(() => {
-        part("chart").innerHTML = `<p class="cx-prompt">The data did not load. <button type="button" class="cx-retry">Try again</button></p>`;
+        root.classList.remove("cx-live");
+        part("request").innerHTML = `The data did not load. <button type="button" class="cx-retry">Try again</button>`;
         root.querySelector(".cx-retry").addEventListener("click", start, { once: true });
       });
   }

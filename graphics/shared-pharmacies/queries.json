@@ -1,0 +1,14 @@
+{
+  "contracts": {
+    "sql": "with c as (select p.record_id rid, p.entity_id e, json_extract(r.fields,'$.pharmacy_id') k, p.begin_date b, p.end_date x, p.status u, p.contract_id c, json_extract(r.fields,'$.id_340b') i from lab.contract_pharmacies p join commons_records r on r.id=p.record_id where r.source_id='hrsa-340b-hospitals') select rid,e,k,b,x,u,c,i from c order by e,k,b"
+  },
+  "pharmacies": {
+    "sql": "select json_extract(r.fields,'$.pharmacy_id') k, max(p.pharmacy) p, max(p.street) s, max(json_extract(r.fields,'$.pharmacy_address_other_line_as_reported')) o, max(p.city) c, max(p.state) st, max(substr(p.zip,1,5)) z, max(p.county_fips) f from lab.contract_pharmacies p join commons_records r on r.id=p.record_id where r.source_id='hrsa-340b-hospitals' group by 1"
+  },
+  "hospitals": {
+    "sql": "select id from lab.hospitals where status_340b='participating' or id in (select entity_id from lab.contract_pharmacies where status='active') order by id"
+  },
+  "source": {
+    "sql": "select publisher,title,url,attribution,(select max(json_extract(fields,'$.snapshot_date')) from commons_records where record_type='340b-registration' and source_id='hrsa-340b-hospitals') as_of from commons_sources where source_id='hrsa-340b-hospitals'"
+  }
+}

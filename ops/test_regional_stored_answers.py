@@ -96,6 +96,87 @@ class StoredAnswersTest(unittest.TestCase):
         self.assertEqual(d1.one("SELECT count(*) FROM geo_history_ready"), 0)
         self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
 
+    def test_mixed_edits_rebuild_history_tracts_and_organizations_in_both_directions(self):
+        d1 = Database()
+        stored_answers.refresh(d1, write=True)
+        for suppressed in (1, 0):
+            epoch = d1.one("SELECT generation FROM commons_answer_epoch")
+            d1.db.execute("UPDATE observations SET suppressed=? WHERE measure_id='one/m'", (suppressed,))
+            d1.db.execute("UPDATE datasets SET revision=revision||'x' WHERE id='regional:two'")
+            self.assertEqual(d1.one("SELECT generation FROM commons_answer_epoch"), epoch + 1)
+            self.assertEqual(d1.one("SELECT count(*) FROM stored_sources WHERE track='' AND source_id='regional:one'"), 0)
+            self.assertEqual(d1.one("SELECT count(*) FROM geo_history_ready"), 0)
+            self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
+            for table, column in (("geo_history", "dataset"), ("organization_lines", "source_id")):
+                self.assertEqual(d1.db.execute(f"SELECT reported,suppressed FROM {table} WHERE {column}='regional:one'").fetchone(),
+                                 (1-suppressed, suppressed))
+            self.assertEqual(d1.one("SELECT json_array_length(available) FROM tract_coverage WHERE measure_id='one/m'"), 1-suppressed)
+
+    def test_late_unversioned_edit_cannot_promote_even_after_forced_rebuild(self):
+        for force in (False, True):
+            d1 = Database()
+            stored_answers.refresh(d1, write=True)
+            d1.db.execute("UPDATE datasets SET revision='r2' WHERE id='regional:two'")
+
+            def change(sql):
+                if sql == stored_answers.MARK:
+                    d1.before = None
+                    d1.db.executescript("UPDATE observations SET suppressed=1 WHERE measure_id='one/m'")
+
+            d1.before = change
+            self.assertEqual(stored_answers.refresh(d1, write=True, force=force)["status"], "partial")
+            self.assertEqual(d1.one("SELECT count(*) FROM geo_history_ready"), 0)
+            self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
+            self.assertEqual(d1.one("SELECT suppressed FROM geo_history WHERE dataset='regional:one'"), 1)
+
+    def test_deleted_history_and_removed_measures(self):
+        d1 = Database()
+        stored_answers.refresh(d1, write=True)
+        for table in ("geo_history", "tract_coverage"):
+            d1.db.execute(f"DELETE FROM {table}")
+            self.assertEqual(d1.one("SELECT count(*) FROM geo_history_ready"), 0)
+            self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
+            self.assertEqual(d1.one(f"SELECT count(*) FROM {table}"), 2)
+        d1.db.executescript("DELETE FROM observations WHERE measure_id='one/m'; DELETE FROM measures WHERE id='one/m'")
+        self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
+        self.assertEqual(d1.one("SELECT count(*) FROM tract_coverage WHERE measure_id='one/m'"), 0)
+
+    def test_direct_record_edits_invalidate_once_until_rebuilt(self):
+        d1 = Database()
+        stored_answers.refresh(d1, write=True)
+        generation = "SELECT generation FROM commons_answer_epoch"
+        epoch = d1.one(generation)
+        d1.db.execute("DELETE FROM commons_records WHERE source_id='one'")
+        self.assertEqual(d1.one(generation), epoch + 1)
+        self.assertEqual(d1.one("SELECT count(*) FROM stored_sources WHERE source_id='one'"), 0)
+        self.assertEqual(stored_answers.refresh(d1, write=True)["rebuilt"]["organization-source"], 1)
+        self.assertEqual(d1.one("SELECT count(*) FROM organization_lines WHERE source_id='one'"), 0)
+        epoch = d1.one(generation)
+        for i in range(50):
+            d1.record(str(i), "one")
+        self.assertEqual(d1.one(generation), epoch + 1)
+        self.assertEqual(d1.one("SELECT count(*) FROM commons_dirty_sources"), 1)
+        self.assertEqual(stored_answers.refresh(d1, write=True)["rebuilt"]["organization-source"], 1)
+        self.assertEqual(d1.one("SELECT count(*) FROM organization_lines WHERE source_id='one'"), 50)
+        d1.db.execute("UPDATE commons_records SET source_id='two' WHERE source_id='one'")
+        self.assertEqual(stored_answers.refresh(d1, write=True)["rebuilt"]["organization-source"], 2)
+        self.assertEqual(d1.one("SELECT count(*) FROM commons_dirty_sources"), 0)
+        self.assertEqual(d1.one("SELECT count(*) FROM organization_lines WHERE source_id='two'"), 51)
+
+    def test_line_loss_and_parent_deletion_alone(self):
+        d1 = Database()
+        stored_answers.refresh(d1, write=True)
+        for source, part in (("one", "organization-source"), ("regional:one", "organization-dataset")):
+            epoch = d1.one("SELECT generation FROM commons_answer_epoch")
+            d1.db.execute("DELETE FROM organization_lines WHERE source_id=?", (source,))
+            self.assertEqual(d1.one("SELECT generation FROM commons_answer_epoch"), epoch + 1)
+            self.assertEqual(stored_answers.refresh(d1, write=True)["rebuilt"][part], 1)
+            self.assertEqual(d1.db.execute("SELECT count(*) FROM organization_lines WHERE source_id=?", (source,)).fetchone(), (1,))
+        d1.db.executescript("DELETE FROM commons_records WHERE source_id='one'; DELETE FROM commons_sources WHERE source_id='one'")
+        self.assertEqual(d1.one("SELECT count(*) FROM organization_lines WHERE source_id='one'"), 0)
+        self.assertEqual(d1.one("SELECT count(*) FROM commons_dirty_sources"), 0)
+        self.assertEqual(stored_answers.refresh(d1, write=True)["status"], "current")
+
     def test_removed_sources_leave_nothing_behind(self):
         d1 = Database()
         stored_answers.refresh(d1, write=True)

@@ -504,9 +504,11 @@ function pageAssets(view: DirectoryView) {
     if (profile || [browsePath, datasetsPath, "/discover/new"].includes(path)) stylesheets.add("desk-directory.css");
     if (profile || path === "/discover/new" || path === "/discover/connections") stylesheets.add("desk-profiles.css");
     if (path === "/discover/connections") scripts.add("desk-profiles.js");
-    if (view.content.includes('data-drawing="papers"')) {
-      scripts.add("drawing-papers.js");
-      stylesheets.add("drawing-papers.css");
+    for (const name of ["papers", "studies", "journals"]) {
+      if (view.content.includes(`data-drawing="${name}"`)) {
+        scripts.add(`drawing-${name}.js`);
+        stylesheets.add(`drawing-${name}.css`);
+      }
     }
     if (/^\/discover\/(?:publication|study|work|dataset|regional-data)\//.test(path)) stylesheets.add("desk-records.css");
   }
@@ -559,8 +561,6 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     ${alternate ? `<link rel="alternate" type="application/json" href="${html(alternate)}">` : ""}
     ${head.meta ?? ""}
     ${jsonLd(head.schema, nonce)}
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Serif:wght@500;600&amp;display=optional">
     <link rel="stylesheet" href="${asset("directory-chrome.css")}">
     <link rel="stylesheet" href="${asset("directory.css")}">
     ${stylesheets.map((sheet) => `<link rel="stylesheet" href="${html(asset(sheet))}">`).join("")}

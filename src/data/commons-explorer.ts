@@ -48,7 +48,7 @@ export function explorerSubject(label: string, topic = ""): Subject {
 }
 
 type Row = { id: string; dataset_id: string; label: string; unit: string; topic: string };
-type Observed = { measure_id: string; period: string; county_fips: string; value: number; low: number | null; high: number | null };
+type Observed = { measure_id: string; period: string; county_fips: string; other: string; value: number; low: number | null; high: number | null };
 export type ExplorerMeasure = {
   id: string; label: string; unit: string; subject: Subject; source: string;
   /** Keep the source values and unit intact, even for proportions displayed as percentages. */
@@ -69,6 +69,7 @@ export type ExplorerMeasure = {
   /** From the validity registry: why a trend is withheld (or null), its caveat, and whether the measure describes the counties themselves. */
   rules: { trend: string | null; trendNote: string | null; areal: boolean; counts: boolean; scope: string };
   provenance: string;
+  other?: Record<string, Record<string, string>>;
 };
 
 function validity(id: string, dataset: string, unit: string): ExplorerMeasure["rules"] {
@@ -147,19 +148,24 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
   const readIds = [...ids, ...acsDatasets];
   const [{ results }, { results: observed }, series] = await Promise.all([
     db.prepare(`SELECT id,dataset_id,label,unit,topic FROM measures WHERE dataset_id IN (${marks}) AND geo_types LIKE '%"county"%' ORDER BY label,id`).bind(...ids).all<Row>(),
-    db.prepare(`SELECT o.measure_id,o.period,o.county_fips,o.value,o.low,o.high FROM measures m JOIN observations o ON o.measure_id=m.id
+    db.prepare(`SELECT o.measure_id,o.period,o.county_fips,o.other,o.value,o.low,o.high FROM measures m JOIN observations o ON o.measure_id=m.id
       WHERE m.dataset_id IN (${readIds.map(() => "?").join(",")}) AND o.geo_id>='county:' AND o.geo_id<'county;'
       AND (m.dataset_id NOT IN (${acsDatasets.map(() => "?").join(",")}) OR m.id IN (${acsMeasureIds.map(() => "?").join(",")}))
       AND o.sex='' AND o.race='' AND o.age='' AND (o.other=''${marked.map(() => " OR (m.dataset_id=? AND o.other LIKE ?)").join("")}) AND o.suppressed=0 AND o.value IS NOT NULL`)
       .bind(...readIds, ...acsDatasets, ...acsMeasureIds, ...marked.flatMap((source) => [source.dataset, "%" + source.marked])).all<Observed>(),
     countySeries(db),
   ]);
+  const groups = new Map<string, Record<string, Record<string, string>>>();
   const values = new Map<string, Record<string, Record<string, number>>>();
   const ranges = new Map<string, Record<string, Record<string, [number, number]>>>();
   for (const row of observed) {
     if (!countyNames[row.county_fips]) continue;
     if (!values.has(row.measure_id)) values.set(row.measure_id, {});
     ((values.get(row.measure_id)!)[row.period] ??= {})[row.county_fips] = row.value;
+    if (row.other) {
+      if (!groups.has(row.measure_id)) groups.set(row.measure_id, {});
+      (groups.get(row.measure_id)![row.period] ??= {})[row.county_fips] = row.other;
+    }
     // A range holds only when the publisher gave both limits, in order.
     if (typeof row.low === "number" && typeof row.high === "number" && row.low <= row.high) {
       if (!ranges.has(row.measure_id)) ranges.set(row.measure_id, {});
@@ -178,7 +184,7 @@ export async function explorerCatalog(db: CommonsDb): Promise<ExplorerMeasure[]>
     const own = ranges.get(row.id);
     const preliminary = preliminaryPeriods(row.dataset_id, Object.keys(periods));
     return [{ id: row.id, label, unit: row.unit, displayUnit: display.unit, factor: display.factor, sourceYears: rankingMeta(row.id)?.sourceYears,
-      subject: explorerSubject(label, row.topic), source: source.short,
+      subject: explorerSubject(label, row.topic), source: source.short, other: groups.get(row.id),
       href: `${commons}?measure=${encodeURIComponent(row.id)}`, periods, ...(own ? { ranges: own } : {}),
       rangeKind: own ? "published" as const : "none" as const, modelEstimate: modelEstimate(row.dataset_id), ...(preliminary.length ? { preliminary } : {}),
       rules: validity(row.id, row.dataset_id, row.unit), provenance: `/api/data/v1/provenance?measure_id=${encodeURIComponent(row.id)}` }];
@@ -209,7 +215,7 @@ const icons: Record<string, string> = {
 const chartNames: [string, string][] = [["rank", "Rank"], ["relate", "Compare"], ["time", "Trend"], ["profile", "Profile"], ["grid", "All"]];
 
 /** Questions a reader can open and then change. Each is a plain explorer address. */
-const starts: [string, Record<string, string>][] = [
+export const starts: [string, Record<string, string>][] = [
   ["Where is life expectancy highest?", { a: "county-health-rankings-2025/v147", chart: "rank" }],
   ["How does life expectancy vary with disability prevalence?", { a: "county-health-rankings-2025/v147", b: "cdc-fu4u-a9bh/disability-ageadjprv", chart: "relate" }],
   ["How have overdose deaths changed in the five Pennsylvania counties?", { a: "pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths", chart: "time" }],
@@ -222,7 +228,12 @@ const starts: [string, Record<string, string>][] = [
  * The commons opens here: a shell that reads no data. Its script fetches the cached data set once.
  * `after` follows the explorer on the landing page.
  */
-export function explorerView(api: string, nonce?: string, after = "") {
+export function explorerView(api: string, nonce?: string, after = "", params = new URLSearchParams()) {
+  const opening = starts.find(([, choice], i) => i === 0 && !params.has("a") && !params.has("b") && !params.has("chart")
+    || Object.entries(choice).every(([key, value]) => params.get(key) === value) && params.has("b") === Boolean(choice.b));
+  const firstMeasure = opening?.[1].a;
+  const years = firstMeasure ? rankingMeta(firstMeasure)?.sourceYears : null;
+  const fallback = firstMeasure && years ? `<a href="${commons}?measure=${encodeURIComponent(firstMeasure)}&amp;geo_type=county">Open the county table</a>` : `<a href="${commons}?view=measures">Browse the data tables</a>`;
   const counties = Object.entries(countyNames).map(([fips, name]) => ({ fips, name, full: countyFull(fips), ...countyGeometry[fips]! }));
   const payload = JSON.stringify({ api, viewBox: countyViewBox, counties }).replace(/</g, "\\u003c");
   return {
@@ -230,12 +241,13 @@ export function explorerView(api: string, nonce?: string, after = "") {
     content: `<link rel="preload" as="fetch" href="${html(api)}/explorer" crossorigin="anonymous">
       <div class="cx viz" id="commons-explorer">
         <nav class="cx-starts" aria-label="Questions to start with">
-          <div class="cx-question" aria-live="polite"><h1>Data Commons</h1></div>
+          <div class="cx-question" aria-live="polite"><h1>${html(opening?.[0] || "Data Commons")}</h1></div>
           <details class="cx-questions"><summary><span class="cx-change">Choose a question</span></summary><ul>${starts.map(([question, choice]) => `<li><a href="${html(`${commons}?${new URLSearchParams({ view: "explore", ...choice })}`)}">${html(question)}</a></li>`).join("")}</ul></details>
           <a class="cx-other" href="#measures">Change measures</a>
         </nav>
-        <div class="cx-picked" aria-live="polite"></div>
+        <div class="cx-picked" aria-live="polite">${html(years || "")}</div>
         <div class="cx-stage">
+          <div class="cx-fallback"><div class="cx-request" role="status"></div><p>${fallback} or <a href="${commons}?view=comparisons">compare two counties</a> without the interactive chart.</p></div>
           <div class="cx-maps"></div>
           <div class="cx-panel">
             <div class="cx-charts" role="group" aria-label="Chart">${chartNames.map(([id, name]) => `<button type="button" data-chart="${id}" aria-pressed="false" title="${html(name)}"><svg viewBox="0 0 18 18" aria-hidden="true">${icons[id]}</svg><span>${html(name)}</span></button>`).join("")}</div>

@@ -76,6 +76,7 @@
 .section-choices { display: none; }
 @media (max-width: 48rem) {
   .section-choices { display: block; width: 100%; }
+  .directory-site .commons-navigation .commons-tabs > .section-choices ~ a,
   .data-page .section-choices ~ a { display: none; }
   .section-choices summary { color: var(--accent); font-size: .92rem; padding-block: .65rem; cursor: pointer; }
   .section-choices summary span { float: right; color: var(--text); font-weight: 600; }

@@ -1,0 +1,72 @@
+:root { --births: var(--viz-1); --deaths: var(--viz-2); --births-band: var(--map-2); --deaths-band: var(--viz-2); --away: var(--field); --land: light-dark(#f3f1eb, #1b1d23); --land-on: light-dark(#e9e6dd, #24272f); --side: clamp(18px, 7vw, 112px); }
+html { scrollbar-gutter: stable; -webkit-tap-highlight-color: transparent; }
+main { position: relative; width: auto; max-width: calc(84rem + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side); min-height: 100vh; --k-margin: var(--side); }
+main.mid { --side: 34px; }
+header { position: absolute; z-index: 3; top: clamp(8px, 3vh, 26px); }
+h1 { font-size: var(--t-4); letter-spacing: -.03em; line-height: 1.12; }
+.of-b { color: var(--births); } .of-d { color: var(--deaths); }
+#scope { align-self: start; font-size: var(--t-2); } #scope p { margin-top: 6px; } .tight h1 { font-size: 1.75rem; } .mid #scope p { font-size: var(--t-1); }
+#views { display: flex; gap: 22px; margin-top: 8px; }
+.view { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; white-space: nowrap; } .view span { text-decoration: underline var(--field) 1px; text-underline-offset: .34em; } .view:hover span { text-decoration-color: var(--accent); } .view[aria-pressed=true] span { font-weight: 600; text-decoration: underline var(--text) 2px; }
+.view svg { width: 26px; height: 18px; }
+:is(.view, .tile, .cell, .grip, .kit, .more):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--k-round); }
+/* the figures: each district's over its own chart, the whole city's in its own place over the squares */
+#answer { position: absolute; left: 0; top: 0; z-index: 3; font-size: var(--t-1); line-height: 18px; font-variant-numeric: tabular-nums; } .card { position: absolute; } .card h2 { margin: 0 0 8px; font-size: var(--t-2); font-weight: 600; letter-spacing: 0; line-height: 22px; white-space: nowrap; }
+.card .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: baseline; justify-items: end; white-space: nowrap; } .card .over { height: 19px; } .card .over span { box-sizing: border-box; justify-self: stretch; grid-column: 1 / 3; border-bottom: 1px solid var(--field); text-align: right; } .card .over span + span { grid-column: 3 / 5; margin-left: 14px; }
+.card .head { font-weight: 600; margin-top: 4px; height: 25px; } .card .head > span { position: relative; } :is(.grip, .end) small { display: block; font-size: var(--t-1); font-weight: 400; line-height: 14px; }
+#answer .v { font-size: var(--t-3); line-height: 28px; font-weight: 600; letter-spacing: -.02em; } #answer .turned .v { font-weight: 400; } #answer .row .turned .v { font-size: var(--t-2); letter-spacing: 0; }
+#answer .cell { all: unset; position: relative; box-sizing: border-box; cursor: pointer; width: fit-content; text-decoration: underline var(--field) 1px; text-underline-offset: .25em; } #answer .cell::before { content: ""; position: absolute; inset: -3px -6px; } #answer .cell:hover { text-decoration-color: currentColor; }
+:is(.short, .mid) .card h2 { margin-bottom: 3px; } :is(.short, .mid) #answer .card:not(.whole) .v { font-size: var(--t-2); line-height: 22px; } .mid #answer .card:not(.whole) .v { font-size: var(--t-1); } .mid .card .head [class^="of-"] { font-weight: 400; }
+.low #scope { margin-top: -8px; } .low #views { margin-top: 0; } .low #row-all, .low .tile.over { padding-top: 1px; } .fine #row-all, .fine .tile.over { padding-inline: 0; } .fine .tile:not(.over) .say { font-size: var(--t-2); }
+#row-all { margin: 0; padding: 9px 9px 0; } #row-all > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 18px; white-space: nowrap; } #row-all dd { margin: 0; } #row-all .v { font-size: var(--t-1); line-height: 18px; letter-spacing: 0; } #row-all .who { font-weight: 600; line-height: 24px; } #row-all .who .v { font-size: var(--t-3); line-height: 24px; letter-spacing: -.02em; }
+.none { color: var(--text); }
+/* the city */
+#city { position: relative; } #art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; } #pair { z-index: 1; }
+.band.b { fill: var(--births-band); } .band.x { fill: var(--deaths-band); } .edge { fill: none; stroke-linejoin: round; stroke-width: 1.25; } .edge.b { stroke: var(--births); } .edge.x { stroke: var(--deaths); }
+.far { fill: none; stroke: var(--away); stroke-width: 1; opacity: .6; } #large .edge { stroke-width: 2.25; } .edge.late { stroke-dasharray: 3 2; } #large .edge.late { stroke-dasharray: 4 3; }
+.early { fill: url(#early); } #early path { stroke: var(--paper); stroke-width: 2; }
+.bar.b { fill: var(--births); } .bar.x { fill: var(--deaths); } .zero { stroke: var(--text); stroke-width: 1; }
+#small .t { transition: opacity var(--k-glide); } #small .t.dim { opacity: .13; }
+.tile { all: unset; box-sizing: border-box; position: absolute; display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: baseline; gap: 0 8px; padding: 9px; background: var(--g, var(--land)); cursor: pointer; font-size: var(--t-1); line-height: 17px; }
+.tile .say { font-size: var(--t-3); line-height: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .tile .sub { grid-column: 1 / -1; white-space: nowrap; } .tile.tall .put { display: none; } .tile.tall .sub { position: absolute; left: 0; bottom: 5px; }
+.tile.on { outline: 2px solid var(--text); outline-offset: -2px; } .tile.on .nm { font-weight: 600; } .tile:is(:hover, .point) { background: color-mix(in oklab, var(--text) 5%, var(--g, var(--land))); }
+.tile .see { display: none; } .tile:is(:hover, :focus-visible) .see { display: block; } .tile.dim .say { opacity: .3; } .tile.dim .nm { opacity: .6; }
+.tile .put { position: absolute; right: 9px; bottom: 6px; background: inherit; padding-left: 5px; color: var(--accent); font-weight: 600; opacity: 0; } .tile:is(:hover, :focus-visible) .put { opacity: 1; }
+.num { position: absolute; z-index: 1; font-size: var(--t-1); line-height: 14px; white-space: nowrap; translate: -50% 0; pointer-events: none; } .num.b, .val.b { color: var(--births); } .num.x, .val.x { color: var(--deaths); }
+#pair { position: absolute; } .pane { position: absolute; }
+.pane .led { position: absolute; text-align: right; font-size: var(--t-1); line-height: 18px; white-space: nowrap; } .pane .led b { font-weight: 600; } .more { all: unset; cursor: pointer; text-decoration: underline var(--field) 1px; text-underline-offset: .25em; }
+.val { position: absolute; font-size: var(--t-1); font-weight: 600; line-height: 16px; white-space: nowrap; background: var(--paper); } .val.mid { translate: -50% 0; font-size: var(--t-2); line-height: 20px; }
+.val.mid.bare { font-size: var(--t-1); }
+.mid .tile .put { display: none; }
+.drag { position: absolute; cursor: ew-resize; touch-action: pan-y; }
+/* each handle stands outside the years it holds, so two years side by side still leave two handles */
+.grip { all: unset; box-sizing: border-box; position: absolute; display: flex; flex-direction: column; align-items: flex-start; width: 44px; height: 40px; cursor: ew-resize; touch-action: none; font: 600 var(--t-1)/16px var(--sans); text-align: left; } .grip.from { translate: -100% 0; text-align: right; align-items: flex-end; } .grip i { flex: none; width: 18px; height: 14px; margin: 0 0 3px; border-radius: var(--k-round); background: linear-gradient(90deg, transparent 6px, var(--paper) 6px 7px, transparent 7px 11px, var(--paper) 11px 12px, transparent 12px) 0 3px / 100% 8px no-repeat, var(--button); } .grip.from i { margin-left: auto; } .grip:active i { background-color: var(--text); }
+.grip span { white-space: nowrap; } .hair { position: absolute; width: 1px; background: var(--text); pointer-events: none; }
+.base { position: absolute; height: 1px; background: var(--line); } .tick { position: absolute; font-size: var(--t-1); line-height: 16px; } .end { position: absolute; font-size: var(--t-1); line-height: 16px; translate: -50% 0; font-weight: 600; } .end.from { translate: -100% 0; } .end.to { translate: 0 0; } .end.quiet { font-weight: 400; }
+.end.small { font-weight: 400; z-index: 1; pointer-events: none; }
+.rod { position: absolute; display: flex; align-items: center; gap: 6px; font-size: var(--t-1); line-height: 14px; white-space: nowrap; } .rod i { width: 7px; border: 1px solid var(--text); border-right: 0; }
+.rod.floor { z-index: 1; justify-content: end; align-items: start; pointer-events: none; } .rod.floor i { order: 1; border: 1px solid var(--text); border-left: 0; } .slim .rod.floor { white-space: normal; text-align: right; }
+/* the births and deaths of no district: beside the whole city, on no ground, not one of its squares */
+.tile.over { background: none; } .tile.over .nm { font-weight: 600; } .tile.over:is(:hover, .point) { background: var(--land); } .tile.over .see { display: block !important; line-height: 18px; margin-top: 4px; } .tile.over .part { display: flex; justify-content: space-between; font-weight: 400; } .tile.over .part span + span { font-variant-numeric: tabular-nums; }
+/* the key */
+#key { position: absolute; font-size: var(--t-1); line-height: 18px; } #key h2 { white-space: nowrap; font-size: var(--t-1); font-weight: 600; letter-spacing: 0; line-height: 18px; }
+.kit { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 14px auto 1fr; gap: 7px; align-items: center; min-height: 24px; cursor: pointer; white-space: nowrap; } .kit i { width: 14px; height: 10px; } .kit .n { font-weight: 600; } .kit[disabled] { cursor: default; } .kit:not([disabled]) .w { text-decoration: underline var(--field) 1px; text-underline-offset: .25em; } .kit[aria-pressed=true] .w { font-weight: 600; text-decoration: underline var(--text) 2px; }
+i.b { background: var(--births-band); border-top: 2px solid var(--births); } i.x { background: var(--deaths-band); } i.fb { background: var(--births); } i.fx { background: var(--deaths); }
+#key { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; white-space: nowrap; } #key h2 { flex: 1 0 100%; } #key .rod { position: static; } #key .zeroes { display: flex; align-items: center; gap: 7px; min-height: 20px; } #key .zeroes i { width: 14px; height: 1px; background: var(--text); }
+.yrs { width: 100%; border-collapse: collapse; font-size: var(--t-1); } .yrs :is(th, td) { padding: 2px 6px 2px 0; text-align: right; font-weight: 400; } .yrs :is(th, td):first-child { text-align: left; } .yrs thead th { font-weight: 600; border-bottom: 1px solid var(--rule); } .yrs .in { font-weight: 600; }
+.pick .k-row { display: flex; justify-content: space-between; gap: 22px; } .pick .k-row span:last-child { font-size: var(--t-1); white-space: nowrap; }
+.pick .k-row:disabled { opacity: .45; cursor: not-allowed; }
+/* phone */
+main.slim { --side: 18px; padding-bottom: 60px; } .slim header { position: relative; top: 0; padding-top: 24px; } .slim #scope p span { display: none; } #scope p i { font-style: normal; } main:not(.slim) #scope p i { display: none; } .slim #row-all { padding-inline: 0; } .slim .tile.over { padding-inline: 0; }
+.slim :is(.view, .kit) { min-height: 40px; } .slim #answer .cell::before { inset: -8px -4px; } .slim .tile .put { display: none; } .slim .tile:not(.over) .see { display: none !important; }
+.slim #key { height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } .slim #key .zeroes { min-height: 32px; } .slim #key h2 { grid-column: 1 / -1; }
+.slim .tile { padding: 9px 7px; gap: 0 3px; } .slim .tile:not(.over) { grid-template-columns: 1fr; }
+/* the names of the corner icons stand under them, clear of the last year */
+main > .k-corner { bottom: 18px; } main > .k-corner button::after { bottom: auto; top: calc(100% - 7px); }
+
+#reading { margin: 12px clamp(16px, 5vw, 88px) 0; padding: 8px 0 12px; border-bottom: 1px solid var(--line); font: inherit; font-size: 15px; line-height: 1.42; font-variant-numeric: tabular-nums; }
+#reading:empty { display: none; }
+#reading b { font-weight: 600; }
+#reading p { margin: 3px 0 0; }
+#reading button { cursor: pointer; color: var(--accent); font: inherit; padding: 3px 2px; background: none; border: none; text-decoration: underline; }
+@media(max-width: 500px) { #reading { font-size: 14px; } }

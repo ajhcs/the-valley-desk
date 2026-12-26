@@ -92,3 +92,30 @@ export function countyComparison(path: string, params: URLSearchParams, rows: Re
     <form method="get" action="${html(path)}">${inputs}<label>Reference county <select name="reference">${reported.map((p) => `<option value="${p.code}"${p.code === reference.code ? " selected" : ""}>${html(countyFull(p.code))}</option>`).join("")}</select></label><button type="submit" class="button">Compare</button></form></header>
     ${referenceNote}<table data-readout="${readout}"><thead><tr><th scope="col">County</th><th scope="col" class="measure-figure">Value${unit ? " (" + html(unit) + ")" : ""}</th><th scope="col">Difference from ${html(countyFull(reference.code))}${deltaUnit ? " (" + html(deltaUnit) + ")" : ""}</th></tr></thead><tbody>${series}</tbody></table></section>`;
 }
+
+/** The API caps downloads and can return only a lower bound on the total. */
+export function measureDownloads(base: string, result: { total: number; total_is_lower_bound?: boolean; from: number; size: number }, shown: number, limit: number) {
+  const large = result.total > limit || result.total_is_lower_bound;
+  const apiQuery = base + (large ? `&size=${result.size}&from=${result.from}` : `&size=${limit}`);
+  const link = html(apiQuery);
+  const page = `<span class="measure-exports">${large ? "" : "Full selection · "}<a href="${link}&amp;format=csv">${large ? "Download this page as CSV" : "Download CSV"}</a> · <a href="${link}">${large ? "Page JSON" : "JSON"}</a></span>`;
+  if (!large) return { apiQuery, downloads: page };
+  const available = Math.max(result.total, shown ? result.from + shown : 0);
+  const chunks = Array.from({ length: Math.ceil(available / limit) }, (_, i) => {
+    const from = i * limit;
+    const end = Math.min(from + limit, available);
+    // Above the count threshold a full page doesn't prove the last row.
+    const size = end - from;
+    return `<a href="${html(base)}&amp;size=${size}&amp;from=${from}&amp;format=csv">Rows ${(from + 1).toLocaleString("en-US")}–${end.toLocaleString("en-US")}</a>`;
+  });
+  return { apiQuery, downloads: `${shown ? page : ""}<details class="measure-raw"><summary>${result.total_is_lower_bound ? "Available CSV parts" : "Full selection in " + chunks.length + " CSV parts"}</summary>
+    <p>${chunks.join(" · ")}</p>${result.total_is_lower_bound ? "<p>The total is a lower bound. More rows may follow. Continue paging or narrow the filters to download a complete selection.</p>" : ""}</details>` };
+}
+
+export function explorerReturn(params: URLSearchParams) {
+  const source = new URLSearchParams(params.get("from_explorer") || "");
+  if (source.get("view") !== "explore") return "";
+  const back = new URLSearchParams({ view: "explore" });
+  for (const key of ["a", "b", "county", "right", "chart", "subject", "period", "full", "trend", "find"]) if (source.has(key)) back.set(key, source.get(key)!);
+  return `<p class="measure-back"><a href="/discover/data?${html(back.toString())}">Back to the county explorer</a></p>`;
+}

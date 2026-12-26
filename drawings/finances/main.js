@@ -7,14 +7,12 @@ import { VIEWS, sideOf, gather, brief, full, amount as fig, agree, ended, period
 import { returnList, saveReturns } from "./list.js";
 import { put, sweep, clear, tidy } from "./marks.js";
 
-const { host, app, near } = mount("finances"), FILERS = JSON.parse(host.dataset.filers), HOME = FILERS[0][0], still = matchMedia("(prefers-reduced-motion: reduce)"), coarse = matchMedia("(pointer: coarse)");
+const { host, app, near } = mount("finances"), FILERS = JSON.parse(host.dataset.filers), HOME = FILERS[0][0], coarse = matchMedia("(pointer: coarse)");
 const state = createState("finances", { filer: HOME, view: "money", year: "", part: "", line: "", against: "", per: "", list: false });
 const mix = (a, b, t) => a + (b - a) * t, seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sum = (l) => l.reduce((n, x) => n + x, 0);
-/** --m-ease */
-const ease = (t) => { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (3 * (1 - m) ** 2 * m * .3 + 3 * (1 - m) * m * m * .1 + m ** 3 < t) a = m; else b = m; } const m = (a + b) / 2; return 3 * (1 - m) * m * m + m ** 3; };
-const ruler = document.createElement("canvas").getContext("2d"), wide = (t, px, w = 400) => { ruler.font = `${w} ${px}px "Desk Plex"`; return ruler.measureText(t).width; };
+const ruler = document.createElement("canvas").getContext("2d"), wide = (t, px, w = 400) => { ruler.font = `${w} ${px}px "Desk Plex", "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif`; return ruler.measureText(t).width; };
 
-let cur, S, M, G, raf = 0, held = null;
+let cur, S, G, raf = 0, held = null;
 /** Who filed. Where a hospital has been on more than one filer's returns, the name is a word to change. */
 const filerWord = FILERS.length > 1 ? h("button", { type: "button", class: "k-word", "data-act": "filer", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => filers_() }) : h("b");
 const svg = s("svg", { class: "sheets", role: "group", "aria-label": "Returns" });
@@ -38,7 +36,7 @@ marks.append(resting, moving, floor);
 /* ---------- where things stand ---------- */
 function measure() {
   const { width: iw, left } = bleed(app), high = clamp(innerHeight, 560, 940), strip = iw < 960, tiny = iw < 700;
-  app.style.setProperty("--left", `${left}px`); app.toggleAttribute("data-strip", strip); app.toggleAttribute("data-mid", !strip && iw - 2 * left < 1130); const short = !strip && high < 760; app.toggleAttribute("data-short", short); app.toggleAttribute("data-low", strip && iw >= 700 && high < 760); app.toggleAttribute("data-narrow", iw < 700);
+  app.style.setProperty("--left", `${left}px`); app.style.setProperty("--k-margin", `${Math.max(16, left)}px`); app.toggleAttribute("data-strip", strip); app.toggleAttribute("data-mid", !strip && iw - 2 * left < 1130); const short = !strip && high < 760; app.toggleAttribute("data-short", short); app.toggleAttribute("data-low", strip && iw >= 700 && high < 760); app.toggleAttribute("data-narrow", iw < 700);
   const foot = head.offsetTop + head.offsetHeight, fit = strip && !tiny && high < 900, strip_ = fit ? 64 : 92, gap_ = (fit ? 54 : 100) + 22 * (cur.on ? 1 : 0), /* with the list beside it the row of years stays in the window: the open pair gives up the height */ under_ = (strip ? 150 : short ? 106 : 116) + legend.el.offsetHeight + (cur.on ? 10 : 0), more = cur.on ? 1 : 0, beside = cur.r[cur.view], longest = Math.min(12, Math.max(...cur.hosp.list.flatMap((r) => [...r[cur.view].A, ...r[cur.view].B].map((p) => p.lines.length)))), names_ = beside[beside.a >= beside.b ? "B" : "A"].filter((p) => p.v).length, sunk = Math.max(0, ...[cur.r[cur.view]].flatMap((x) => [x.A, x.B].map((l) => -sum(l.map((p) => Math.min(0, p.v))) / Math.max(x.a, x.b)))), wants = fit ? foot + 34 + clamp(high - foot - 34 - gap_ - strip_ - 46, Math.max(228 + 80 * more, cur.part ? 50 + 17 * longest : 0), 306) + gap_ + strip_ + under_ : strip ? Math.max(high, foot + 34 + (tiny ? Math.max(340 + 152 * more, 70 + 31 * longest) : 340 + 132 * more) + 82 + 92 + under_) : Math.max(high, foot + under_ + Math.max((short ? 285 : 324) + more * (sunk ? 180 : 80), 196 + names_ * (more ? 58 : 28))), H = wants < high + 14 ? high : Math.ceil(wants), inset = strip || left > 90 ? 0 : 58, /* never a page that scrolls by a few pixels */ W = iw - left * 2 - inset; // the dollar marks hang in the margin where it is wide enough
   G = { iw, H, strip, tiny, edge: left, L: left + inset, W, foot, slim: tiny ? 14 : 38, pitch: coarse.matches ? 36 : tiny ? 32 : 25 };
   if (strip) { G.OW = Math.min(W, tiny ? 520 : 620); G.cw = Math.round(G.OW * .215); G.f = tiny ? 13 : 16; G.num = tiny ? 22 : 38; G.word = tiny ? 16 : 22; G.ground = H - under_; G.stripH = strip_; G.bottom = G.ground - strip_ - gap_; G.top = foot + (tiny || fit ? 34 : 50); G.fit = fit; G.pad = tiny ? 9 : 14; }
@@ -65,27 +63,6 @@ function scene(hosp, view, open, part, d = 1, on = cur.on, sub = cur.line) {
   }
   return { items, lo: lo / N, D: G.bottom - G.top, d, read: part ? { [part]: 1 } : {}, ticks: on100 ? ticksFor(hi, N, (v) => `$${v}`) : ticksFor(hi, N), on100, tint: on100 ? 1 : 0, dx: 0, view, ein: hosp.ein, V, N, vs: on ? 1 : 0, sub: part === cur.part ? sub : "", subbed: 1 };
 }
-const byYear = (a, b) => a.replace("none", "").localeCompare(b.replace("none", ""));
-/** Which sheet becomes which. Within a hospital a year is a year; between two hospitals the open sheets are one pair, and the others meet by year. */
-function pairs(X, Y) {
-  const xs = [...X.items.keys()], ys = [...Y.items.keys()]; if (X.ein === Y.ein) return ys.map((k) => [k, k, k]);
-  const ox = xs.findIndex((k) => X.items.get(k).o > .5), oy = ys.findIndex((k) => Y.items.get(k).o > .5), used = new Set(ys), out = [];
-  const meet = (a, b) => { for (const k of [...new Set([...a, ...b])].sort(byYear)) out.push([b.includes(k) || !used.has(k) ? k : `${k}~`, a.includes(k) ? k : null, b.includes(k) ? k : null]); };
-  if (ox < 0 || oy < 0) meet(xs, ys); else { meet(xs.slice(0, ox), ys.slice(0, oy)); out.push([ys[oy], xs[ox], ys[oy]]); meet(xs.slice(ox + 1), ys.slice(oy + 1)); }
-  return out;
-}
-function between(X, Y, t) {
-  const items = new Map(), same = X.view === Y.view && X.ein === Y.ein && X.on100 === Y.on100, late = t > .45, each = (p, q) => p.map((v, i) => mix(v, q[i], t)), nil = [0, 0, 0, 0];
-  for (const [id, kx, ky] of pairs(X, Y)) {
-    const x = X.items.get(kx), y = Y.items.get(ky), gone = (n) => ({ ...n, w: 0, o: 0, a: 0, b: 0, A: nil, B: nil }), p = x ?? gone(y), z = y ?? gone(x); // with no partner it sinks into the ground where it stands
-    items.set(id, { w: mix(p.w, z.w, t), o: mix(p.o, z.o, t), a: mix(p.a, z.a, t), b: mix(p.b, z.b, t), A: each(p.A, z.A), B: each(p.B, z.B), r: (late ? z : p).r ?? p.r ?? z.r, gap: z.gap && (p.gap || late) ? z.gap : p.gap && !late ? p.gap : undefined });
-  }
-  const read = {}; for (const k of new Set([...Object.keys(X.read), ...Object.keys(Y.read)])) { const v = mix(X.read[k] ?? 0, Y.read[k] ?? 0, t); if (v > .001) read[k] = v; }
-  const ticks = same ? Y.ticks : [...X.ticks.map((n) => ({ ...n, id: `${n.id}~`, op: n.op * (1 - seg(t, 0, .22)) })), ...Y.ticks.map((n) => ({ ...n, op: seg(t, .7, 1) }))], src = late ? Y : X;
-  return { items, lo: mix(X.lo, Y.lo, t), D: mix(X.D, Y.D, t), d: same ? mix(X.d, Y.d, t) : late ? Y.d * seg(t, .62, 1) : X.d * (1 - seg(t, 0, .18)), read, ticks, dx: mix(X.dx, Y.dx, t), on100: src.on100, tint: mix(X.tint, Y.tint, t), view: src.view, ein: src.ein, V: src.V, N: mix(X.N, Y.N, t), vs: mix(X.vs, Y.vs, t), sub: src.sub, subbed: X.sub === Y.sub ? 1 : late ? seg(t, .55, 1) : 1 - seg(t, 0, .4), far: same && X.far !== false && apart(X, Y) > 1 };
-}
-const openAt = (sc) => { let n = 0, best = 0, at = 0; for (const i of sc.items.values()) { if (i.o > best) { best = i.o; at = n; } if (i.r) n++; } return at; }, apart = (X, Y) => Math.abs(openAt(X) - openAt(Y));
-
 /* ---------- drawing ---------- */
 const f1 = (v) => Math.round(v * 10) / 10;
 /** A sheet standing on its edge xh and reaching to xo; k swings the outer edge toward the reader while it turns. */
@@ -454,18 +431,13 @@ function mini(node, m, W, H, spots) {
   if (!node.firstChild) node.append(s("path", { class: "sheet" }), s("path", { class: "up" }), s("path", { class: "down" }), s("path", { class: "ground" }));
   node.setAttribute("viewBox", `0 0 ${W} ${H}`); node.setAttribute("width", W); node.setAttribute("height", H); [sheets, up, down, `M0 ${H}H${W}`].forEach((d, j) => node.children[j].setAttribute("d", d));
 }
-const miniBetween = (X, Y, t) => { const l = new Map(); for (const k of new Set([...X.keys(), ...Y.keys()])) { const p = X.get(k), z = Y.get(k), nil = { w: 0, a: 0, b: 0 }, a = p ?? nil, b = z ?? nil; l.set(k, { w: mix(a.w, b.w, t), a: mix(a.a, b.a, t), b: mix(a.b, b.b, t) }); } return l; };
-const paintMini = (m) => { M = m; if (!app.hasAttribute("data-narrow")) for (const v in doors) mini(doors[v].pic, m[v], 84, 26); };
+const paintMini = (m) => { if (!app.hasAttribute("data-narrow")) for (const v in doors) mini(doors[v].pic, m[v], 84, 26); };
 
 /* ---------- moving ---------- */
-let over_ = null; const halt = () => { cancelAnimationFrame(raf); raf = 0; over_?.(); over_ = null; };
-function go(to, ms = 560) {
-  halt(); const from = S, m = smalls(cur.hosp), m0 = M, mine = from && from.ein === to.ein;
-  if (still.matches || !from || !ms) { perch = null; glide = false; paint(to); paintMini(m); return Promise.resolve(); }
-  const t0 = performance.now();
-  return new Promise((done) => { over_ = done; (function step(now) {
-    const t = clamp((now - t0) / ms, 0, 1); if (t < 1) { const e = ease(t), sc = between(from, to, e); sc.moving = !(from.view === to.view && from.on100 === to.on100 && mine); sc.t = e; paint(sc); if (!mine || !m0) paintMini(m0 ? { money: miniBetween(m0.money, m.money, e), balance: miniBetween(m0.balance, m.balance, e) } : m); raf = requestAnimationFrame(step); } else { raf = 0; perch = null; glide = false; paint(to); paintMini(m); over_ = null; done(); }
-  })(t0); });
+const halt = () => { cancelAnimationFrame(raf); raf = 0; };
+// A filing is a discrete observation. Keep the tab draggable, but never blend two returns.
+function go(to) {
+  halt(); perch = null; glide = false; paint(to); paintMini(smalls(cur.hosp));
 }
 /** Holding the tab: it stays with the hand, and the nearest return opens over it. Fine words leave while it moves and come back when it rests. */
 const centers = () => cur.hosp.list.map((r) => { const L = layout({ ...scene(cur.hosp, cur.view, r, ""), read: {} }), i = L.out.get(r.key); return G.strip ? i.x + i.slot / 2 : i.ox + G.OW / 2; });
@@ -474,7 +446,7 @@ function scrub(now) {
   const c = held.c; let j = 0; while (j < c.length - 2 && held.x > c[j + 1]) j++;
   const p = c.length < 2 ? 0 : clamp(j + (held.x - c[j]) / (c[j + 1] - c[j]), 0, c.length - 1), to = Math.round(p), dt = Math.min(40, now - held.t); held.t = now;
   if (to !== held.told) { held.told = to; const r = cur.hosp.list[to]; identity(r); respond(r); }
-  held.q = still.matches ? to : Math.abs(to - held.q) < .004 ? to : held.q + (to - held.q) * (1 - Math.exp(-dt / 42)); held.to = to;
+  held.q = to; held.to = to;
   held.rest = held.q === to && held.x === held.drawn ? held.rest + dt : 0; held.fade = clamp(held.fade + (held.rest > 140 ? 1 : -1) * dt / 110, 0, 1); held.drawn = held.x;
   const l = cur.hosp.list, sc = scene(cur.hosp, cur.view, (r) => Math.max(0, 1 - Math.abs(l.indexOf(r) - held.q)), cur.part, held.fade); sc.dx = place(c, p) - place(c, held.q); paint(sc);
   return held.rest > 400;
@@ -493,11 +465,11 @@ svg.addEventListener("pointermove", (e) => {
   else if (e.pointerType === "mouse") { const k = e.target.closest(".year")?.dataset.year ?? null, w = e.target.closest(".part")?.dataset.part ?? null; if (k !== over || w !== warm) { if (k !== over) table.point(k); over = k; warm = w; if (!raf) paint(S); } }
 });
 svg.addEventListener("pointerleave", () => { if (over || warm) { over = warm = null; table.point(null); if (!raf) paint(S); } });
-let dragged = false, quick = false;
+let dragged = false;
 function drop(e) {
   press = null; if (held?.id !== e.pointerId) return; if (held.moved && held.drawn !== held.x) scrub(performance.now()); const { moved, to } = held; perch = moved ? held.y0 ?? null : null; glide = moved; held = null; cancelAnimationFrame(raf); raf = 0; if (!moved) { paint(S); return; }
   dragged = true; const r = cur.hosp.list[to ?? cur.hosp.list.indexOf(cur.r)]; S.far = false;
-  if (r === cur.r) { identity(); respond(); } if (r === cur.r) go(scene(cur.hosp, cur.view, cur.r, cur.part), 220); else { quick = true; pick(r); }
+  if (r === cur.r) { identity(); respond(); } if (r === cur.r) go(scene(cur.hosp, cur.view, cur.r, cur.part)); else pick(r);
 }
 svg.addEventListener("pointerup", drop); svg.addEventListener("pointercancel", drop);
 svg.addEventListener("touchmove", (e) => { if (held) e.preventDefault(); }, { passive: false });
@@ -612,11 +584,11 @@ async function render(v) {
   cur = { hosp, view, r, part: side === "gap" || p ? v.part : "", line: v.line === "24" && p?.lines.some((n) => n.subs?.length) ? "24" : "", against: ref, on: !!ref && (ref !== "before" || r !== l[0]) }; cur.per = view === "balance" && !cur.part && String(v.per) === "100" && !!owed(r); if (cur.per) cur.on = false;
   for (const id in doors) { const b = doors[id].button; b.classList.toggle("other", id !== view); b.setAttribute("aria-pressed", String(id === view)); } if (was && !(was.hosp === hosp && was.view === view && was.part === cur.part && was.line === cur.line && was.against === cur.against && was.per === cur.per)) queueMicrotask(() => { if (me === turn) announce(cite().match(/^.*?\d\. |^.*/)[0]); }); acts.changed(hosp.ein !== HOME || view !== "money" || r !== l.at(-1) || !!cur.part || !!cur.against || cur.per); app.dataset.view = view;
   keys();
-  identity(); respond(); const foot = G?.foot, wide_ = G?.H; measure();
+  identity(); respond(); measure();
   const sig = `${hosp.ein}|${cur.against}|${cur.on ? r.key : ""}`; if (sig !== shownRows) { shownRows = sig; table.set({ rows: table.rowsFor(hosp), chosen: r.key }); } else table.choose(r.key);
   const to = scene(hosp, view, r, cur.part);
-  if (!was) { if (!still.matches) { S = scene(hosp, view, null, "", 0); } go(to).catch((e) => fail(app, e)); ready(app, state); return; } // not waited for: a reader may choose while it draws itself
-  if (S && foot !== G.foot) S = { ...S, D: S.D }; const ms = quick ? 220 : 560; quick = false; go(to, ms);
+  go(to);
+  if (!was) ready(app, state);
 }
 async function begin() {
   app.append(head, svg, h("div", { class: "legend" }, legend.el), acts.el);

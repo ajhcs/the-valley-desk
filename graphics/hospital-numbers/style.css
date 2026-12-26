@@ -1,0 +1,74 @@
+/* One number, one roof. Blue is the first system and rust the second, in the names, the counts and the roofs. */
+main { width: 100%; max-width: none; margin: 0; padding: 0; position: relative; box-sizing: border-box; min-height: 100vh; --m: clamp(20px, 7vw, 120px); --k-margin: var(--m); }
+:root { --a: var(--viz-1); --b: var(--viz-2); --a-wall: var(--map-1); --b-wall: var(--alternate-1); }
+.short .page { padding-top: 22px; } .short #field { margin-top: 20px; }
+.page { padding: 46px var(--m) 92px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; column-gap: 26px; align-items: start; }
+h1 { margin: 0; font-size: var(--t-4); font-weight: 600; letter-spacing: -.022em; line-height: 44px; white-space: nowrap; } .what { max-width: 440px; }
+.pair { padding-top: 44px; text-align: right; font-size: var(--t-3); font-weight: 600; letter-spacing: -.01em; line-height: 54px; } .pair > span { display: block; height: 54px; white-space: nowrap; }
+.a { color: var(--a); } .b { color: var(--b); }
+#counts { display: flex; gap: 10px; }
+#counts button { display: grid; grid-template-rows: 44px 54px 54px; width: 104px; padding: 0 8px; text-align: center; border: 0; background: none; color: var(--text); cursor: pointer; position: relative; font: inherit; }
+.eave { align-self: end; display: grid; place-items: center; height: 44px; margin: 0 -8px; font-size: var(--t-1); line-height: 1.2; text-align: center; background: var(--field); clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%); position: relative; }
+.eave::before { content: ""; position: absolute; inset: 1px 2px; background: var(--paper); clip-path: polygon(11.5px 0, calc(100% - 11.5px) 0, 100% 100%, 0 100%); } .eave > span { position: relative; width: min-content; }
+#counts [aria-pressed="true"] .eave { background: var(--text); color: var(--paper); font-weight: 600; } #counts [aria-pressed="true"] .eave::before { background: none; } #counts button:hover .eave::before { background: var(--surface); } #counts [aria-pressed="true"]:hover .eave::before { background: none; }
+#counts b { font-size: var(--t-4); line-height: 54px; font-weight: 400; letter-spacing: -.03em; }
+#counts b.nil { font-size: var(--t-1); letter-spacing: 0; white-space: nowrap; }
+#counts [aria-pressed="true"] b { font-weight: 600; }
+#counts b > span { position: relative; } #counts i { position: absolute; left: calc(100% + 7px); top: 50%; translate: 0 -50%; font-size: var(--t-1); font-style: normal; font-weight: 400; line-height: 1.15; letter-spacing: 0; text-align: left; white-space: nowrap; color: var(--text); }
+#lost { margin: 8px 0 0; font-size: var(--t-2); font-weight: 600; }
+#scope { margin: 10px 0 0; font-size: var(--t-2); line-height: 1.4; }
+#field { position: relative; margin-top: 40px; } #pic { position: absolute; inset: 0; overflow: visible; display: block; }
+#pic text { font-size: 13px; fill: var(--text); } #pic .town { font-size: 16px; font-weight: 600; } #pic .town.a { fill: var(--a); } #pic .town.b { fill: var(--b); }
+.loc, .num { cursor: pointer; outline: none; }
+.wall { fill: var(--wall); } .roof { fill: var(--c); } .cross { fill: var(--c); } .door, .pane { fill: var(--paper); }
+.frame { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-dasharray: 5 4; }
+/* Part owned and not counted: the building in outline. */
+.part .wall, #pic .part .roof { fill: var(--paper); stroke: var(--c); stroke-width: 1.5; } .part .door { stroke: var(--c); stroke-width: 1.5; } .part .pane { fill: var(--wall); } #pic .num.part text { fill: var(--c); }
+.sa { --c: var(--a); --wall: var(--a-wall); } .sb { --c: var(--b); --wall: var(--b-wall); }
+#pic .num text { fill: var(--paper); font-size: 14px; font-weight: 600; pointer-events: none; } g.part .roof { fill: var(--paper); stroke: var(--c); stroke-width: 1.5; }
+#pic .none { font-weight: 400; }
+.hit { fill: transparent; } .ring { fill: none; stroke: transparent; stroke-width: 2; }
+.loc:focus-visible .ring, .num:focus-visible .ring { stroke: var(--text); }
+.loc:hover .cross, .loc:hover .door { fill: var(--text); } .num:hover .ring { stroke: var(--c); }
+.rest .roof, .rest .cross { fill: color-mix(in oklab, var(--c) 34%, var(--paper)); } .rest .wall { fill: color-mix(in oklab, var(--wall) 55%, var(--paper)); }
+.rest.mate .roof { fill: var(--c); }
+#pic .rest text.sign { fill: var(--text); }
+#pic text.sign.close { font-size: 12px; }
+#pic .part.rest .roof, .part.rest .wall, .part.rest .door { fill: var(--paper); stroke: color-mix(in oklab, var(--c) 45%, var(--paper)); }
+#pic .loc.on .name { font-weight: 600; }
+#more { position: absolute; left: 0; right: 0; border-top: 2px solid var(--c); padding: 14px 0 0; box-sizing: border-box; }
+#more .tip { position: absolute; top: -9px; width: 16px; height: 8px; background: var(--c); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#more .cols { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 0 40px; padding-right: 48px; }
+#more h2 { margin: 0; font-size: var(--t-3); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; } #more p { margin: 0 0 5px; font-size: var(--t-1); line-height: 1.45; } #more h2 + p { margin-top: 6px; }
+#more ul { list-style: none; margin: 0; padding: 0; } #more li { display: grid; align-items: baseline; grid-template-columns: minmax(0, 1.12fr) minmax(0, .93fr) minmax(0, 1.2fr); gap: 0 18px; font-size: var(--t-1); line-height: 1.4; padding: 5px 0; border-bottom: 1px solid var(--line); } #more li:last-child { border-bottom: 0; }
+#more li b { font-weight: 600; } #more li button { justify-self: start; text-align: left; white-space: normal; }
+#shut { position: absolute; right: 0; top: 8px; width: 40px; height: 40px; border: 0; background: none; cursor: pointer; color: var(--text); } #shut svg { display: block; margin: auto; } #shut:hover { background: var(--surface); }
+#key { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 26px 200px 0 0; padding: 0; list-style: none; font-size: var(--t-1); } #key li { display: flex; align-items: center; gap: 9px; }
+#key svg { flex: none; }
+.pick { display: grid; width: min(400px, 84vw); } .k-row .sys { display: flex; justify-content: space-between; gap: 18px; width: 100%; } .k-row .n { white-space: nowrap; } .k-row .why { display: block; font-size: var(--t-1); }
+.full #counts button { width: 108px; }
+.mid .top { grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 24px; } .mid .what { grid-column: 1 / -1; max-width: none; margin-bottom: 18px; } .mid .pair { text-align: left; } .mid #counts button { width: 94px; } .mid #more .cols { grid-template-columns: 190px minmax(0, 1fr); gap: 0 28px; }
+.mid #more li { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .mid #more li > :nth-child(2) { grid-column: 1; } .mid #more li > :nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
+.phone .page { padding: 22px 20px 92px; } .phone .top { display: block; } .phone h1 { font-size: 30px; line-height: 36px; } .phone .pair { padding: 14px 0 0; text-align: left; line-height: 40px; } .phone .pair > span { height: 40px; }
+.phone #counts { margin: 12px -6px 0; } .phone #counts button { flex: 1 1 0; width: auto; padding: 0 6px 6px; grid-template-rows: 54px 40px 40px; } .phone #counts b.nil { font-size: var(--t-1); } .phone #counts b:not(.nil) { font-size: 1.875rem; line-height: 40px; } .phone .eave { height: 54px; margin: 0 -6px; } .phone #counts { gap: 4px; }
+.phone #scope { margin-top: 10px; font-size: 14px; } .phone #counts i { left: calc(100% + 4px); font-size: 12px; } .phone #field { margin-top: 24px; } .phone #key { margin-right: 0; margin-bottom: 14px; }
+.phone #more .cols { display: block; padding-right: 0; } .phone #more h2 { padding-right: 44px; } .phone #more ul { margin-top: 8px; } .phone #more li { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
+@media (pointer: coarse) { #more li button, #more li a { min-height: 40px; display: inline-flex; align-items: center; } }
+@media (forced-colors: active) { .roof, .cross { fill: CanvasText; } .wall { fill: Canvas; stroke: CanvasText; } }
+main .pair.two { line-height: 1.2; } main .pair.two > span { display: flex; align-items: center; justify-content: end; white-space: normal; } :is(.mid, .phone) .pair.two > span { justify-content: start; } .phone .pair.two > span { height: auto; padding: 3px 0 13px; } main .pair.two .k-word { text-underline-offset: .18em; }
+.count-name { display: none; }
+.phone h1 { white-space: normal; text-wrap: balance; }
+.phone #counts { position: relative; }
+.phone #counts .count-name {
+  display: block; position: absolute; left: 6px; top: 63px;
+  font-size: 14px; font-weight: 600; line-height: 18px; pointer-events: none;
+}
+.phone #counts .count-name.b { top: 131px; }
+.phone #counts button { grid-template-rows: 54px 68px 68px; min-width: 0; }
+.phone #counts b { align-self: end; }
+.phone #counts b.nil { line-height: 40px; }
+@media (max-width: 360px) {
+  .phone #counts i { left: calc(100% + 1px); }
+  .phone .eave { font-size: 12px; }
+}

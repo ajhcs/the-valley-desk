@@ -1,0 +1,53 @@
+html { background: var(--paper); }
+body { overflow-x: hidden; }
+#app { overflow-y: clip; --k-margin: clamp(20px, 6.6vw, 104px); position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 34px var(--k-margin) 14px; }
+#app * { -webkit-tap-highlight-color: transparent; }
+h1 { font-size: var(--t-4); letter-spacing: -.025em; line-height: 1.15; }
+h1 .over { color: var(--viz-2); } h1 .work { color: var(--viz-1); }
+#what { margin-top: 10px; font-size: var(--t-2); line-height: 1.5; } #what .k-word { font-weight: 600; }
+
+#fig { position: relative; margin-top: 22px; user-select: none; -webkit-user-select: none; }
+#fig > svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; pointer-events: none; }
+#fig svg text { font-size: var(--t-1); font-variant-numeric: tabular-nums; fill: var(--text); }
+.note { fill: var(--map-1); stroke: var(--viz-1); } .inner { fill: none; stroke: var(--map-2); }
+.lit { fill: var(--viz-1); fill-opacity: .55; } .cut { stroke: var(--viz-1); stroke-opacity: .38; } .seam { stroke: var(--paper); }
+.rose { fill: none; stroke: var(--map-3); stroke-width: .6px; vector-effect: non-scaling-stroke; opacity: .5; }
+.torn { fill: var(--paper); } .tear { fill: none; stroke: var(--viz-1); }
+.strip, .tip { fill: light-dark(color-mix(in oklab, var(--viz-2) 46%, var(--paper)), color-mix(in oklab, var(--viz-2) 52%, var(--paper))); } .strip.hot { fill: var(--viz-2); }
+.gone { fill: var(--paper); } .away { fill: none; stroke: var(--viz-2); stroke-dasharray: 4 3; }
+#fig svg .rate { font-weight: 600; }
+.avg { stroke: var(--text); stroke-width: 2.5; fill: none; } .avg:has(+ .hollow) { stroke-width: 5; } .hollow { stroke: var(--paper); stroke-width: 2.4; fill: none; } .halo { stroke: var(--paper); stroke-width: 6; fill: none; } .halo.thin { stroke-width: 4; stroke-opacity: .7; } .against { stroke: var(--text); stroke-width: 1.25; stroke-dasharray: 2 4; fill: none; }
+.rule { stroke: var(--text); fill: none; } .rule.edge { stroke-width: 2; }
+#fig svg .dollar { font-size: var(--t-2); font-weight: 600; fill: var(--viz-1); } #fig svg .more { font-size: var(--t-2); font-weight: 600; fill: var(--viz-2); }
+
+/* five years beside each note; the year that is drawn stands large */
+#heads, .figs { position: absolute; right: 0; display: grid; grid-template-columns: var(--cols); justify-content: end; gap: 0 6px; text-align: right; white-space: nowrap; }
+#heads { align-items: end; height: 62px; font-size: var(--t-1); } .says { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; justify-content: flex-end; padding-right: 84px; line-height: 20px; }
+.year { all: unset; position: relative; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; line-height: 24px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .year[aria-pressed="true"] { color: var(--text); font-weight: 600; font-size: var(--t-2); text-decoration: none; cursor: default; } .year:hover { text-decoration-thickness: 2px; } .year:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .year::before { content: ""; position: absolute; inset: 0 -3px; }
+.year small { position: absolute; right: 0; bottom: 20px; font-size: 12px; font-weight: 400; line-height: 14px; color: var(--text); text-decoration: none; display: inline-block; }
+.mark { flex: none; width: 4px; align-self: center; } .mark svg { display: block; } .mark.steps { width: 26px; } .faint { opacity: .4; } .step { margin-right: 14px; }
+.side { position: absolute; left: 0; width: 100%; height: var(--deep); pointer-events: none; } .side button { pointer-events: auto; }
+.who { position: absolute; left: 0; top: 0; height: 100%; width: calc(var(--names) - 14px); display: flex; flex-direction: column; justify-content: center; }
+h2 { font-size: var(--t-3); letter-spacing: -.02em; line-height: 26px; white-space: nowrap; } .who p { display: flex; gap: 10px; font-size: var(--t-1); line-height: 19px; white-space: nowrap; }
+.figs { height: 100%; align-items: center; font-size: var(--t-2); font-variant-numeric: tabular-nums; } .figs > * { line-height: 40px; } .figs small { display: block; font-size: var(--t-1); font-weight: 400; font-style: normal; letter-spacing: 0; line-height: 17px; }
+.then.few { font-size: var(--t-1); line-height: 18px; } .mean.few > span { display: block; font-size: var(--t-3); line-height: 28px; letter-spacing: -.01em; font-weight: 400; } .thin .gap:not(.ref) { font-size: var(--t-1); }
+h2 small { font-size: var(--t-1); font-weight: 400; letter-spacing: 0; } .fewer { position: absolute; left: 0; font-size: var(--t-1); font-weight: 600; line-height: 18px; white-space: nowrap; }
+.mean { font-size: var(--t-4); letter-spacing: -.04em; font-weight: 600; } .then.early { font-style: italic; } .gap { font-size: var(--t-2); } .ref { display: inline-flex; justify-content: flex-end; gap: 6px; font-size: var(--t-1); } .ref .k-word { font-weight: 600; }
+.tight h2 { font-size: var(--t-2); line-height: 20px; } .tight .who p { line-height: 17px; } .tight .mean { font-size: var(--t-3); letter-spacing: -.02em; } .tight :is(.then, .gap) { font-size: var(--t-1); }
+#app.tight { --k-margin: 40px; } .tight .says { padding-right: 66px; }
+#hits { position: absolute; inset: 0; pointer-events: none; } #hits button { all: unset; position: absolute; pointer-events: none; } #hits button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+#docket { display: grid; grid-template-columns: var(--names) max(var(--dollar), 120px) 130px 110px minmax(0, 1fr); align-items: end; height: 44px; margin: 10px 0 0; } #docket[hidden] { display: none; }
+#docket .head { display: block; font-size: var(--t-1); line-height: 18px; white-space: nowrap; } #docket .v { display: block; font-size: var(--t-3); line-height: 26px; font-variant-numeric: tabular-nums; } #docket .id .v { font-weight: 600; } #docket .title .v { font-size: var(--t-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tight #docket { grid-template-columns: var(--names) 100px 102px 80px minmax(0, 1fr); } .tight #docket .v { font-size: var(--t-2); }
+#foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0 22px; min-height: 44px; margin-right: 210px; font-size: var(--t-1); }
+.k-sheet .k-row .who { flex: 1; } .k-sheet .n { font-variant-numeric: tabular-nums; min-width: 3em; text-align: right; } .k-sheet .who { position: static; width: auto; height: auto; display: block; } .pickhead { display: flex; justify-content: space-between; padding: 6px 20px; font-size: var(--t-1); }
+
+.phone { padding-top: 22px; } .phone h1 { font-size: 1.75rem; } .phone #fig { margin-top: 14px; }
+.phone :is(#heads, .figs) { left: 0; right: 0; justify-content: space-between; gap: 0 4px; }
+.phone #heads { position: sticky; top: 0; z-index: 2; height: 62px; margin-inline: -14px; padding: 0 14px 4px; background: var(--paper); } .phone .says { justify-content: flex-start; padding: 0; } .phone .year { line-height: 28px; } .phone .year small { bottom: 23px; }
+.phone .who { height: auto; width: 100%; flex-direction: row; justify-content: space-between; align-items: baseline; } .phone h2 { font-size: var(--t-2); line-height: 24px; } .phone .who p { line-height: 24px; }
+.phone .figs { top: 24px; height: 36px; } .phone .mean.few > span { font-size: var(--t-2); line-height: 18px; } .tight .mean.few > span { font-size: var(--t-2); line-height: 18px; } .phone .mean { font-size: var(--t-3); letter-spacing: -.02em; } .phone :is(.then, .gap) { font-size: var(--t-1); }
+.phone #docket { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; height: auto; gap: 0 14px; margin-inline: calc(-1 * var(--k-margin)); padding: 8px var(--k-margin) 10px; background: var(--paper); border-top: 1px solid var(--line); } .phone #docket[hidden] { display: none; }
+.phone #docket > div { display: flex; align-items: baseline; gap: 5px; } .phone #docket .id { width: 100%; gap: 10px; } .phone #docket .title { width: 100%; } .phone #docket .title .head { display: none; } .phone #docket .title .v { font-size: var(--t-1); font-weight: 400; } .phone #docket .id .v { font-size: var(--t-2); } .phone #docket .v { font-size: var(--t-1); font-weight: 600; line-height: 24px; }
+.phone #foot { margin: 8px 0 44px; gap: 0 18px; } .phone #foot > * { min-height: 40px; display: inline-flex; align-items: center; }
+.slim :is(#heads, .figs) { gap: 0 2px; } .slim .year[aria-pressed="true"] { font-size: var(--t-1); }

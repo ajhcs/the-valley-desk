@@ -5,9 +5,10 @@ import type { CommonsDb } from "./commons";
 import { countyFull, countyFullByName, countyNames, QueryError } from "./commons-query";
 import { hospitalDefinitions } from "./commons-hospital-nav";
 import { hospitalClosedLabel } from "./hospital-names";
-import { countyParam, hospitalCsv, hospitalDirectoryData, unifiedReader } from "./commons-unified";
+import { campusScope, countyParam, hospitalCsv, hospitalDirectoryData, unifiedReader } from "./commons-unified";
 import { comparisonBar, hospitalReadmissions, readmissionComparison } from "./commons-hospital-comparison";
 import { drawingsRoute, filerName } from "./commons-drawings";
+import hospitalLinks from "../../graphics/hospital-links.json" with { type: "json" };
 import returnStatus from "../../scripts/regional-data/irs-990/hospital-return-status.json" with { type: "json" };
 
 // The Hospitals page and one page per hospital, both read from the unified Commons cards
@@ -49,6 +50,24 @@ const isComparing = (params: URLSearchParams) => params.has("hospital_a") || par
 const reportingHospital = (row: Row) => (row.status === "open" || row.status === "listed") && !row.parent &&
   typeof row.county_fips === "string" && Object.hasOwn(countyNames, row.county_fips) &&
   typeof row.ccn === "string" && /^[0-9A-Z]{6}$/.test(row.ccn) && row.id === "facility:" + row.ccn;
+
+// Profiles use one reporting number. Pair links carry both selections or stay
+// hidden, so a missing result never silently substitutes a different hospital.
+function hospitalGraphics(first: Row, second?: Row) {
+  if (!reportingHospital(first) || (second && !reportingHospital(second))) return "";
+  const choices = [
+    ["emergency-visits", "Emergency visit times", "against"],
+    ["patient-surveys", "Patient surveys", "other"],
+  ] as const;
+  const items = choices.flatMap(([slug, label, compare]) => {
+    const eligible = hospitalLinks[slug];
+    if (!eligible.includes(String(first.id)) || (second && !eligible.includes(String(second.id)))) return [];
+    const params = new URLSearchParams({ hospital: String(first.id) });
+    if (second) params.set(compare, String(second.id));
+    return [`<a href="${base}/graphics/${slug}?${html(params.toString())}">${label}</a>`];
+  });
+  return items.length ? `<p class="hc-context">Compare 2025 results · ${items.join(" · ")}</p>` : "";
+}
 
 function hospitalRatings(cards: [Row, Row]) {
   const quality = cards.map(card => card.quality as Row | null | undefined);
@@ -131,7 +150,7 @@ async function comparisonPanel(db: CommonsDb, params: URLSearchParams, origin: s
       const [left, right, readings] = await Promise.all([
         read("/hospitals/" + encodeURIComponent(ids[0])),
         read("/hospitals/" + encodeURIComponent(ids[1])),
-        hospitalReadmissions(db, ids).catch(() => undefined),
+        hospitalReadmissions(db, ids, params.get("edition"), params.get("revision")).catch(() => undefined),
       ]);
       const cards: [Row, Row] = [left.body, right.body];
       if (left.status !== 200 || right.status !== 200 || cards.some((card, i) => card.id !== ids[i] || !reportingHospital(card))) {
@@ -143,8 +162,9 @@ async function comparisonPanel(db: CommonsDb, params: URLSearchParams, origin: s
             <a href="${html(hospitalPath(hospitals[i]!.id))}">${html(hospitals[i]!.name)}</a>
             <p>${[card.county ? countyFullByName(String(card.county)) : "", typeLabels[String(card.type)], "CCN " + card.ccn].filter(Boolean).map(x => html(String(x))).join(" · ")}</p>
           </div>`).join("")}</div>
+          ${hospitalGraphics(...cards)}
           ${hospitalRatings(cards)}
-          ${readings ? readmissionComparison(readings, hospitals) : '<p class="hc-feedback" role="status">CMS readmission records could not be loaded. Try again shortly.</p>'}
+          ${readings ? readmissionComparison(readings, hospitals, filters) : '<p class="hc-feedback" role="status">CMS readmission records could not be loaded. Try again shortly.</p>'}
           <section aria-labelledby="hc-source-h"><h3 id="hc-source-h">Hospital filings and records</h3>
           <p class="hc-context">Price and drug links open each publisher’s file. A reporting hospital can have more than one campus or file.</p>
           <div class="hc-pair hc-sources">${cards.map(hospitalComparisonSources).join("")}</div></section>
@@ -197,15 +217,24 @@ async function selection(db: CommonsDb, params: URLSearchParams, origin: string)
   if (!data) return;
   const open = (r: Row) => r.status === "open" || r.status === "listed" || r.status === "unit";
   const candidates: Row[] = [];
+  const unitSites = new Set(data.rows.filter(r => r.status === "unit" && r.county_fips === county && (!type || r.type === type))
+    .flatMap(r => ((r.campuses as Row[]) ?? []).map(s => s.site_id)));
   for (const row of data.rows) {
     if ((show !== "all" && open(row) !== (show === "open")) || (type && row.type !== type)) continue;
     // A campus that files elsewhere still belongs in its own county. Retain
     // the filing hospital's identity rather than inventing a separate CCN.
     if (county && row.county_fips !== county) {
-      const site = (row.elsewhere as Row[] | undefined)?.find(e => e.county_fips === county);
-      if (!site) continue;
-      candidates.push({ ...row, name: site.name, city: site.city, county_fips: county, county: countyNames[county],
-        status: "unit", parent_name: row.name, parent: row.id, sites: 1 });
+      for (const site of (row.elsewhere as Row[]) ?? []) {
+        // Prefer an existing unit entry for the same address. Price evidence alone
+        // does not transfer the reporting hospital's CCN, stars or financial data.
+        if (site.county_fips !== county || unitSites.has(site.site_id)) continue;
+        const priceOnly = site.relationship === "shared-price-file";
+        candidates.push({ ...row, name: site.name, city: site.city, county_fips: county, county: countyNames[county],
+          status: "unit", parent_name: row.name, parent: row.id, sites: 1, site_id: site.site_id, stars: null,
+          campuses: site.site_id ? [site] : [], relationship: site.relationship,
+          ...(priceOnly ? { ccn: null, parent: null, parent_name: null, has_340b: null,
+            data: { prices: available(row, "prices"), drug_prices: available(row, "drug_prices") } } : {}) });
+      }
     } else candidates.push(row);
   }
   const list = has ? candidates.filter(r => available(r, has)) : candidates;
@@ -244,17 +273,24 @@ export async function hospitalDirectoryView(db: CommonsDb, params: URLSearchPara
     const name = displayName(String(r.name));
     const match = matched.get(String(r.id));
     const extra = match && match.toLowerCase() !== name.toLowerCase() ? `Matched “${displayName(match)}”` : "";
-    const meta = [r.status === "unit" && r.parent_name ? `Campus of ${displayName(String(r.parent_name))}` : !r.ccn && r.type === "other" ? "" : typeLabels[String(r.type)] ?? "",
+    const campuses = (r.campuses as Row[]) ?? [];
+    const priceOnly = r.relationship === "shared-price-file";
+    const scope = priceOnly ? ""
+      : campuses.length > 1 ? `${campuses.length} inpatient campuses` : "";
+    const checklists = campuses.length && (q || priceOnly || campuses.length > 1)
+      ? `<details class="hd-meta"><summary>Campus checklists</summary><ul>${campuses.map(site =>
+        `<li><a href="${base}?view=hospital-coverage&amp;site=${encodeURIComponent(String(site.site_id))}">${html(displayName(String(site.name)))}</a>${site.relationship === "shared-price-file" ? " · shared price file" : ""}</li>`).join("")}</ul></details>` : "";
+    const meta = [priceOnly ? "" : r.status === "unit" && r.parent_name ? `Campus of ${displayName(String(r.parent_name))}` : !r.ccn && r.type === "other" ? "" : typeLabels[String(r.type)] ?? "",
       [r.city, r.county && (!county || r.status === "unit") ? countyFullByName(String(r.county)) : ""].filter(Boolean).join(", "),
-      r.ccn ? q && `CCN\u00a0${r.ccn}` : "No Medicare number", Number(r.sites) > 1 ? `${r.sites} campuses` : "", stars(r.stars),
+      priceOnly ? "" : r.ccn ? q && `CCN\u00a0${r.ccn}` : "No Medicare number", scope, stars(r.stars),
       r.status === "closed" ? hospitalClosedLabel(r.ccn) ?? "Closed" : "", extra].filter(Boolean).map(v => html(String(v))).join(" · ");
     const compare = reportingHospital(r)
       ? `<a class="hd-compare" href="${url({ hospital_a: String(r.id), hospital_b: "" })}#compare-hospitals" aria-label="${html("Compare " + name)}">Compare</a>` : "";
-    return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p>${compare}</div>${marks(r, name)}</li>`;
+    return `<li class="hd-row"><div><a class="hd-name" href="${html(hospitalPath(String(r.id)))}">${html(name)}</a><p class="hd-meta">${meta}</p>${r.reporting_note ? `<p class="hd-meta">${html(String(r.reporting_note))}</p>` : ""}${compare}${checklists}</div>${marks(r, name)}</li>`;
   }).join("");
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   const campuses = list.filter(r => r.status === "unit").length;
-  const withoutNumber = list.filter(r => !r.ccn).length;
+  const withoutNumber = list.filter(r => r.status !== "unit" && !r.ccn).length;
   const byNumber = list.length - campuses - withoutNumber;
   const noun = show === "open" ? "open hospital" : "record";
   const total = (n: number, text: string, plural = text + "s") => `<strong>${count(n)}</strong> ${n === 1 ? text : plural}`;
@@ -433,7 +469,9 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   // A campus with its own number shows no rating of its own: Medicare reports quality for the parent's whole number.
   const own = via ? null : q;
   const covers = (src.covers as Row | null) ?? null;
-  const campuses = ((covers?.campuses as Row[] | undefined) ?? []).filter(x => x.kind !== "outpatient");
+  const linked = (covers?.campuses as Row[] | undefined) ?? [];
+  const priceOnly = linked.some(x => x.relationship === "shared-price-file");
+  const campuses = linked.filter(x => x.kind === "campus" && x.relationship !== "shared-price-file");
   const campusLabel = (n: unknown) => sameName(String(n)) === sameName(name) ? name : displayName(String(n));
   const coverNames = campuses.map(x => campusLabel(x.name)).join("; ");
   const noNumber = !c.ccn;
@@ -500,6 +538,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
   const quality = section("quality", "hospital-quality", "Quality and safety", via
     ? `<p>Medicare reports quality for ${html(parentName)}’s whole Medicare number. See <a href="${html(hospitalPath(String(c.parent)))}#quality">its ratings and measures</a>.</p>`
     : q ? `
+    ${hospitalGraphics(c)}
     ${qualityComparison(q, campuses.length > 1 ? `Whole Medicare number, ${campuses.length} campuses: ${coverNames}` : "")}
     ${qualityPeriods(q, status.startsWith("Closed") || status.startsWith("Medicare number ended") ? status : null)}
     <p class="hp-aka">CMS Care Compare${releaseMonth(q.release) ? " · released " + html(releaseMonth(q.release)) : ""}${q.birthing_friendly === true || q.birthing_friendly === "Yes" ? " · Birthing-friendly designation" : ""}</p>
@@ -528,7 +567,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     <tbody>${[...filedRows.values()].map(r => `<tr><th scope="row">${html(r.name)}</th><td>${html([...new Set(r.source)].join(", "))}</td></tr>`).join("")}</tbody></table></details>` : "";
   const history = section("history", "hospital-history", "History and campuses", sites.length ? `
     <ul class="hp-sites">${sites.map(s => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(s.site_id))}">${html(campusLabel(s.name))}</a></li>`).join("")}</ul>
-    ${((covers?.campuses as Row[] | undefined) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).length ? `<p>Also covered by this number:</p><ul class="hp-sites">${((covers?.campuses as Row[]) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).map(x => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(x.site_id))}">${html(campusLabel(x.name))}</a>${x.kind === "outpatient" ? " · outpatient site" : ""}</li>`).join("")}</ul>` : ""}`
+    ${((covers?.campuses as Row[] | undefined) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).length ? `<p>Other linked sites:</p><ul class="hp-sites">${((covers?.campuses as Row[]) ?? []).filter(x => !sites.some(s => s.site_id === x.site_id)).map(x => `<li><a href="${base}?view=history&amp;site=${encodeURIComponent(String(x.site_id))}">${html(campusLabel(x.name))}</a>${x.kind === "outpatient" ? " · outpatient site" : x.relationship === "shared-price-file" ? " · shared price file" : ""}</li>`).join("")}</ul>` : ""}`
     : none("No state licence history linked."));
   const ownershipNote = checked ? `<details><summary>Ownership: ${html(String(checked.value))}${checked.status === "unresolved" ? " (not settled)" : ""}</summary>
     <p>${html(String(checked.basis))}${checked.medicare && checked.medicare !== checked.value ? ` Medicare’s Care Compare lists: ${html(String(checked.medicare))}.` : ""}</p>
@@ -548,6 +587,7 @@ export async function hospitalProfileView(db: CommonsDb, params: URLSearchParams
     <h1>${html(name)}</h1>
     ${facts.length ? `<p class="hp-facts">${facts.map(f => html(f)).join(" · ")}</p>` : ""}
     ${parent}
+    ${priceOnly ? `<p class="hp-aka">${html(campusScope)}</p>` : ""}
     ${reportingHospital(src) ? `<p><a href="${base}?view=compare&amp;hospital_a=${encodeURIComponent(String(src.id))}#compare-hospitals">
       ${via ? "Compare the reporting hospital" : "Compare with another hospital"}</a></p>` : ""}
     ${tiles ? `<div class="hp-tiles">${tiles}</div>` : ""}
@@ -566,6 +606,10 @@ export async function hospitalCompareView(db: CommonsDb, params: URLSearchParams
   const items: [IconName, string, string, string][] = [
     ["hospital-finances", "Finances", `${base}?view=finances${c("cms_county")}`, "Revenue, margins and tax filings"],
     ["hospital-quality", "Overall star ratings", `${base}?view=hospitals&source=${encodeURIComponent("hospital-quality:cms-hospital-overall-stars-2026-11")}${c("county")}`, "CMS Care Compare, November 2026"],
+    ...(!isComparing(params) ? [
+      ["clinical-care", "Emergency visit times", `${base}/graphics/emergency-visits`, "Median visit length in 2025"],
+      ["hospital-quality", "Patient surveys", `${base}/graphics/patient-surveys`, "What patients reported about 2025 stays"],
+    ] as [IconName, string, string, string][] : []),
     ["disease-research", "Infections", `${base}?view=infections${c("county")}`, "Hospital rates vs. national benchmarks"],
     ["clinical-care", "Readmissions", `${base}?view=measures&dataset=${encodeURIComponent("regional:cms-hospital-readmissions-2026-11")}`, "30-day readmissions by condition"],
     ["dataset", "Reporting by topic", `${base}?view=hospitals${c("county")}`, "Staffing, ownership and inspections"],

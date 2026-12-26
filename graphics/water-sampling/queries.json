@@ -1,0 +1,11 @@
+{
+  "waters": {
+    "sql": "with raw as (select distinct replace(trim(name),'  ',' ') name, coalesce(round(lat,2),'') lat, coalesce(round(lon,2),'') lon, county_fips county, category, case when date like '%/%' then substr(date,7,4)||substr(date,1,2)||substr(date,4,2) else replace(substr(date,1,10),'-','') end d from places where dataset_id='regional:pa-water-quality-samples' and name not like 'unnamed%' and name not like 'UNT %'), v as (select name, lat, lon, min(county) county, d, sum(distinct case category when 'Lab Chem' then 1 when 'Field Chem' then 2 when 'Bacteria' then 4 when 'Bug (MI)' then 8 when 'Habitat' then 16 when 'Fish Tissue' then 32 when 'HABs' then 64 when 'Sediment' then 128 when 'Plankton' then 256 when 'Chlorophyll-a' then 512 when 'Fish Community' then 1024 when 'Periphyton Community' then 2048 when 'Mussels' then 4096 else 8192 end) k from raw where d between '19700101' and '20261224' group by name, lat, lon, d) select name, lat, lon, min(county) county, group_concat(d||'.'||k) days from v group by name, lat, lon"
+  },
+  "records": {
+    "sql": "select id, replace(trim(name),'  ',' ') name, category, case when date like '%/%' then substr(date,7,4)||substr(date,1,2)||substr(date,4,2) when length(date)=4 then date||'0101' else replace(substr(date,1,10),'-','') end d, lat, lon, round(lat,2) x, round(lon,2) y, county_fips county, coalesce(json_extract(attributes,'$.Location'),'') loc from places where dataset_id='regional:pa-water-quality-samples' and name not like 'unnamed%' and name not like 'UNT %' and date between '1970-01-01' and '2026-12-24' order by name,d,id"
+  },
+  "totals": {
+    "sql": "select count(*) n, sum(name like 'unnamed%' or name like 'UNT %') small, category from places where dataset_id='regional:pa-water-quality-samples' group by category"
+  }
+}

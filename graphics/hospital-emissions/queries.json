@@ -1,0 +1,8 @@
+{
+  "reports": {
+    "sql": "select replace(subject_id,'portfolio-manager:','') pm, substr(period_start,1,4) year, json_extract(fields,'$.property_name') filed, json_extract(fields,'$.street_address') address, json_extract(fields,'$.electricity_kbtu') e, json_extract(fields,'$.natural_gas_kbtu') g, json_extract(fields,'$.district_steam_kbtu') s, json_extract(fields,'$.fuel_oil_no_2_kbtu') o, json_extract(fields,'$.site_eui_kbtu_per_sq_ft') eui, coalesce(json_extract(fields,'$.floor_area_including_parking_sq_ft'), json_extract(fields,'$.opa_square_footage_sq_ft')) fa, json_extract(fields,'$.total_ghg_emissions_metric_tons_co2e') tons, source_url url from commons_records where track='hospital-energy' and record_type='building-energy-benchmark' order by 2, 1, tons"
+  },
+  "source": {
+    "sql": "select publisher, title, url, attribution from commons_sources where source_id='philadelphia-hospital-energy'"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "hospitals": {
+    "sql": "select r.subject_id id, max(r.source_id='cms-pch-patient-experience-2026-11') cancer, h.status, h.type, h.county_fips county, max(case when r.record_type='hospital-patient-experience' then nullif(json_extract(r.fields,'$.source_details.\"Number of Completed Surveys\"'),'Not Available') end) surveys, max(case when r.record_type='hospital-patient-experience' then nullif(json_extract(r.fields,'$.source_details.\"Survey Response Rate Percent\"'),'Not Available') end) response, max(case when r.record_type='hospital-patient-experience' then json_extract(r.fields,'$.footnotes[0]') end) footnote, max(case when r.record_type='hospital-patient-experience' then json_extract(r.fields,'$.facility_name_as_reported') end) reported, json_group_object(json_extract(r.fields,'$.measure_id'), json_extract(r.fields,'$.value')) filter (where json_extract(r.fields,'$.value') is not null) v from commons_records r left join lab.hospitals h on h.id=r.subject_id where r.source_id in ('cms-hospital-patient-experience-2026-11','cms-pch-patient-experience-2026-11') and r.record_type='hospital-patient-experience' and json_extract(r.fields,'$.unit')='percent' group by r.subject_id"
+  },
+  "other": {
+    "sql": "select r.subject_id id, json_extract(r.fields,'$.measure_id') m, json_extract(r.fields,'$.value') value, nullif(json_extract(r.fields,'$.source_details.Sample'),'Not Available') sample, r.period_start, r.period_end from commons_records r where r.source_id='cms-hospital-timely-care-2026-11' and json_extract(r.fields,'$.measure_id') in ('OP_22','SEP_1') and json_extract(r.fields,'$.value') is not null"
+  },
+  "sources": {
+    "sql": "select s.source_id id, s.title, s.publisher, s.url, s.attribution from commons_sources s where s.source_id in ('cms-hospital-patient-experience-2026-11','cms-pch-patient-experience-2026-11','cms-hospital-timely-care-2026-11')"
+  },
+  "span": {
+    "sql": "select min(period_start) a, max(period_end) b, max(json_extract(fields,'$.publisher_release')) released, max(source_url) file from commons_records where source_id in ('cms-hospital-patient-experience-2026-11','cms-pch-patient-experience-2026-11') and json_extract(fields,'$.value') is not null"
+  }
+}

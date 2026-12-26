@@ -1,0 +1,20 @@
+{
+  "sites": {
+    "sql": "select id, name, address, city, zip, county_fips, state, site_kind, in_hospital_denominator as inpatient, roster_url, roster_locator from hospital_coverage_sites where status in ('open','listed') and site_kind<>'program'"
+  },
+  "links": {
+    "sql": "select substr(from_id,6) as site, case when to_id like 'provider:%' then 'medicare' else 'tax' end as kind, case when to_id like 'provider:%' then substr(to_id,10) else substr(to_id,18) end as num, relationship as role, evidence_url as url, evidence_locator as loc from institution_links where from_id like 'site:%' and (to_id like 'provider:%' or to_id like 'reporter:irs-990:%') and relationship in ('reporting-facility','shared-reporting-unit','billing-organization','reviewed-billing-organization','reviewed-filing-organization')"
+  },
+  "ids": {
+    "sql": "select substr(entity_id,6) as site, case namespace when 'irs-ein' then 'tax' when 'npi' then 'npi' else 'state' end as kind, identifier as num, namespace as ns, source_url as url, source_locator as loc from institution_identifiers where entity_id like 'site:%' and namespace in ('irs-ein','npi','state-facility','pa-facility-building')"
+  },
+  "cards": {
+    "sql": "select ccn, name, status, stars, substr(parent,10) as parent from lab.hospitals"
+  },
+  "filers": {
+    "sql": "select substr(e.id,18) as num, max(r.period_end) as last from institution_entities e join institution_reports r on r.reporter_id=e.id where e.id like 'reporter:irs-990:%' group by 1"
+  },
+  "owners": {
+    "sql": "select json_extract(fields,'$.ccn') as ccn, json_extract(fields,'$.organization_name') as org, max(json_extract(fields,'$.ownership_percent')) as pct, source_url as url from commons_records where source_id='cms-hospital-organizational-owners' and record_type='organizational-relationship' and json_extract(fields,'$.role_as_reported') not like '%MORTGAGE%' and json_extract(fields,'$.ownership_percent')>=5 and json_extract(fields,'$.ownership_percent')<100 group by 1,2"
+  }
+}

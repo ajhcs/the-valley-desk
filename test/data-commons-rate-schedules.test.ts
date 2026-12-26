@@ -51,6 +51,9 @@ test("Commons serves the reviewed Jefferson relationship counts and MS-DRG looku
   const html = await page.text();
   assert.match(html, /For 202 of those groups, Independence Blue Cross posted a rate about \$1,370 above the hospital’s rate/);
   assert.match(html, /Different payment units/);
+  assert.match(html, /2026-09-15 and the insurer on 2026-10-31/);
+  assert.match(html, /hospital daily rate with an insurer bundle/);
+  assert.match(html, /12 within one cent and none match it exactly/);
   assert.match(html, /relationship=fixed_offset#schedule-results">Recurring dollar gap <strong>202/);
   assert.match(html, /relationship=unexplained#schedule-results">Exceptions <strong>36/);
   assert.match(html, /class="hospital-rate-sources"[\s\S]*?Reported network /);

@@ -1,0 +1,6 @@
+{
+  "transferred": {
+    "sql": "select json_extract(fields,'$.application_id') appl, json_extract(fields,'$.award_amount_usd') usd, json_extract(fields,'$.fiscal_year') fy from commons_records where record_type='research-award' and json_extract(fields,'$.is_subproject')=0 and (json_extract(fields,'$.award_type')='7' or json_extract(fields,'$.activity_code')='R00')",
+    "params": {}
+  }
+}

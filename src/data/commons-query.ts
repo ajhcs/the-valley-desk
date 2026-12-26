@@ -112,6 +112,7 @@ function scalar(entity: Entity, field: string, value: unknown, outside: Map<stri
     return n;
   }
   if (typeof value !== "string" && typeof value !== "number") throw new QueryError(`${field} needs a text value.`);
+  if (typeof value === "number" && Math.abs(value) > Number.MAX_SAFE_INTEGER) throw new QueryError(`Quote long ${field} identifiers as text.`);
   const text = String(value);
   if (text.length > 300) throw new QueryError(`${field} value is too long.`);
   return text;
@@ -129,19 +130,31 @@ function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
   let leaves = 0;
   const args: (string | number)[] = [];
   const outside = new Map<string, string>();
-  const walk = (node: unknown, depth: number): string => {
+  // Compare mandatory equality/list conditions after normalization. Never
+  // intersect alternatives across OR branches or assume publisher coverage.
+  const constraints = new Map<string, Set<string | number>>();
+  const intersect = (field: string, values: (string | number)[]) => {
+    const prior = constraints.get(field);
+    const allowed = new Set(prior ? values.filter(v => prior.has(v)) : values);
+    if (!allowed.size) throw new QueryError(`Conflicting filters on "${field}". Use one "in" list for alternatives.`);
+    constraints.set(field, allowed);
+  };
+  const walk = (node: unknown, depth: number, required: boolean): string => {
     if (depth > limits.depth) throw new QueryError("The filter is nested too deeply.");
     if (!node || typeof node !== "object" || Array.isArray(node)) throw new QueryError("Each filter is an object with op and content.");
+    onlyKeys(node, ["op", "content"]);
     const { op, content } = node as Filter;
+    if (typeof op !== "string") throw new QueryError("Each filter needs a string operator.");
     if (op === "and" || op === "or") {
       if (!Array.isArray(content) || !content.length) throw new QueryError(`"${op}" needs a list of filters.`);
-      return "(" + content.map((child) => walk(child, depth + 1)).join(op === "and" ? " AND " : " OR ") + ")";
+      return "(" + content.map((child) => walk(child, depth + 1, required && op === "and")).join(op === "and" ? " AND " : " OR ") + ")";
     }
     if (!operators.includes(op as (typeof operators)[number])) throw new QueryError(`Unknown operator "${op}".`);
     if (++leaves > limits.leaves) throw new QueryError(`A filter can have at most ${limits.leaves} conditions.`);
     const leaf = content as Leaf;
     if (!leaf || typeof leaf !== "object" || typeof leaf.field !== "string") throw new QueryError("Each condition needs content.field and content.value.");
-    const spec = fields[entity][leaf.field];
+    onlyKeys(leaf, ["field", "value"]);
+    const spec = Object.hasOwn(fields[entity], leaf.field) && fields[entity][leaf.field];
     if (!spec || leaf.field === "attributes") throw new QueryError(`Unknown field "${leaf.field}". See /api/data/v1/_mapping.`);
     if (op === "is" || op === "not") {
       if (leaf.value !== "missing") throw new QueryError(`"${op}" takes the value "missing".`);
@@ -152,6 +165,7 @@ function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
     if (op === "in" || op === "exclude") {
       if (!Array.isArray(leaf.value) || !leaf.value.length || leaf.value.length > limits.values) throw new QueryError(`"${op}" takes a list of 1 to ${limits.values} values.`);
       const values = leaf.value.map((v) => scalar(entity, leaf.field, v, outside));
+      if (required && op === "in") intersect(leaf.field, values);
       // Each validated list now costs one binding, with at most 24 leaves.
       const list = packed ? "SELECT value FROM json_each(?)" : values.map(() => "?").join(",");
       if (packed) args.push(JSON.stringify(values));
@@ -161,6 +175,7 @@ function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
       return `${spec.sql} ${op === "in" ? "IN" : "NOT IN"} (${list})`;
     }
     const value = scalar(entity, leaf.field, leaf.value, outside);
+    if (required && op === "=") intersect(leaf.field, [value]);
     if (entity === "observations" && leaf.field === "dataset_id" && op === "=") {
       args.push(value);
       return "o.measure_id IN (SELECT id FROM measures WHERE dataset_id=?)";
@@ -169,13 +184,13 @@ function compileFilter(entity: Entity, filter: unknown, packed: boolean) {
     return `${spec.sql} ${op} ?`;
   };
   if (filter === undefined || filter === null || (typeof filter === "object" && !Array.isArray(filter) && !Object.keys(filter).length)) return { sql: "1=1", args, anchored: false };
-  const sql = walk(filter, 1);
+  const sql = walk(filter, 1, true);
   const named = anchors(entity, filter as Filter);
   // A county outside the nine is a value only where every dataset one top-level condition names carries it.
   for (const [fips, value] of outside) {
     if (!named.some((ids) => ids.length > 0 && ids.every((id) => extraCounties[id]?.[fips]))) throw unknownCounty(value);
   }
-  return { sql, args, anchored: named.length > 0 };
+  return { sql, args, anchored: named.length > 0, leaves };
 }
 
 /** The datasets each top-level measure or dataset condition names. One such condition lets an index bound the read. */
@@ -193,35 +208,117 @@ export function targets(filter: unknown): { datasets: string[]; measures: string
   const node = filter as Filter | undefined;
   const top = node?.op === "and" && Array.isArray(node.content) ? node.content as Filter[] : node ? [node] : [];
   const named = (field: string) => [...new Set(top.filter((f) => (f?.op === "=" || f?.op === "in") && (f.content as Leaf)?.field === field)
-    .flatMap((f) => (f.content as Leaf).value).filter((v): v is string => typeof v === "string"))].slice(0, 40);
+    .flatMap((f) => (f.content as Leaf).value).filter((v): v is string => typeof v === "string"))];
   return { datasets: named("dataset_id"), measures: named("measure_id") };
 }
 
-export type QueryRequest = { filters?: unknown; fields?: string[]; sort?: string[]; from?: number; size?: number; facets?: string[] };
+export type QueryRequest = { filters?: unknown; fields?: string[]; sort?: string[]; from?: number; size?: number; facets?: string[]; format?: "json" | "csv" };
 
-/** Read a request from query parameters (GET) or a JSON body (POST). */
-export async function readRequest(request: Request, url: URL): Promise<QueryRequest> {
-  const list = (v: unknown) => typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : Array.isArray(v) ? v.map(String) : undefined;
-  let source: Record<string, unknown>;
-  if (request.method === "POST") {
-    if (!(request.headers.get("content-type") ?? "").includes("application/json")) throw new QueryError("POST a JSON body.");
-    const body = await request.text();
-    if (body.length > 32_768) throw new QueryError("The request body is too large.");
-    try { source = JSON.parse(body); } catch { throw new QueryError("The body is not valid JSON."); }
-    if (!source || typeof source !== "object" || Array.isArray(source)) throw new QueryError("The body must be a JSON object.");
-  } else {
-    source = Object.fromEntries(url.searchParams);
-    if (typeof source.filters === "string") {
-      try { source.filters = JSON.parse(source.filters as string); } catch { throw new QueryError("filters is not valid JSON."); }
+const hint = 'Use a single filters object. For example, filters={"op":"and","content":[{"op":"=","content":{"field":"dataset_id","value":"regional:cdc-swc5-untb"}},{"op":"=","content":{"field":"county","value":"Philadelphia"}}]}.';
+const queryKeys = ["filters", "fields", "sort", "from", "size", "facets", "format"];
+const campaign = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]);
+
+function onlyKeys(obj: object, allowed: string[]) {
+  for (const key of Object.keys(obj)) if (!allowed.includes(key))
+    throw new QueryError(`Unexpected parameter "${key}". ${key === "release" ? "Use /api/data/v1/provenance for release lookups." : hint}`);
+}
+
+// JSON.parse validates syntax but keeps only the final occurrence of each key.
+// Tokenize strings in full so braces, escaped keys and quoted text stay distinct.
+function uniqueJson(raw: string, label: string) {
+  let result;
+  try { result = JSON.parse(raw); } catch { throw new QueryError(label + " is not valid JSON."); }
+  const stack: Set<string>[] = [];
+  for (const [token, suffix] of raw.matchAll(/"(?:[^"\\]|\\[\s\S])*"(\s*:)?|[{}]/g)) {
+    if (token === "{") stack.push(new Set());
+    else if (token === "}") stack.pop();
+    else if (suffix) {
+      const key = JSON.parse(token.slice(0, -suffix.length));
+      const seen = stack.at(-1)!;
+      if (seen.has(key)) throw new QueryError(`Repeated JSON member "${key}". ${hint}`);
+      seen.add(key);
     }
   }
+  return result;
+}
+
+export async function readRequest(request: Request, url: URL): Promise<QueryRequest> {
+  const post = request.method === "POST";
+  let source: Record<string, unknown> = Object.create(null);
+  for (const [key, value] of url.searchParams) {
+    if (campaign.has(key)) continue;
+    if (post && key !== "format") throw new QueryError(`Put "${key}" inside the POST body. ${hint}`);
+    if (Object.hasOwn(source, key) && source[key] !== value) throw new QueryError(`Conflicting "${key}" parameters. ${hint}`);
+    source[key] = value;
+  }
+  if (post) {
+    if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") throw new QueryError("POST a JSON body.");
+    const body = await request.text();
+    if (body.length > 32_768) throw new QueryError("The request body is too large.");
+    const data = uniqueJson(body, "The body");
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new QueryError("The body must be a JSON object.");
+    if (source.format !== undefined && data.format !== undefined && source.format !== data.format) throw new QueryError("Conflicting format parameters.");
+    source = { ...source, ...data };
+  }
+  onlyKeys(source, queryKeys);
+  if (!post && typeof source.filters === "string") source.filters = uniqueJson(source.filters, "filters");
+  const format = source.format;
+  if (format !== undefined && format !== "" && format !== "json" && format !== "csv") throw new QueryError("Use format=json or format=csv.");
+  const list = (v: unknown, name: string) => {
+    if (v === undefined || v === "") return undefined;
+    const parts = typeof v === "string" ? v.split(",") : v;
+    if (!Array.isArray(parts) || parts.some((part) => typeof part !== "string" || !part.trim() || part.includes(",")))
+      throw new QueryError(`${name} must be a list of field names.`);
+    return [...new Set<string>(parts.map((part: string) => part.trim()))];
+  };
   const number = (v: unknown, name: string) => {
     if (v === undefined || v === "") return undefined;
-    const n = Number(v);
-    if (!Number.isInteger(n) || n < 0) throw new QueryError(`${name} must be a whole number.`);
-    return n;
+    if (!(typeof v === "number" || typeof v === "string" && /^\d+$/.test(v)) || !Number.isSafeInteger(Number(v)) || Number(v) < 0)
+      throw new QueryError(`${name} must be a whole number.`);
+    return Number(v);
   };
-  return { filters: source.filters, fields: list(source.fields), sort: list(source.sort), from: number(source.from, "from"), size: number(source.size, "size"), facets: list(source.facets) };
+  return { filters: source.filters, fields: list(source.fields, "fields"), sort: list(source.sort, "sort"), from: number(source.from, "from"),
+    size: number(source.size, "size"), facets: list(source.facets, "facets"), format: format || "json" };
+}
+
+export const observationKey = ["measure_id", "geo_id", "period", "sex", "race", "age", "other"];
+
+export function queryFields(entity: Entity, query: QueryRequest) {
+  const chosen = query.fields?.length ? query.fields : Object.keys(fields[entity]);
+  for (const f of chosen) if (!Object.hasOwn(fields[entity], f)) throw new QueryError(`Unknown field "${f}". See /api/data/v1/_mapping.`);
+  return [...new Set([...chosen, "dataset_id"])];
+}
+
+/** Serialize the validated page and an unprojected version with identical ordering. */
+export function queryLinks(origin: string, entity: Entity, query: QueryRequest) {
+  const outside = new Map<string, string>();
+  const normalize = (node: Filter): Filter => {
+    if (Array.isArray(node.content)) return { op: node.op, content: node.content.map(normalize) };
+    const { field, value } = node.content as Leaf;
+    const convert = (v: unknown) => node.op === "is" || node.op === "not" ? v : scalar(entity, field, v, outside);
+    return { op: node.op, content: { field, value: Array.isArray(value) ? value.map(convert) : convert(value) } };
+  };
+  const selection = { filters: normalize(query.filters as Filter), fields: queryFields(entity, query),
+    sort: (query.sort ?? []).map(s => s.includes(":") ? s : s + ":asc"), facets: query.facets ?? [],
+    from: query.from ?? 0, size: Math.min(query.size ?? limits.defaultSize, limits.size) };
+  const params = new URLSearchParams({ filters: JSON.stringify(selection.filters), size: String(selection.size), from: String(selection.from) });
+  if (selection.sort.length) params.set("sort", selection.sort.join(","));
+  if (selection.facets.length) params.set("facets", selection.facets.join(","));
+  const path = origin + "/api/data/v1/" + entity + "?";
+  const detail_api = path + params;
+  if (query.fields?.length) params.set("fields", selection.fields.join(","));
+  const page_api = path + params;
+  // Percent encoding can push a valid JSON request past the 16 KiB URL
+  // limit. Keep the original filters, omit defaults and compact lists so
+  // the replay stays within the POST body limit even near that boundary.
+  if (page_api.length > 16_384) {
+    const post_body = {
+      filters: query.filters, fields: query.fields?.join(","), sort: query.sort?.join(","),
+      facets: query.facets?.join(","), from: query.from, size: query.size,
+    };
+    return { selection, post_api: origin + "/api/data/v1/" + entity, post_body };
+  }
+  return { selection, page_api, detail_api };
 }
 
 const tables: Record<Entity, string> = {
@@ -238,12 +335,12 @@ export function plan(entity: Entity, query: QueryRequest) {
       ? "Name the measures or datasets: add an \"=\" or \"in\" condition on measure_id or dataset_id at the top level of filters. Find them at /api/data/v1/measures."
       : "Name the dataset: add an \"=\" or \"in\" condition on dataset_id at the top level of filters. Find them at /api/data/v1/datasets.");
   const known = fields[entity];
-  const chosen = query.fields?.length ? query.fields : Object.keys(known);
-  for (const f of chosen) if (!known[f]) throw new QueryError(`Unknown field "${f}". See /api/data/v1/_mapping.`);
-  const select = [...new Set([...chosen, "dataset_id"])].map((f) => `${known[f]!.sql} AS ${f}`).join(",");
+  const chosen = queryFields(entity, query);
+  const select = chosen.map((f) => `${known[f]!.sql} AS ${f}`).join(",");
   // Sites sort within their dataset first, so the (dataset_id, name, id) index serves name order.
   const lead = entity === "places" ? "p.dataset_id," : "";
   const order = query.sort?.length ? lead + query.sort.map((s) => {
+    if (s.split(":").length > 2) throw new QueryError("Use field:asc or field:desc.");
     const [name, direction = "asc"] = s.split(":");
     if (!known[name!]?.sortable) throw new QueryError(`Cannot sort by "${name}".`);
     if (direction !== "asc" && direction !== "desc") throw new QueryError("Sort direction is asc or desc.");
@@ -251,6 +348,7 @@ export function plan(entity: Entity, query: QueryRequest) {
   }).join(",") + "," + defaultSort[entity] : defaultSort[entity];
   const size = Math.min(query.size ?? limits.defaultSize, limits.size);
   const from = query.from ?? 0;
+  if (![query.size ?? size, from].every(n => Number.isSafeInteger(n) && n >= 0)) throw new QueryError("size and from must be nonnegative whole numbers.");
   if (from > limits.from) throw new QueryError(`from can be at most ${limits.from}; narrow the filters instead.`);
   // Counts and facets that touch only the values table skip the joins to measures and geographies.
   const lean = entity === "observations" && !/\b[mg]\./.test(where.sql);
@@ -264,7 +362,7 @@ export function plan(entity: Entity, query: QueryRequest) {
   // geography membership before slicing, even if a load left an orphaned row.
   // Unary plus keeps SQLite from probing every measure/geography pair.
   // The outer joins now have to fetch labels for at most one page.
-  const lateLabels = lean && query.sort?.length && order.startsWith("o.value ") &&
+  const lateLabels = lean && query.sort?.length && order.startsWith(fields.observations.value!.sql + " ") &&
     !/\b[mg]\./.test(order) && targets(query.filters).datasets.length > 0;
   const page = lateLabels
     ? `WITH page AS MATERIALIZED (

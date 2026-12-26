@@ -2,6 +2,7 @@ import { adjustment, estimateParts, observationPeriod, placesReleases } from "..
 import { commonsPath, findMeasures, geoLabels, type CommonsDb } from "../data/commons";
 import { browsePath, noProjects } from "./public-directory-data";
 import { renderDirectoryPage, type DirectoryNav } from "./public-directory-page";
+import { publishedShortcuts, shortcuts } from "./public-directory-shortcuts";
 import { interpretQuestion } from "./public-directory-query";
 import { html, searchInput } from "./public-directory-ui";
 
@@ -138,6 +139,30 @@ function hits(title: string, rows: Hit[]) {
     `<li><a href="${html(row.href)}">${html(row.title)}</a>${row.source ? `<br><span class="muted">${html(row.source)}</span>` : ""}</li>`).join("")}</ul></section>`;
 }
 
+// Keep a state or county code attached to its name before making any local links,
+// including filtered research redirects. Distinguish ordinary words like "in".
+const states = /^(?:alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|district of columbia|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new (?:hampshire|jersey|mexico|york)|north (?:carolina|dakota)|ohio|oklahoma|oregon|pennsylvania|rhode island|south (?:carolina|dakota)|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|puerto rico|al|ak|az|ar|ca|co|ct|de|dc|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr)\b/i;
+function conflictingLocation(query: string, question: Question) {
+  const text = query.normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ");
+  return question.counties.some(({ name, fips }) => {
+    const county = new RegExp(`\\b${name}(?: county)?\\b`, "gi");
+    for (const hit of text.matchAll(county)) {
+      const tail = text.slice(hit.index + hit[0].length).trim();
+      const suffix = tail.replace(/^in (?=\w)/i, "");
+      const state = states.exec(suffix)?.[0];
+      const connector = state && /^(or|in)$/i.test(state) && question.counties.some(c =>
+        suffix.toLowerCase().startsWith(state.toLowerCase() + " " + c.name.toLowerCase()));
+      if (state && !connector && !/^(in|or|me|hi|ok|id)$/.test(state) &&
+          !(fips.startsWith("42") ? /^(pa|pennsylvania)$/i : /^(nj|new jersey)$/i).test(state)) return true;
+      // Five digits alone might be a ZIP code. Only a labeled FIPS identifies a county.
+      const code = /^fips (\d{5})\b/i.exec(suffix.slice(state?.length ?? 0).trim())?.[1]
+        ?? /\bfips (\d{5}) $/i.exec(text.slice(0, hit.index))?.[1];
+      if (code && code !== fips) return true;
+    }
+    return false;
+  });
+}
+
 /** Interpret one bounded reader question and open the same public charts, maps and filtered research pages as browsing. */
 export async function serveDirectorySearch(request: Request, db: CommonsDb | undefined, origin: string, nonce: string | undefined, nav: DirectoryNav, assetVersion?: string) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
@@ -158,13 +183,28 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
 
   const literal = `${browsePath}?${new URLSearchParams({ q: query })}`;
   const original = `<a href="${html(literal)}">Search the original wording</a>`;
+  if (nav.commons && !question.explicitKind) {
+    const published = publishedShortcuts(query, !!nav.publications);
+    if (published.length) return page(hits("Data Commons", published) + `<p>${original}</p>`);
+  }
+  if (conflictingLocation(query, question)) return page(`<p>Those location details do not match a county in the nine-county Delaware Valley. ${original}.</p>`);
   const closed = question.unavailable.length ? `<p>Unavailable in this directory: ${html(question.unavailable.join(", "))}.</p>` : "";
   if (question.alternatives.length) return page(`${closed}${hits("Research listings", question.alternatives.map((r) => ({ ...r, source: "" })))}<p>${original}</p>`);
   if (closed) return page(`${closed}<p><a href="${html(question.researchPath)}">Search available research</a></p><p>${original}</p>`);
 
-  // An explicit research kind or institution goes straight to the normal directory results.
-  // Its own handler enforces visibility, removals, and the current data revision.
-  if (question.researchFirst || !nav.commons || !db || !question.terms.length || question.terms.length > 8) return redirect(question.researchPath);
+  // Explicit requests for papers, trials, datasets and software keep their directory filters.
+  if (!nav.commons || !db || question.explicitKind) return redirect(question.researchPath);
+  const researchLinks = `<section class="record-section"><h2>Research listings</h2><p><a href="${html(question.researchPath)}">Search the research directory</a>${question.researchPath !== literal ? " · " + original : ""}</p></section>`;
+  let suggested = "", warning = "";
+  try {
+    suggested = hits("Data Commons", await shortcuts(db, query, !!nav.publications));
+  } catch {
+    // An unavailable hospital roster must not hide the existing measures or research paths.
+    warning = "<p>Hospital search is temporarily unavailable.</p>";
+  }
+  if (question.researchFirst || !question.terms.length || question.terms.length > 8)
+    return suggested ? page(suggested + researchLinks) : redirect(question.researchPath);
+
   const measurePage = Math.max(1, Math.min(maxPage, Number.parseInt(params.get("page") ?? "", 10) || 1));
   const offset = (measurePage - 1) * pageSize;
   let sites: Hit[], measures: Measures, snapshots: Map<string, Snapshot>, total: number;
@@ -178,7 +218,7 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
     sites = lists;
     total = found.total;
   } catch {
-    return page(`<p>Data Commons search is temporarily unavailable. <a href="${html(question.researchPath)}">Search the research directory</a>.</p>`);
+    return page(suggested + "<p>Measure and map search is temporarily unavailable.</p>" + researchLinks);
   }
   const pageUrl = (index: number) => {
     const selection = new URLSearchParams({ q: query });
@@ -194,12 +234,13 @@ export async function serveDirectorySearch(request: Request, db: CommonsDb | und
   const browseFinances = /\b(?:finances?|financials?|filings?|revenue|990)\b/.test(question.text) && /\b(?:hospitals?|irs|990)\b/.test(question.text)
     ? `<p><a href="${commonsPath}?view=finances">Browse hospital finances for all counties and fiscal years</a></p>` : "";
   if (!sites.length && !measures.length && !browseFinances) {
+    if (suggested) return page(suggested + researchLinks);
     if (question.researchPath === literal) return redirect(literal);
-    return page(noMatches(question, research, original, nav));
+    return page(warning + noMatches(question, research, original, nav));
   }
   const place = question.counties.map((c) => c.name).join(" and ");
   const coverage = [place && (place + (question.counties.length === 1 ? " County" : " counties")), question.period].filter(Boolean).join(" · ");
-  return page(`${coverage && (sites.length || measures.length) ? `<p class="muted">Showing data for ${html(coverage)}</p>` : ""}
+  return page(`${suggested}${warning}${coverage && (sites.length || measures.length) ? `<p class="muted">Showing data for ${html(coverage)}</p>` : ""}
     ${hits("Service site maps", sites)}${measureResults(measures, snapshots, question, pager)}${browseFinances}
     <section class="record-section"><h2>Research listings</h2><p>${research}</p>
     ${query.toLowerCase() !== question.text && question.researchPath !== literal ? `<p>${original}</p>` : ""}</section>`);

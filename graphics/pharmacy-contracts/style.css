@@ -1,0 +1,60 @@
+:root { --ink3: light-dark(#c9c4b6, #575961); --ink2: light-dark(#e6e2d8, #2b2d34); }
+main { --m: 104px; position: relative; width: 100%; max-width: none; margin: 0; padding: 24px 0 0; min-height: 100vh; display: flex; flex-direction: column; }
+main.mid { --m: 40px; } main.phone { --m: 16px; padding-top: 18px; } main.low { padding-top: 14px; }
+#top { padding: 0 var(--m); } h1 { font-size: var(--t-4); line-height: 1.1; letter-spacing: -.03em; } #what { margin-top: 6px; font-size: var(--t-2); line-height: 1.35; }
+.phone h1 { font-size: 30px; } .low h1 { font-size: 30px; }
+#plot { position: relative; flex: none; margin: 0 0 8px; }
+#plot > * { position: absolute; }
+.head { white-space: nowrap; } .head .k-word { font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; }
+.mid .head .k-word { font-size: 18px; } .phone .head .k-word { font-size: var(--t-2); white-space: normal; line-height: 1.45; display: inline; }
+.sum { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; font-size: var(--t-2); } .low .sum { margin-top: 4px; }
+.n { all: unset; position: relative; cursor: pointer; border-radius: 2px; font-variant-numeric: tabular-nums; } .n::before { content: ""; position: absolute; inset: -7px -5px; }
+.n:hover, .n[aria-pressed="true"] { text-decoration: underline 2px; text-underline-offset: .2em; } .n:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; } .n:disabled { cursor: default; text-decoration: none; }
+.sum .n { font-size: var(--t-4); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; } .sum i { font-style: normal; font-size: var(--t-3); }
+.phone .sum { flex-wrap: wrap; gap: 0 6px; } .phone .sum .n { font-size: 28px; } .phone .sum span { width: 100%; font-size: var(--t-1); }
+.parts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 6px; } .parts .n { display: flex; align-items: center; gap: 7px; min-height: 24px; font-size: var(--t-2); } .mid .parts .n { font-size: var(--t-1); } .mid .parts { gap: 2px 13px; } .parts .n::before { inset: -2px -6px; }
+.phone .parts { flex-direction: column; gap: 0; } .phone .parts .n { min-height: 40px; } .phone .parts .n::before { inset: 0 -4px; }
+.parts b { font-weight: 600; } .parts svg { flex: none; }
+svg.sheet { overflow: visible; display: block; touch-action: pan-y; cursor: pointer; } svg.sheet:focus { outline: none; } svg.sheet:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.kept { fill: var(--ink3); } .ended { fill: var(--viz-2); } .began, .between { fill: var(--viz-1); } .before, .after { fill: var(--ink2); }
+.edge { fill: none; stroke: var(--viz-2); stroke-width: 3; } .off { opacity: .16; } .bands path { transition: opacity var(--k-quick); }
+.print { fill: none; stroke: var(--paper); opacity: .7; } .grid { stroke: var(--viz-grid); } .rowline { stroke: var(--line); stroke-dasharray: 1 5; stroke-linecap: round; }
+.cut b { cursor: grab; } .held b { cursor: grabbing; }
+svg text { font: 400 13px var(--sans); fill: var(--text); font-variant-numeric: tabular-nums; }
+.noreg { fill: url(#hatch); } #hatch path, .hatchmark { stroke: var(--field); stroke-width: 1; opacity: .55; }
+.shut { fill: url(#dash); } #dash path, .dashmark { stroke: var(--text); stroke-width: 1.6; opacity: .62; }
+.hot { fill: var(--text); } .halo { fill: var(--paper); }
+.co { font-size: var(--t-2); white-space: nowrap; font-weight: 500; line-height: 24px; } .phone .co, .mid .co { font-size: var(--t-1); font-weight: 600; } .co.dim, .pair.dim { opacity: .5; }
+.pair { display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; font-size: var(--t-2); line-height: 24px; white-space: nowrap; } .pair .to { font-weight: 600; } .mid .pair, .phone .pair { font-size: var(--t-1); } .pair .n::before { inset: -2px -3px; } .phone .pair .n::before { inset: -8px -3px; }
+/* The two dates: one line each down the sheet, held by a block. */
+.cut { width: 0; touch-action: none; cursor: ew-resize; z-index: 3; outline: none; } .cut::before { content: ""; position: absolute; left: -.75px; top: 24px; bottom: 0; width: 1.5px; background: var(--text); }
+.cut { pointer-events: none; } .cut b { pointer-events: auto; } .cut b { position: absolute; top: 0; box-sizing: border-box; height: 24px; padding: 0 8px; background: var(--button); color: var(--button-text); font: 600 13px/24px var(--sans); white-space: nowrap; border-radius: 2px; }
+.cut b::after { content: ""; position: absolute; inset: -9px -4px -4px; }
+.cut b::before { content: ""; display: inline-block; width: 4px; height: 10px; margin-right: 7px; border-inline: 1.5px solid currentColor; vertical-align: -1px; }
+.cut:focus-visible b { outline: 2px solid var(--accent); outline-offset: 2px; } .cut.held { cursor: grabbing; } .cut.held b { background: var(--text); color: var(--paper); }
+.glide .cut { transition: left var(--m-move) var(--m-ease); }
+.none { z-index: 4; padding: 2px 8px; font-size: var(--t-2); background: var(--paper); } .mid .none, .phone .none { font-size: var(--t-1); } .phone .none { max-width: 150px; }
+#foot { position: sticky; bottom: 0; z-index: 4; margin-top: auto; min-height: 58px; padding: 8px 230px 10px var(--m); background: var(--paper); display: flex; align-items: center; }
+.phone #foot { padding: 8px var(--m) 52px; min-height: 100px; align-items: flex-start; }
+#key { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: var(--t-1); } #key span { display: flex; align-items: center; gap: 8px; } .mid #key { gap: 2px 16px; }
+#read { font-size: var(--t-2); line-height: 1.35; } #read b { font-weight: 600; } .phone #read, .mid #read { font-size: var(--t-1); } .asked #key { display: none; }
+.pick { width: 600px; max-width: 100%; } .pick .cols, .pick .k-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 56px 56px; gap: 0 10px; } .pick .cols { padding: 2px 20px 6px; font-size: var(--t-1); line-height: 1.25; align-items: end; } .pick :is(.cols, .k-row) > :not(:first-child) { text-align: right; } .pick .k-row small { font-size: var(--t-1); font-weight: 400; color: var(--text); margin-left: 8px; }
+@media (max-width: 699px) { .pick .cols, .pick .k-row { grid-template-columns: minmax(0, 1fr) 82px 42px 42px; gap: 0 6px; } .pick .k-row, .pick .cols { padding-inline: 14px; font-size: 14px; } .pick .cols { font-size: var(--t-1); } .pick .k-row small { display: block; margin: 0; } }
+.trail h3 { font-size: var(--t-1); margin: 10px 0 4px; } .trail ul { list-style: none; padding: 0; font-size: var(--t-1); } .trail li { padding: 3px 0; }
+@media (prefers-reduced-motion: reduce) { .glide .cut, .bands path { transition: none; } }
+
+#top { padding-bottom: 16px; } .low #top { padding-bottom: 10px; } .phone #top { padding-bottom: 14px; }
+.pair { transform: translateX(-100%); } .phone .pair { z-index: 4; } .phone .pair .n, .phone .pair span { background: var(--paper); }
+.phone .sum span { display: none; } .phone .parts { margin-top: 2px; } .phone .parts .n { min-height: 34px; font-size: var(--t-1); } .phone .parts .n::before { inset: -3px -4px; }
+.phone #foot { position: relative; }
+.low .sum .n { font-size: 28px; }
+.stamp.n { position: absolute; z-index: 4; box-sizing: border-box; padding: 0 1px; height: 15px; font: 600 13px/15px var(--sans); white-space: nowrap; color: var(--viz-2); background: linear-gradient(var(--paper), var(--paper)) 0 2px / 100% 12px no-repeat; } .stamp.n::before { inset: -3px -4px; } .stamp.in { padding: 0 6px; color: var(--paper); background: var(--viz-2); }
+.lead { fill: none; stroke: var(--viz-2); stroke-width: 1; } .fade { fill: url(#fade); pointer-events: none; } #fade stop { stop-color: var(--paper); }
+.reg { font-size: var(--t-1); line-height: 18px; white-space: nowrap; }
+/* The second drawing repeats the two dates in plain ink: one pair of handles leads. */
+.cut.twin b { background: var(--paper); color: var(--text); padding-inline: 4px; } .cut.twin.held b { background: var(--text); color: var(--paper); }
+.low #top { display: flex; align-items: baseline; gap: 20px; } .low #what { margin: 0; }
+.days .k-row { display: flex; justify-content: space-between; gap: 24px; } .days .gone { color: var(--viz-2); font-weight: 600; }
+.phone .stamp.n::before { inset: -7px -5px; }
+.low { padding-top: 10px !important; } .low #top { padding-bottom: 6px; } .low .parts { margin-top: 2px; row-gap: 0; } .low .parts .n { min-height: 22px; }
+.low h1 { white-space: nowrap; } .low.mid #what { font-size: var(--t-1); }

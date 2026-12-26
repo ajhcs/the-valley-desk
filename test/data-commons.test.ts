@@ -79,6 +79,20 @@ test("reviewed Commons records carry only loaded sources and paginate on a stabl
   assert.deepEqual(next.records[0].fields, { value: null });
   const filtered = await (await get("/records?track=health-measures&county_fips=34015")).json();
   assert.deepEqual(filtered.records, []);
+  const aligned = await get("/records?track=health-measures&county=Gloucester&county_fips=34015");
+  assert.deepEqual((await aligned.json()).records, filtered.records);
+  for (const suffix of [
+    "/records?county=Philadelphia&county_fips=34015",
+    "/records?county_fips=42101&county_fips=34015",
+    "/records?county_fips=34015&county=Philadelphia",
+    "/hospital-finances?county=Bucks&cms_county=42101",
+    "/hospital-finances?cms_county=42101&cms_county=42017",
+    "/hospital-prices?county=Bucks&county=Philadelphia",
+  ]) {
+    const denied = await get(suffix);
+    assert.equal(denied.status, 400, suffix);
+    assert.match(await denied.text(), /Conflicting county/);
+  }
   const csv = await get("/records?source_id=cms-test&size=1&format=csv");
   assert.equal(csv.headers.get("x-next-after"), "health-measures:r1");
   assert.equal(csv.headers.get("x-data-notice"), "Publisher attribution");
@@ -364,7 +378,8 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   assert.doesNotMatch(other, /CDC release|Survey year/);
 
   const pastTheEnd = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&page=9");
-  assert.match(pastTheEnd, /No values match these filters/);
+  assert.match(pastTheEnd, /No rows on this page.*page=1">Return to first page/);
+  assert.doesNotMatch(pastTheEnd, /No values match these filters/);
   assert.doesNotMatch(pastTheEnd, /CDC PLACES 2025 coverage/);
   assert.match(pastTheEnd, /Source: CDC\. No endorsement\./, "the source notice stays on an out-of-range page");
   const empty = await text("/discover/data?measure=cdc-swc5-untb%2Fobesity-ageadjprv&page=9");

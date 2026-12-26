@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import worker from "../worker.js";
 import { openApiDocument, openApiPath } from "../src/ingest/public-directory-openapi";
 import { jsonAlternate } from "../src/ingest/public-directory-page";
@@ -50,11 +51,13 @@ test("the OpenAPI document lists every /api/directory route the code defines", a
   literals.delete(directoryNotificationPath);
   assert.ok(literals.size >= 6, "found the route constants");
   // Outside /api/directory/, the document may describe only the routes allowed here.
-  const allowedElsewhere = ["/api/data/v1/provenance"];
+  const allowedElsewhere = ["/api/data/v1/provenance", "/api/data/v1/search", "/api/data/v1/resolve", "/api/data/v1/datasets", ...["graphics", "answers"].flatMap(name =>
+    ["", "/{slug}", "/{slug}/{edition}"].map(suffix => "/api/data/v1/" + name + suffix))].sort();
   assert.deepEqual(Object.keys(doc.paths).filter((path) => !path.startsWith("/api/directory/")).sort(), allowedElsewhere);
   const documented = Object.keys(doc.paths).filter((path) => path.startsWith("/api/directory/")).sort();
   const expected = [...literals].flatMap((path) => (path.endsWith("/listings") ? [path] : [path, path + "/{id}"])).sort();
-  assert.deepEqual(documented, expected);
+  expected.push("/api/directory/drawings/journals", "/api/directory/drawings/studies", "/api/directory/drawings/studies/cohorts");
+  assert.deepEqual(documented, expected.sort());
   // Each documented route is a JSON route of the directory handler.
   for (const path of documented) {
     const example = doc.paths[path].get.parameters.find((p: { in: string }) => p.in === "path")?.example;
@@ -158,4 +161,95 @@ test("the clinical study schema describes the stored registry detail and leaves 
     "lead_regional", "stale_recruiting", "topic", "topic_assigned_by"]) assert.ok(study[name], name);
   assert.deepEqual(Object.keys(study.sites.items.properties).sort(), ["city", "county", "display_name", "facility", "kind", "state", "status", "zip"]);
   for (const name of ["eligibility", "contacts", "investigators", "conditions_mesh_ancestors", "topic_basis"]) assert.ok(!(name in study), name);
+});
+
+test("Commons discovery documents the Worker selectors, dataset links and CSV columns", async t => {
+  const sql = new DatabaseSync(":memory:");
+  t.after(() => sql.close());
+  for (const file of readdirSync("migrations-data").sort()) {
+    if (file.endsWith(".sql")) sql.exec(readFileSync("migrations-data/" + file, "utf8"));
+  }
+  sql.exec(`
+    INSERT INTO commons_unified_release(id,generation,revision,loaded,about) VALUES(1,1,'r1','2026-12-01','{}');
+    INSERT INTO commons_search(name,terms,generation,kind,id,weight) VALUES('Sleep','Health',1,'dataset','regional:sleep',1);
+    INSERT INTO datasets(id,title,publisher,source_url,citation,kind,loaded,row_count,revision)
+      VALUES('regional:sleep','Sleep','Example','https://example.org','Example','observations','2026-12-01',1,'r1');
+  `);
+  const db = { prepare(text: string) {
+    const all = async (...args: string[]) => ({ results: sql.prepare(text).all(...args) });
+    return { all, bind: (...args: string[]) => ({ all: () => all(...args) }) };
+  } };
+  const base = "/api/data/v1/";
+  const get = (path: string) => worker.fetch(new Request(new URL(path, origin + base)), { ...env, VALLEY_DATA_DB: db }, {});
+  for (const [path, key, params] of [
+    ["search?q=sleep", "results", ["q", "kind", "county", "system", "size", "format"]],
+    ["resolve?id=regional%3Asleep", "matches", ["id"]],
+    ["datasets", "datasets", []],
+  ] as const) {
+    const operation = doc.paths[base + path.split("?")[0]].get;
+    assert.deepEqual(operation.parameters.map((p: any) => p.name), params);
+    if (params.length) assert.equal(operation.parameters[0].required, true);
+    const ref = operation.responses[200].content["application/json"].schema.$ref;
+    const schema = doc.components.schemas[ref.split("/").pop()];
+    const body = await (await get(path)).json();
+    for (const name of schema.required) assert.ok(Object.hasOwn(body, name), name);
+    const item = schema.properties[key].items;
+    const row = body[key][0];
+    for (const name of item.required) assert.ok(Object.hasOwn(row, name), name);
+    assert.equal(item.properties.provenance.format, "uri");
+    assert.equal(row.provenance, origin + base + "provenance?dataset_id=regional%3Asleep");
+    assert.equal((await get(row.provenance)).status, 200);
+    const prefix = key === "datasets" ? "/discover" : "/api/directory";
+    assert.equal(row.page ?? row.href, origin + prefix + "/regional-data/regional%3Asleep");
+  }
+  assert.ok(doc.paths[base + "search"].get.responses[200].content["text/csv"]);
+  const csv = await (await get("search?q=sleep&format=csv")).text();
+  assert.equal(csv.split(/\r?\n/)[0], "kind,id,name,county_fips,county,href");
+  for (const path of ["resolve", "resolve?id=a&id=b", "resolve?id=a&kind=dataset", "search?q=heart&kind=code&county=Bucks"]) {
+    assert.equal((await get(path)).status, 400, path);
+  }
+});
+
+test("published comparison examples resolve through the Worker, including dated evidence links", async () => {
+  const get = (path: string, method = "GET") => worker.fetch(new Request(new URL(path, origin), { method }), env, {});
+  const spec = await (await get(openApiPath)).json();
+  for (const name of ["graphics", "answers"]) {
+    const base = "/api/data/v1/" + name;
+    for (const path of [base, base + "/{slug}", base + "/{slug}/{edition}"]) {
+      const operation = spec.paths[path].get;
+      let example = path;
+      for (const param of operation.parameters) {
+        if (param.in === "path") example = example.replace("{" + param.name + "}", param.example);
+        else if (param.example) example += "?" + new URLSearchParams({ [param.name]: param.example });
+      }
+      const response = await get(example);
+      assert.equal(response.status, 200, example);
+      if (name === "graphics") {
+        assert.ok(operation.responses[503]);
+        const paused = await worker.fetch(new Request(origin + example), { ...env, COMMONS_GRAPHICS_PAUSED: "true" }, {});
+        assert.equal(paused.status, 503);
+        assert.equal(paused.headers.get("retry-after"), "600");
+      }
+      assert.equal(response.headers.get("access-control-allow-origin"), "*");
+      const body = await response.json();
+      const schema = operation.responses[200].content["application/json"].schema.$ref.split("/").pop();
+      for (const field of spec.components.schemas[schema].required) assert.ok(Object.hasOwn(body, field), example + " " + field);
+      if (path !== base) {
+        assert.deepEqual(await (await get(body.api)).json(), body);
+        if (name === "answers") assert.equal(body.edition, "2025-04-29");
+      } else if (name === "graphics") {
+        assert.ok(body.graphics.some((item: any) => item.id === "emergency-visits"));
+      } else assert.ok(body.questions.some((item: any) => item.id === "overdoses"));
+      const preflight = await get(example, "OPTIONS");
+      assert.equal(preflight.status, 204);
+      assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+      const disabled = await worker.fetch(new Request(origin + example), { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } }, {});
+      assert.equal(disabled.status, 404);
+    }
+  }
+  const matches = await (await get("/api/data/v1/graphics?q=emergency+visits")).json();
+  assert.ok(matches.graphics.some((item: any) => item.id === "emergency-visits"));
+  assert.equal((await get("/api/data/v1/graphics?q=a&q=b")).status, 400);
+  assert.equal((await get("/api/data/v1/answers/overdoses?as_of=2000-01-01")).status, 404);
+  assert.equal((await get("/api/data/v1/answers/overdoses/2025-04-29?as_of=2025-04-30")).status, 400);
 });

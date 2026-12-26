@@ -1,4 +1,5 @@
 import type { CommonsDb } from "./commons";
+import { datasetProvenanceUrl } from "./commons-provenance";
 import { countyNames, QueryError, toCsv } from "./commons-query";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 
@@ -19,7 +20,7 @@ type Cache = { store?: CacheStore; waitUntil?: (work: Promise<unknown>) => void 
 
 const base = "/api/data/v1";
 const textLimit = 200;
-const kinds = ["hospital", "price-file", "county", "340b-entity", "drug", "code", "measure", "dataset"] as const;
+const kinds = ["hospital", "price-file", "county", "340b-entity", "drug", "code", "dataset"] as const;
 const eventKinds = ["audit", "disclosure", "remedy", "policy"] as const;
 const statuses = ["active", "ended", "future"] as const;
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9:._ -]{0,119}$/;
@@ -73,8 +74,14 @@ function oneOf<T extends string>(params: URLSearchParams, name: string, allowed:
 
 /** A county by FIPS or name, as every Commons route should accept it. */
 export function countyParam(params: URLSearchParams, name = "county") {
-  const value = params.get(name);
-  if (value === null) return undefined;
+  const values = params.getAll(name);
+  if (!values.length) return undefined;
+  const codes = new Set(values.map(value => countyValue(value, name)));
+  if (codes.size !== 1) throw new QueryError(`Conflicting ${name} parameters. Supply one county.`);
+  return [...codes][0];
+}
+
+function countyValue(value: string, name: string) {
   if (Object.hasOwn(countyNames, value)) return value;
   const fips = Object.keys(countyNames).find((f) => countyNames[f].toLowerCase() === value.trim().toLowerCase().replace(/ county$/, ""));
   if (!fips) throw new QueryError(`${name} must be one of the nine counties, by name or FIPS (${Object.values(countyNames).join(", ")}).`);
@@ -105,7 +112,7 @@ function href(kind: string, id: string) {
     case "drug": return `${base}/drug-prices/${id}`;
     case "code": { const [system, code] = id.split(":"); return `${base}/codes/${system}/${seg(code ?? "")}`; }
     case "measure": return `${base}/measures?q=${encodeURIComponent(id)}`;
-    case "dataset": return `${base}/datasets`;
+    case "dataset": return `/api/directory/regional-data/${encodeURIComponent(id)}`;
     default: return `${base}/resolve?id=${encodeURIComponent(id)}`;
   }
 }
@@ -152,14 +159,24 @@ function ambiguous(choices: { kind: string; id: string }[], origin: string) {
 }
 
 async function search(db: CommonsDb, generation: number, params: URLSearchParams, origin: string) {
+  const seen = new Set<string>();
+  for (const key of params.keys()) {
+    if (key === "county") continue; // countyParam reconciles equivalent names and FIPS codes.
+    if (!["q", "kind", "system", "size", "format"].includes(key)) throw new QueryError(`Unknown search parameter: ${key}.`);
+    if (seen.has(key)) throw new QueryError(`Supply ${key} only once.`);
+    seen.add(key);
+  }
   const q = text(params, "q");
   const match = q ? ftsQuery(q) : undefined;
   if (!match) throw new QueryError("q needs a word of two or more letters, or a number.");
+  if (params.get("kind") === "measure") throw new QueryError(`Measures use ${base}/measures?q=${encodeURIComponent(q!)}.`);
   const kind = oneOf(params, "kind", kinds);
   const county = countyParam(params);
+  if (kind === "code" && county) throw new QueryError("Billing codes have no county filter. Omit county.");
   const system = text(params, "system", /^[A-Z0-9-]{2,16}$/);
   if (system && kind !== "code") throw new QueryError("A code system requires kind=code.");
   const n = size(params, 20, 50);
+  const output = format(params);
   const where = ["generation=?"]; const args: unknown[] = [generation];
   if (kind) { where.push("kind=?"); args.push(kind); }
   if (county) { where.push("county_fips=?"); args.push(county); }
@@ -170,17 +187,29 @@ async function search(db: CommonsDb, generation: number, params: URLSearchParams
   if (kind !== "code") hits = await rows<Hit>(db, sql("commons_search"), match, ...args, n);
   if ((kind === "code" || (!kind && hits.length < n)) && !county) hits = hits.concat(await rows<Hit>(db, sql("commons_code_search"), match, ...args, n - hits.length));
   const results = hits.map((h) => ({ kind: h.kind, id: h.id, name: h.name, county_fips: h.county_fips,
-    county: h.county_fips ? countyNames[h.county_fips] ?? null : null, href: origin + href(h.kind, h.id) }));
-  if (format(params) === "csv") return csv(results, ["kind", "id", "name", "county_fips", "county", "href"], "commons-search");
+    county: h.county_fips ? countyNames[h.county_fips] ?? null : null, href: origin + href(h.kind, h.id),
+    ...(output === "json" && h.kind === "dataset" ? { provenance: datasetProvenanceUrl(origin, h.id) } : {}) }));
+  if (output === "csv") return csv(results, ["kind", "id", "name", "county_fips", "county", "href"], "commons-search");
   return answer({ q, results, note: results.length === n ? "More may match; narrow with kind or county, or add a word." : null });
 }
 
 async function resolve(db: CommonsDb, generation: number, params: URLSearchParams, origin: string) {
+  for (const key of params.keys()) {
+    if (key !== "id") throw new QueryError(`Unknown resolve parameter: ${key}. Supply only id.`);
+  }
+  if (params.getAll("id").length !== 1) throw new QueryError("Supply exactly one id.");
   const raw = text(params, "id", idPattern);
   if (!raw) throw new QueryError("Give id.");
-  const found = await rows<{ kind: string; id: string }>(db, "SELECT kind,id FROM commons_aliases WHERE generation=? AND alias=?", generation, raw.trim().toLowerCase());
+  const alias = raw.trim().toLowerCase();
+  // Regional datasets can change between unified index builds. Use the current
+  // catalog's primary key to return the directory entry and the release history.
+  type Match = { kind: string; id: string };
+  const found = alias.startsWith("regional:")
+    ? await rows<Match>(db, "SELECT 'dataset' AS kind,id FROM datasets WHERE id=?", alias)
+    : await rows<Match>(db, "SELECT kind,id FROM commons_aliases WHERE generation=? AND alias=?", generation, alias);
   if (!found.length) return notFound("No entity has this identifier. Try /search?q=.");
-  return answer({ id: raw, matches: found.map((f) => ({ ...f, href: origin + href(f.kind, f.id) })) });
+  return answer({ id: raw, matches: found.map((f) => ({ ...f, href: origin + href(f.kind, f.id),
+    ...(f.kind === "dataset" ? { provenance: datasetProvenanceUrl(origin, f.id) } : {}) })) });
 }
 
 const hospitalStatuses = ["open", "closed", "program", "unit", "all"] as const;
@@ -194,11 +223,39 @@ export function hospitalCsv(items: Row[]) {
       "has_prices", "has_drug_prices", "has_finances", "has_quality", "has_program_340b", "parent", "href"], "commons-hospitals");
 }
 
+// The roster identifies pa:campus-christianacare-aston by a shared price file
+// (scripts/regional-data/hospital-coverage/roster/identities.jsonl). Preserve that narrower evidence.
+// Older list rows count direct links only. Read each card's reviewed, same-generation
+// campus list by primary key, without loading prices, records or inpatient statistics.
+function linkedSites(sites: Row[]) {
+  return [...new Map(sites.filter(s => s.site_id).map(s => [s.site_id, {
+    ...s, relationship: s.site_id === "pa:campus-christianacare-aston" ? "shared-price-file" : s.relationship,
+  } as Row])).values()];
+}
+
+export const campusScope = "Aston and West Grove share a price file. This does not establish that they report Medicare quality, beds or costs together.";
+
 async function hospitalRows(db: CommonsDb, generation: number, origin: string, low = "", strict = false, limit?: number) {
-  const found = await rows<Body & { key: string }>(db,
-    `SELECT key,body FROM commons_entity_items WHERE generation=? AND kind='list' AND id='hospitals' AND collection='rows' AND key${strict ? ">" : ">="}? AND key<? ORDER BY key${limit ? " LIMIT ?" : ""}`,
+  const found = await rows<Body & { key: string; linked: string | null }>(db,
+    `SELECT i.key,i.body,json_extract(h.body,'$.covers.campuses') AS linked
+      FROM commons_entity_items i LEFT JOIN commons_entities h
+        ON h.generation=i.generation AND h.kind='hospital' AND h.id=json_extract(i.body,'$.id')
+      WHERE i.generation=? AND i.kind='list' AND i.id='hospitals' AND i.collection='rows'
+        AND i.key${strict ? ">" : ">="}? AND i.key<? ORDER BY i.key${limit ? " LIMIT ?" : ""}`,
     generation, low, "\uffff", ...(limit ? [limit] : []));
-  return found.map((r) => ({ ...parse(r, origin), _key: r.key } as Row & { _key: string }));
+  return found.map(r => {
+    const row = parse(r, origin);
+    const campuses = linkedSites(JSON.parse(r.linked || "[]")).filter(s => s.kind === "campus");
+    if (campuses.length) {
+      row.campuses = campuses;
+      row.counties = [...new Set([row.county_fips, ...((row.counties as string[]) ?? []), ...campuses.map(s => s.county_fips)]
+        .filter(code => typeof code === "string" && Object.hasOwn(countyNames, code)))];
+      const elsewhere = campuses.filter(s => s.county_fips && s.county_fips !== row.county_fips);
+      if (elsewhere.length) row.elsewhere = elsewhere;
+      if (campuses.some(s => s.relationship === "shared-price-file")) row.reporting_note = campusScope;
+    }
+    return { ...row, _key: r.key } as Row & { _key: string };
+  });
 }
 
 /** The directory needs the whole regional roster for its counts, sorts and export.
@@ -256,7 +313,19 @@ async function hospitals(db: CommonsDb, generation: number, route: string, param
   const found = await lookup(db, generation, "hospital", id);
   if (found.choices) return ambiguous(found.choices, origin);
   if (!found.body || !found.id) return notFound("No hospital has this identifier. Try /search?q=&kind=hospital.");
-  if (!sub) return answer(parse(found.body, origin));
+  if (!sub) {
+    const card = parse(found.body, origin);
+    const covers = card.covers as Row | undefined;
+    if (covers && Array.isArray(covers.campuses)) {
+      const sites = linkedSites(covers.campuses);
+      covers.campuses = sites;
+      covers.count = sites.filter(s => s.kind === "campus").length;
+      if (sites.some(s => s.relationship === "shared-price-file")) covers.note = campusScope;
+      card.counties = [...new Set([card.county_fips, ...((card.counties as string[]) ?? []),
+        ...sites.filter(s => s.kind === "campus").map(s => s.county_fips)].filter(code => typeof code === "string" && Object.hasOwn(countyNames, code)))];
+    }
+    return answer(card);
+  }
   return contractPharmacies(db, generation, found.id, params, origin, `${base}/hospitals/${seg(found.id)}/contract-pharmacies`);
 }
 
@@ -325,7 +394,18 @@ async function counties(db: CommonsDb, generation: number, route: string, origin
   if (parts.length > 1) return notFound("Unknown county route.");
   const fips = countyParam(new URLSearchParams({ county: parts[0] }));
   const row = fips && await entity(db, generation, "county", fips);
-  return row ? answer(parse(row, origin)) : notFound("No card for this county.");
+  if (!row) return notFound("No card for this county.");
+  const card = parse(row, origin);
+  // Earlier stored cards included a URL with only a county condition. It
+  // cannot be executed until a measure is selected.
+  const links = card.links as Row | undefined;
+  if (links) delete links.observations;
+  card.observations_template = { path: origin + base + "/observations", requires: "measure_id", filters: { op: "and", content: [
+    { op: "=", content: { field: "county", value: fips } },
+    { op: "=", content: { field: "measure_id", value: "{measure_id}" } },
+  ] } };
+  card.observations_note = "Replace {measure_id} with a measure from /api/data/v1/measures. Send the complete filters object as a single parameter.";
+  return answer(card);
 }
 
 const unavailable = () => answer({ error: "commons_unified_unavailable", message: "The unified Commons layer is not loaded yet." }, 503);
@@ -382,8 +462,8 @@ export function unifiedMapping() {
     identifiers: "A hospital is facility:<CCN>. A bare CCN, provider:/reporter:cms-cost-report:<CCN>, a price-file id, a roster site id, a 340B id and (where it files for one hospital) an EIN all resolve to it. Counties take a name or FIPS everywhere.",
     conventions: "Lists page with after → next_after and an absolute next URL; size 1–100 (default 50); format=csv on lists; errors are {error, message}; links in answers are absolute.",
     routes: {
-      "/search?q=&kind=&county=&size=&format=": "Names of hospitals, sites, price files, counties, 340B entities and drugs, then public titles of billing codes (never CPT, NUBC, ADA or APR-DRG text). kind: " + kinds.join(", ") + ".",
-      "/resolve?id=": "What any identifier names, with links.",
+      "/search?q=&kind=&county=&system=&size=&format=": "Names of hospitals, sites, price files, counties, 340B entities, datasets and drugs, then public titles of billing codes (never CPT, NUBC, ADA or APR-DRG text). kind: " + kinds.join(", ") + ". Use system only with kind=code. Omit county for code searches. Supply each parameter once.",
+      "/resolve?id=": "Resolve one identifier to all matching entities, with links. Regional dataset IDs include a provenance URL. Supply id once and omit other parameters.",
       "/hospitals?county=&after=&size=&format=": "The region's hospitals (Medicare providers), with price-file and 340B flags.",
       "/hospitals/{any id}": "One hospital's card: identity, sites, price files, drug-price summary, 340B, quality and links to every related route.",
       "/hospitals/{any id}/contract-pharmacies?status=&after=&size=&format=": "Its 340B contract pharmacies (status active, ended or future).",

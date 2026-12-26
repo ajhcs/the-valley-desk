@@ -1,0 +1,35 @@
+.data-answer { max-width: 58rem; margin-inline: auto; padding-block: .45rem 3rem; overflow-wrap: anywhere; }
+.data-answer :is(h1,h2,h3) { text-wrap: balance; }
+.data-answer :is(h1,h2) { margin: 1rem 0; }
+.data-answer p { max-width: 76ch; line-height: 1.55; }
+.data-answer section { margin-block-start: 2rem; border-top: 1px solid var(--line); padding-top: .5rem; scroll-margin-top: 5rem; }
+.answer-list { padding-left: 1.2rem; line-height: 1.65; }
+.answer-links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.answer-lookup { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(2,minmax(10rem,1fr)) auto; gap: .75rem; align-items: end; margin-block: 1rem 2rem; }
+.answer-lookup label { display: grid; min-width: 0; gap: .25rem; font-size: .9rem; }
+.answer-lookup select { color: var(--text); background: transparent; font-size: 1rem; padding: .5rem; min-width: 0; width: 100%; border: 1px solid var(--muted); border-radius: .3rem; }
+.answer-value strong { color: var(--accent); font-size: clamp(1.55rem,4vw,2.45rem); margin-right: .5rem; }
+.data-answer .data-table { overflow-wrap: normal; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.data-answer .data-table caption { text-align: left; font-weight: 600; margin-block: 1rem .65rem; }
+.data-answer .data-table :is(td,th) { white-space: normal; text-align: left; }
+.answer-selected { background: var(--row-wash); }
+.answer-range { width: 32%; color: var(--accent); }
+.answer-range svg { display: block; width: 100%; }
+@media(max-width: 55rem) {
+  .answer-lookup { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .answer-lookup :is(label:first-child,button) { grid-column: 1 / -1; }
+}
+@media(max-width: 38rem) {
+  .data-answer .answer-range { display: none; }
+  .joint-answer .data-table { min-width: 22rem; }
+  .data-answer .table-scroll { overflow: auto; }
+  .data-answer { padding-top: 0; }
+  .data-answer .data-table :is(th,td) { padding: .6rem .22rem; font-size: .85rem; }
+}
+.joint-answer .data-table small { display: block; color: var(--muted); white-space: nowrap; }
+@media(min-width:55.01rem) {
+  .joint-answer .answer-lookup { grid-template-columns: 1fr 1fr auto; }
+}
+@media(max-width:55rem) {
+  .joint-answer .answer-lookup label:first-child { grid-column: auto; }
+}

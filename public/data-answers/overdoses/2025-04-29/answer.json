@@ -1,0 +1,72 @@
+{
+  "record_id": "philadelphia-unintentional-overdose-2024@2025-04-29",
+  "evidence_through": "2025-04-29",
+  "place": "Philadelphia PA",
+  "population": "Unintentional drug overdose deaths occurring in Philadelphia",
+  "question": "Did Philadelphia record fewer unintentional overdose deaths in 2023 and again in 2024?",
+  "reviewed": "2026-12-26",
+  "status": "reconstruction",
+  "answer": "Philadelphia recorded 103 fewer unintentional drug overdose deaths in 2023 than in 2022. Preliminary figures suggested another decline in 2024. The city gave no 2024 total in its announcement.",
+  "answerability": {
+    "direction_supported": true,
+    "exact_2024_city_count": false,
+    "can_compute_both_changes": false,
+    "two_declines": "preliminary_second_decline"
+  },
+  "method": "Subtract the previous year’s count. Divide that difference by the previous count for the percentage change, rounded to one decimal. Blank values and nulls never mean zero.",
+  "limits": "This reconstruction uses selected dated city sources. The dates do not establish when totals first became public. Counts alone cannot establish changes in mortality rates or causes of a decline.",
+  "rows": [
+    {
+      "year": 2022,
+      "count": 1413,
+      "unit": "deaths",
+      "change_count": null,
+      "change_percent": null,
+      "status": "reported",
+      "direction": null,
+      "ref": "annual",
+      "url": "https://www.substanceusephilly.com/s/2022_2023-SUPHR-Annual-Surveillance-Report_final.pdf#page=30"
+    },
+    {
+      "year": 2023,
+      "count": 1310,
+      "unit": "deaths",
+      "change_count": -103,
+      "change_percent": -7.3,
+      "status": "reported",
+      "direction": "decrease",
+      "ref": "annual",
+      "url": "https://www.substanceusephilly.com/s/2022_2023-SUPHR-Annual-Surveillance-Report_final.pdf#page=30"
+    },
+    {
+      "year": 2024,
+      "count": null,
+      "unit": "deaths",
+      "change_count": null,
+      "change_percent": null,
+      "status": "direction_only_preliminary",
+      "direction": "decrease",
+      "ref": "statement",
+      "url": "https://www.phila.gov/2025-04-29-health-department-releases-reports-on-overdose-crisis/"
+    }
+  ],
+  "sources": [
+    {
+      "key": "annual",
+      "title": "2022–2023 annual surveillance report",
+      "publisher": "Philadelphia Department of Public Health",
+      "url": "https://www.substanceusephilly.com/s/2022_2023-SUPHR-Annual-Surveillance-Report_final.pdf#page=30",
+      "locator": "Pages 5 and 30",
+      "announced": "2025-04-29",
+      "sha256_checked": "65a24d9d5a8b5d479ef8e54d72b8b926c8fc542a7821ce003961b66299bac6d1"
+    },
+    {
+      "key": "statement",
+      "title": "City announcement of the surveillance reports",
+      "publisher": "Philadelphia Department of Public Health",
+      "url": "https://www.phila.gov/2025-04-29-health-department-releases-reports-on-overdose-crisis/",
+      "locator": "Opening paragraph and list of reports",
+      "published": "2025-04-29"
+    }
+  ]
+}

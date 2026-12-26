@@ -575,3 +575,67 @@ test("history rebuilt one dataset at a time matches the full refresh", async t =
   assert.ok(histories!.length > 2 && coverage!.length > 2);
   assert.deepEqual(read(), [histories, coverage]);
 });
+
+test("a warm organization cache follows an unversioned correction through rebuild", async t => {
+  const { db, d1, lookup, page, api, point } = fixture(t);
+  const kept = new Map<string, Response>();
+  d1.projections = { build: "v1", store: {
+    async match(key: Request) { return kept.get(key.url)?.clone(); },
+    async put(key: Request, response: Response) { kept.set(key.url, response); },
+  } };
+  point("cost/beds", "facility:42101001", 7, "2024");
+  const rebuild = () => {
+    db.exec(readFileSync("ops/stored/organization-dataset.sql", "utf8").replaceAll("{source}", "'regional:cost'"));
+    db.exec(readFileSync("ops/refresh-geo-history.sql", "utf8"));
+  };
+  const query = "unit=organization";
+  rebuild();
+  assert.equal((await lookup(query)).summary.found, 1);
+  assert.equal(kept.size, 1);
+  for (const suppressed of [1, 0]) {
+    db.prepare("UPDATE observations SET suppressed=?,value=?").run(suppressed, suppressed ? null : 7);
+    const label = suppressed ? "Suppressed" : "1 reported";
+    const size = kept.size;
+    for (const pending of [true, false]) {
+      if (!pending) rebuild();
+      assert.equal((await lookup(query)).summary.found, 1 - suppressed);
+      assert.match(await (await page(query)).text(), new RegExp(label));
+      assert.match(await (await api(query)).text(), new RegExp(label));
+      assert.equal(kept.size, pending ? size : size + 1);
+    }
+  }
+});
+
+test("direct record deletions, repeated corrections and line loss cannot reuse warm counts", async t => {
+  const { db, d1, lookup } = fixture(t);
+  const kept = new Map<string, Response>();
+  d1.projections = { build: "v1", store: {
+    async match(key: Request) { return kept.get(key.url)?.clone(); },
+    async put(key: Request, response: Response) { kept.set(key.url, response); },
+  } };
+  const query = "unit=organization";
+  const add = `INSERT INTO commons_records VALUES('1','institutions','schools','school:1','institution','registration',
+    '2020','2021','34007','reported','a','url','a','{"name":"University"}')`;
+  const rebuild = () => db.exec(readFileSync("ops/stored/organization-source.sql", "utf8")
+    .replaceAll("{track}", "'institutions'").replaceAll("{source}", "'schools'"));
+  db.exec(`INSERT INTO commons_sources VALUES('institutions','schools','A','Title','url','url',NULL,'2026','r1',1,1);
+    ${add}`);
+  rebuild();
+  assert.equal((await lookup(query)).summary.found, 1);
+  assert.equal(kept.size, 1);
+  db.exec("DELETE FROM commons_records WHERE id='1'");
+  assert.equal((await lookup(query)).total, 0);
+  db.exec(add);
+  assert.equal((await lookup(query)).summary.found, 1);
+  db.exec("UPDATE commons_records SET status='suppressed' WHERE id='1'");
+  assert.equal((await lookup(query)).summary.found, 0);
+  assert.equal(kept.size, 1);
+  rebuild();
+  assert.equal((await lookup(query)).total, 1);
+  assert.equal(kept.size, 2);
+  db.exec("DELETE FROM organization_lines WHERE source_id='schools'");
+  assert.equal((await lookup(query)).total, 1);
+  assert.equal(kept.size, 3);
+  db.exec("DELETE FROM commons_records; DELETE FROM commons_sources");
+  assert.equal((await lookup(query)).total, 0);
+});

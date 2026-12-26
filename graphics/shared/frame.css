@@ -1,0 +1,56 @@
+/* One small masthead leaves the rest of the page to the drawing. */
+#graphic-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(12px, 2.2vw, 36px);
+  align-items: center;
+  padding-inline: clamp(16px, 3.8vw, 72px);
+  min-height: 44px;
+  font: 500 15px/1.25 var(--sans);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+#graphic-nav a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: inherit; text-decoration: none;
+}
+#graphic-nav .graphic-home { margin-right: auto; font-weight: 600; letter-spacing: -.02em; }
+#graphic-nav .graphic-logo { width: 21px; height: 23px; margin-right: .5em; }
+#graphic-nav .graphic-back { color: var(--accent); }
+#graphic-nav svg { width: 16px; height: 16px; margin-right: 5px; }
+#graphic-nav .graphic-csv {
+  display: none; appearance: none; align-items: center; min-height: 44px;
+  font: inherit; color: var(--accent); text-transform: none;
+  background: none; padding: 0; border: 0; cursor: pointer;
+}
+html[data-ready="1"] #graphic-nav .graphic-csv { display: inline-flex; }
+#graphic-nav .graphic-csv:hover, #graphic-nav a:hover { text-decoration: underline; text-underline-offset: .23em; }
+#graphic-nav :is(a, button):focus-visible, #graphic-opening a:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -2px;
+}
+#graphic-nav time { font-size: 14px; font-variant-numeric: tabular-nums; }
+#graphic-opening {
+  box-sizing: border-box; padding: clamp(28px, 6vw, 72px) clamp(18px, 5vw, 84px) 36px; max-width: 1040px;
+  margin: auto; background: var(--paper); font: 400 clamp(16px, 1.5vw, 20px)/1.5 var(--sans);
+}
+#graphic-opening h1 { font: 600 clamp(30px, 4vw, 56px)/1.1 var(--sans); letter-spacing: -.04em; margin: 0 0 1.1rem; }
+#graphic-opening p { margin: .8em 0; font: inherit; max-width: 62ch; overflow-wrap: anywhere; }
+#graphic-opening .graphic-answer { font: 500 clamp(20px, 2.1vw, 28px)/1.32 var(--sans); }
+#graphic-opening a { color: var(--accent); text-underline-offset: .16em; }
+#graphic-opening #graphic-warning { border-inline-start: 3px solid var(--alternate-4); padding-inline-start: 1em; }
+html[data-ready="pending"] #graphic-opening { position: absolute; inset-inline: 0; z-index: 2; }
+html[data-ready="pending"] body > :not(#graphic-opening, #graphic-nav) { visibility: hidden; }
+html[data-ready="error"] body > :not(#graphic-opening, #graphic-nav) { display: none !important; }
+@media(max-width: 690px) {
+  #graphic-nav { padding-inline: 15px; font-size: 14px; gap: 0 14px; }
+  #graphic-nav time { display: none; }
+}
+@media(max-width: 470px) { #graphic-nav { gap: 0 12px; padding-inline: 12px; } }
+@media(max-width: 386px) {
+  #graphic-nav:has(.graphic-csv) .graphic-home span { display: none; }
+}
+@media(max-width: 335px) { #graphic-nav .graphic-home span { display: none; } }
+@media(prefers-reduced-motion: reduce) {
+  *, *::after, *::before { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

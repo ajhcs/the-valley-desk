@@ -41,7 +41,8 @@ async function unitsOf(db: ResearchDb): Promise<Unit[]> {
   const found = await rows<{ id: string; name: string; parent: string | null }>(db, "SELECT id,json_extract(record,'$.name') name,json_extract(record,'$.parent') parent FROM research_institutions ORDER BY id");
   return found.map(({ id, name, parent }) => ({ id, name, f: JOINED[id] ?? parent ?? id }));
 }
-const pairOf = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
+export const pairOf = (a: string, b: string) => (a < b ? `${a}~${b}` : `${b}~${a}`);
+export const affiliatedPair = (a: string, b: string) => OWN.has(pairOf(a, b));
 const parse = (json: string | null) => (json ? JSON.parse(json) as string[] : []);
 
 /**
@@ -70,20 +71,22 @@ async function papersNaming(db: ResearchDb, units: Unit[]) {
   const newest = Number(last[0].activity.slice(0, 4)), first = new Map(edges.map((e) => [e.y, at.get(e.id)])), edge = starts.map((y) => (first.has(y) ? first.get(y) : ids.length));
   if (edge.some((e) => e === undefined)) throw new ListsPending();
   const yearOf = (i: number) => { let y = 0; while (y < edge.length && i < edge[y]!) y++; return FIRST + y - 1; };
-  const from = edge[newest + 1 - FIRST]!, to = edge[0]!;
+  const from = at.get(last[0].id), to = edge[0]!;
+  if (from === undefined || newest < FIRST) throw new ListsPending();
   // Written by the nightly refresh: every version that is counted as another paper, and the retracted papers. Before it has run once, only preprints are known.
   const exact = more.some((r) => r.field === "versions-kept"), retracted = new Set(more.filter((r) => r.field === "retracted").map((r) => at.get(r.id)));
   const works = new Map<number, number>();
   for (const r of exact ? more.filter((r) => r.field === "version") : versions) { const i = at.get(r.id), w = at.get(r.work); if (i !== undefined && w !== undefined && i !== w) works.set(i, w); }
   // A preprint goes with its article, so it is left out too when only the article is marked retracted.
   for (const [i, w] of works) if (retracted.has(w)) retracted.add(i);
-  return { ids, at, yearOf, last: last[0].activity, exact, works, newest, in: (i: number) => i >= from && i < to && !retracted.has(i),
+  return { ids, at, yearOf, last: last[0].activity, exact, works, newest, in: (i: number) => i >= from && i < to && !retracted.has(i)
+      && (works.get(i) ?? i) >= from && (works.get(i) ?? i) < to,
     lists: members.map((r) => { const [, unit, , topic] = JSON.parse(r.pair) as string[]; return { unit: unit!, topic: SUBJECTS.findIndex((s) => facetSlug(s) === topic), ids: parse(r.ids) }; }) };
 }
 
 /** Everything the picture counts, held by paper: its institutions, subject and year. */
-async function counted(db: ResearchDb) {
-  const units = await unitsOf(db), p = await papersNaming(db, units), families = [...new Set(units.map((u) => u.f))].sort(), of = new Map(units.map((u) => [u.id, families.indexOf(u.f)]));
+async function counted(db: ResearchDb, units: Unit[]) {
+  const p = await papersNaming(db, units), families = [...new Set(units.map((u) => u.f))].sort(), of = new Map(units.map((u) => [u.id, families.indexOf(u.f)]));
   const named = new Map<number, number[]>(), topic = new Map<number, number>(), byUnit = new Map(units.map((u) => [u.id, new Set<number>()]));
   for (const list of p.lists) {
     const f = of.get(list.unit), all = byUnit.get(list.unit); if (f === undefined || !all) continue;
@@ -104,7 +107,7 @@ function tally(years: number[]) {
 }
 
 async function picture(db: ResearchDb) {
-  const c = await counted(db), years = Array.from({ length: c.newest - FIRST + 1 }, (_, i) => FIRST + i), names = c.families;
+  const c = await counted(db, await unitsOf(db)), years = Array.from({ length: c.newest - FIRST + 1 }, (_, i) => FIRST + i), names = c.families;
   const sizes = tally(years), pairs = tally(years), wholes = tally(years), kin = tally(years), units = tally(years), joint = tally(years);
   for (const [w, has] of c.named) {
     const y = c.yearOf(w), t = c.topic.get(w) ?? -1, shared = new Set<number>(); let own = false;
@@ -121,17 +124,35 @@ async function picture(db: ResearchDb) {
     institutions: names.map((f) => [f, c.units.find((u) => u.id === f)?.name ?? f]),
     sizes: sizes.all, wholes: wholes.all, kin: kin.all, joint: joint.all,
     /** first, second and subject by their place in the lists above, then the papers of each year */
-    pairs: Object.entries(pairs.all).map(([k, n]) => { const [a, b, t] = k.split("~"); return [place.get(a!), place.get(b!), Number(t), ...n]; }),
+    pairs: Object.entries(pairs.all).map(([k, n]) => { const [a, b, t] = k.split("~"); return [place.get(a!)!, place.get(b!)!, Number(t), ...n]; }),
     units: c.units.filter((u) => several.has(u.f)).map((u) => [u.id, u.name, place.get(u.f), ...(units.all[u.id] ?? years.map(() => 0))]),
   };
 }
 
+/** The HTML matrix and the drawing share one cached answer, including own-system pairs. */
+const paperPicture = (db: ResearchDb) => kept(db, "picture", null, () => picture(db));
+export async function paperMatrix(db: ResearchDb) {
+  const data = await paperPicture(db);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const roots = data.institutions.map(([value]) => ({ value: value!, n: sum(data.sizes[value!] ?? []) }))
+    .filter(({ n }) => n).sort((a, b) => b.n - a.n || a.value.localeCompare(b.value));
+  const rootPairs = new Map<string, number>();
+  for (const [a, b, , ...counts] of data.pairs) {
+    const key = data.institutions[a!]![0] + "|" + data.institutions[b!]![0];
+    rootPairs.set(key, (rootPairs.get(key) ?? 0) + sum(counts));
+  }
+  for (const [pair, counts] of Object.entries(data.kin)) if (pair !== "*") rootPairs.set(pair.replace("~", "|"), sum(counts));
+  const method = data.exact ? "Linked preprints and grouped printings count once. Retracted records are excluded."
+    : "Provisional counts group linked preprints only and may include retractions and duplicate printings.";
+  return { roots, rootPairs, paperScope: `January ${FIRST} through ${data.last}.${data.copied ? " Directory snapshot " + data.copied + "." : ""} ${method}` };
+}
+
 /** The papers that name both, newest first. Each stands with its other versions, which may name institutions it does not. */
-const pairPapers = (db: ResearchDb, a: string, b: string) => kept(db, "pair-ids", [a, b], async () => {
+export const pairPapers = (db: ResearchDb, a: string, b: string) => kept(db, "pair-ids", [a, b], async () => {
   const units = (await unitsOf(db)).filter((u) => u.f === a || u.f === b); if (new Set(units.map((u) => u.f)).size < 2) return null;
-  const p = await papersNaming(db, units), of = new Map(units.map((u) => [u.id, u.f])), found = { [a]: new Set<number>(), [b]: new Set<number>() }, versions: Record<string, string[]> = {};
-  for (const list of p.lists) for (const id of list.ids) { const i = p.at.get(id); if (i === undefined) throw new ListsPending(); if (p.in(i)) found[of.get(list.unit)!]!.add(p.works.get(i) ?? i); }
-  const both = [...found[a]!].filter((w) => found[b]!.has(w)).sort((x, y) => x - y), has = new Set(both);
+  const p = await counted(db, units);
+  const both = [...p.named].filter(([, families]) => families.length === 2).map(([w]) => w).sort((x, y) => x - y);
+  const has = new Set(both), versions: Record<string, string[]> = {};
   for (const [i, w] of p.works) if (has.has(w) && p.in(i)) (versions[p.ids[w]!] ??= []).push(p.ids[i]!);
   return { ids: both.map((w) => p.ids[w]!), versions };
 });
@@ -181,7 +202,7 @@ async function onePaper(db: ResearchDb, id: string) {
 /** The newest article that names exactly three institutions, none of them another's own, from a month that is over. */
 async function example(db: ResearchDb, who: string, span: string) {
   const [, from, to] = /^(\d{4})-(\d{4})$/.exec(span) ?? []; if (!from || !to) return undefined;
-  const c = await counted(db), asked = who === "all" ? TRIO : who.split("~"), want = asked.map((f) => c.families.indexOf(f)); if (want.includes(-1) || asked.length > 3) return undefined;
+  const c = await counted(db, await unitsOf(db)), asked = who === "all" ? TRIO : who.split("~"), want = asked.map((f) => c.families.indexOf(f)); if (want.includes(-1) || asked.length > 3) return undefined;
   const fits = [...c.named].filter(([w, has]) => has.length === 3 && want.every((f) => has.includes(f)) && c.yearOf(w) >= Number(from) && c.yearOf(w) <= Number(to) && !has.some((a) => has.some((b) => OWN.has(pairOf(c.families[a]!, c.families[b]!))))).map(([w]) => w).sort((a, b) => a - b);
   for (let i = 0; i < fits.length; i += 40) {
     const ids = fits.slice(i, i + 40).map((w) => c.ids[w]!), found = await byIds<Held>(db, SHORT, ids);
@@ -232,7 +253,7 @@ const trials = (db: ResearchDb) => kept(db, "trials", null, async () => {
 export async function papersDrawing(db: ResearchDb, path: string[]): Promise<unknown> {
   const [what, one, two, ...extra] = path;
   if (extra.length) return undefined;
-  if (what === undefined) return kept(db, "picture", null, () => picture(db));
+  if (what === undefined) return paperPicture(db);
   if ((what === "pair" || what === "words") && one && two) return pairPart(db, one, two, what === "words");
   if (what === "paper" && one && !two) return onePaper(db, one);
   if (what === "example" && one && two) return kept(db, "example", [one, two], async () => (await example(db, one, two)) ?? null);

@@ -1,0 +1,14 @@
+{
+  "values": {
+    "sql": "select substr(geo_id,25) as d, cast(period as integer) as y, max(case when measure_id='philadelphia-vital-natality/count-births' then value end) as b, max(case when measure_id='philadelphia-vital-mortality/count-of-deaths' then value end) as x, max(suppressed) as s, max(other like '%Preliminary%') as p from observations where (measure_id='philadelphia-vital-natality/count-births' or (measure_id='philadelphia-vital-mortality/count-of-deaths' and other like 'All causes%')) and geo_id like 'planning-district:%' and sex='All sexes' and race='All races/ethnicities' and age='All ages' and period>='2012' group by 1,2 union all select 'city', cast(period as integer), max(case when measure_id like '%/count-births' then value end), max(case when measure_id like '%/count-of-deaths' then value end), max(suppressed), max(marks like '%preliminary%') from observations where ((measure_id='philadelphia-vital-citywide/count-births' and sex='' and race='' and age='') or (measure_id='philadelphia-vital-citywide/count-of-deaths' and sex='' and race='' and age='' and other='All causes')) and period>='2012' group by 1,2 order by 1,2"
+  },
+  "withheld": {
+    "sql": "select substr(geo_id,25) as d, cast(period as integer) as y, case when measure_id like '%count-births' then 'b' else 'x' end as k from observations where suppressed=1 and value is null and (measure_id='philadelphia-vital-natality/count-births' or (measure_id='philadelphia-vital-mortality/count-of-deaths' and other like 'All causes%')) and geo_id like 'planning-district:%' and sex='All sexes' and race='All races/ethnicities' and age='All ages' and period>='2012'"
+  },
+  "names": {
+    "sql": "select substr(id,25) as d, name from geographies where type='planning-district' order by name"
+  },
+  "source": {
+    "sql": "select id, title, publisher, source_url, notice, source_updated from datasets where id in ('regional:philadelphia-vital-mortality','regional:philadelphia-vital-natality','regional:philadelphia-vital-citywide') order by id desc"
+  }
+}

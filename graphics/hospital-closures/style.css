@@ -1,0 +1,103 @@
+body { overflow-x: clip; }
+main { position: relative; width: 100%; max-width: none; padding: 0; height: var(--tall, 100vh); overflow: clip; }
+#room { position: relative; display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+h1, #detail, #since, #states, #place { position: absolute; left: 0; top: 0; }
+h1 { z-index: 1; width: max-content; font-size: 58px; /* no wider than the words under it, clear of the table */ line-height: 1; letter-spacing: -.038em; } .low h1, h1.slim { font-size: var(--t-4); }
+#place { z-index: 1; width: max-content; max-width: 404px; margin: 0; font-size: var(--t-2); font-weight: 400; line-height: 1.35; } .whole { white-space: nowrap; } .low #place { font-size: var(--t-1); } h1.slim ~ #place { max-width: 296px; }
+.ready:not(.phone) h1, .ready:not(.phone) #place, .ready:not(.phone) .tale, .ready:not(.phone) .facts { transition: transform var(--m-move) var(--m-ease); } @media (prefers-reduced-motion: reduce) { body, #page, #page * { transition: none !important; } } /* the shared rule leaves a frame in which the old size would be measured */
+
+/* Above the first row: which services, and in what order. */
+#top { position: absolute; z-index: 2; left: var(--left); top: 16px; display: flex; align-items: flex-end; gap: 40px; } #key { min-width: 356px; }
+#key .ev-key ul { gap: 0 26px; } .low #key .ev-key { display: flex; align-items: center; } .low #key .ev-state { width: 146px; min-height: 40px; align-items: center; align-content: center; gap: 0 8px; font-size: var(--t-1); } #key .ev-item { min-height: 40px; font-weight: 500; }
+button { font-variant-numeric: tabular-nums; } #order { margin-bottom: 9px; font-size: var(--t-2); font-weight: 600; white-space: nowrap; }
+.orders h3 { margin: 12px 21px 2px; font-size: var(--t-1); font-weight: 600; } .orders h3:first-child { margin-top: 4px; }
+/* What the beam stands for, over the chain that counts from it. */
+#since { z-index: 2; display: grid; justify-items: start; gap: 7px; font-size: var(--t-1); line-height: 1.2; font-weight: 500; white-space: nowrap; } #from { font-size: var(--t-2); font-weight: 600; }
+/* What the lamps mean, with how many, beside the pull. */
+#states, #now { list-style: none; margin: 0; padding: 0; font-size: var(--t-1); font-weight: 500; line-height: 1.2; white-space: nowrap; pointer-events: none; }#states li, #now li { display: flex; align-items: center; min-height: 28px; gap: 5px; } #states .unit { min-height: 22px; font-size: var(--t-2); font-weight: 600; } #states svg, #now svg { flex: none; overflow: visible; margin-right: 2px; } #states b, #now b { min-width: 2ch; text-align: right; font-size: var(--t-2); }
+[data-state="out"] b, [data-state="may"] b { color: var(--alternate-4); } [data-state="open"] b { color: var(--map-4); }
+
+/* The chosen hospital in words. */
+#detail { width: 0; } .tale, .facts { position: absolute; left: 0; top: 0; } .tale { width: var(--tale); } .facts { width: max-content; }
+.who h2 { font-size: var(--t-2); line-height: 1.3; letter-spacing: 0; } .who p { font-size: var(--t-1); line-height: 1.35; font-weight: 500; }
+table { width: 100%; border-collapse: collapse; font-size: var(--t-2); line-height: 1.25; } th, td { padding: 5px 10px 5px 0; text-align: left; vertical-align: baseline; font-weight: 400; white-space: nowrap; } td:last-child, th:last-child { padding-right: 0; } thead th { font-size: var(--t-1); font-weight: 500; padding-top: 0; } tbody th { font-weight: 600; } tbody tr { border-top: 1px solid var(--line); } td b { margin-right: 5px; } td a { position: relative; } td a::before { content: ""; position: absolute; inset: -5px -4px; }
+.lost { display: inline-flex; gap: 6px; align-items: center; } td .range { position: relative; z-index: 1; margin-right: 5px; font-weight: 600; } td .range b { margin: 0; } td .range::before { content: ""; position: absolute; inset: -5px -4px; } .reason { width: min(380px, 92vw); padding: 14px 21px 18px; } .reason h2 { font-size: var(--t-2); } .reason p { margin: 6px 0 0; font-size: var(--t-2); line-height: 1.45; } .other { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; width: 0; min-width: 100%; margin-top: 10px; } .other p { margin: 0; font-size: var(--t-1); font-weight: 500; } #near { font-size: var(--t-2); font-weight: 600; }
+.low #top { top: 8px; } .low th, .low td { padding-block: 3px; } .low .other { margin-top: 6px; }
+#elsewhere { width: min(560px, 94vw); padding: 14px 21px 18px; font-size: var(--t-2); } #elsewhere h2 { font-size: var(--t-2); } #elsewhere h3 { display: flex; justify-content: space-between; margin: 14px 0 2px; font-size: var(--t-1); border-bottom: 1px solid var(--line); padding-bottom: 4px; } #elsewhere ul { list-style: none; margin: 0; padding: 0; } #elsewhere li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 178px; gap: 10px; padding: 4px 0; line-height: 1.3; font-size: var(--t-1); } #elsewhere li > :last-child { text-align: right; }
+#undated li { display: flex; justify-content: space-between; margin: 0; }
+
+#ceiling { stroke: var(--rule); stroke-width: 3; } #line { stroke: var(--text); stroke-width: 1.5; } #beads, #tens { fill: var(--text); } #ticks { fill: none; stroke: var(--text); stroke-width: 1; }
+/* Two lights that meet stay as bright as the brighter one: the gradient ends in paper, and the darker of the two is kept (the lighter, at night). */
+.g0 { stop-color: light-dark(#c3cef2, #3a457c); } .g1 { stop-color: var(--paper); }
+.beam { mix-blend-mode: darken; pointer-events: none; } :root[data-theme="dark"] .beam { mix-blend-mode: lighten; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .beam { mix-blend-mode: lighten; } }
+.shade { fill: var(--map-4); stroke: var(--map-4); stroke-width: 1.5; stroke-linejoin: round; transition: fill .14s, stroke .14s; } .sign { fill: var(--paper); transition: fill .14s; }
+.cord { stroke: var(--text); stroke-width: 1.25; transition: stroke .14s; } .knot { fill: var(--text); }
+.wide .shade { fill: var(--map-1); stroke-width: 1.25; } .wide .sign { fill: var(--map-4); } .lip .sign { display: none; } .dots { fill: var(--map-4); } .dots.past, .out .dots { fill: var(--alternate-4); }
+.out .shade, .may .lamp:not(.late) .shade { fill: var(--paper); stroke: var(--alternate-4); } .out .sign, .may .lamp:not(.late) .sign { fill: var(--alternate-4); }
+.out .cord, .may .cord { stroke: var(--alternate-4); } .out .knot { fill: var(--alternate-4); }
+.hang.open .cord, .hang.near .cord { stroke-width: 2.25; }
+.gone .shade { fill: var(--paper); stroke: var(--field); stroke-width: 1.75; } .gone .sign { fill: var(--field); } .lost .sign { fill: var(--field); } .brace { fill: none; stroke: var(--field); stroke-width: 1; } .corner { fill: none; stroke: var(--field); stroke-width: 2; } .beamline { stroke: var(--rule); stroke-width: 4; }
+.cords, .marks, .before, .groups, .scale { pointer-events: none; }
+.site { cursor: pointer; outline: none; } .hit { fill: transparent; } .site:not([aria-pressed="true"]) .big, .site[aria-pressed="true"] .nm:not(.big) { pointer-events: none; } /* the name not in view must not take a neighbor’s click */
+:is(#room, #scale) text { font-family: var(--sans); text-anchor: middle; fill: var(--text); }
+#room .nm { font-size: var(--t-1); font-weight: 500; } #room .nm.big { font-size: var(--t-2); font-weight: 600; } .site:hover .nm:not(.big) { fill: var(--accent); }
+[data-by="keys"] .site:focus-visible .nm { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+#room .num { font-size: var(--t-3); font-weight: 600; letter-spacing: -.02em; } #room .of { font-size: var(--t-1); letter-spacing: 0; } :is(#room, #scale) .date, #room .doubt, :is(#room, #scale) .tick, #room .end { font-size: var(--t-1); font-weight: 500; } #room .service, #room .group { font-size: var(--t-1); font-weight: 600; } :is(#room, #scale) .side, :is(#room, #scale) .tick { text-anchor: end; } :is(#room, #scale) .date.side, #room .end, #room .group { text-anchor: start; }
+#room .peek { font-size: var(--t-2); font-weight: 600; opacity: 0; transition: opacity .12s; } #room .near .peek { opacity: var(--w); } #room .end .peek { visibility: hidden; }
+.marks text, .groups text, .phone .nm.big { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } .mark.open text, .phone .nm.big { stroke-width: 7px; } body:not(.phone) .marks :is(.tag:not(.out) .service, .num:not(.out)) { stroke: none; } /* in the light of a lit lamp a paper edge would tear the light */
+#room .out .num, #room .num.out, #room .peek.out, #room .doubt { fill: var(--alternate-4); }
+:is(#room, #scale) #count, :is(#room, #scale) #unit { font-size: var(--t-3); font-weight: 600; letter-spacing: -.02em; text-anchor: start; }
+#rail { position: absolute; inset: 0; pointer-events: none; } #rail > div { height: 100%; } #scale { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; user-select: none; -webkit-user-select: none; } #post { stroke: var(--rule); stroke-width: 3; } #drop { stroke: var(--text); stroke-width: 1.5; } body:not(.phone) :is(#post, #drop, #now) { display: none; } #since { pointer-events: auto; }
+#grab { pointer-events: auto; cursor: ns-resize; outline: none; touch-action: none; } #hold, #band, .halo { fill: transparent; } [data-by="keys"] #grab:focus-visible .halo { stroke: var(--accent); stroke-width: 2.5; }
+#pull path { fill: var(--paper); stroke: var(--text); stroke-width: 1.5; } #pull .acorn { fill: var(--text); } #grab.held .acorn, #grab:hover .acorn { fill: var(--accent); stroke: var(--accent); }
+
+/* Turned: the answer, then rows down the page with days from left to right, then the table. */
+.phone h1 { left: var(--left); top: 12px; font-size: var(--t-4); } .phone #place { left: var(--left); width: auto; max-width: none; right: var(--left); } .small #place { font-size: var(--t-1); }
+.phone #top { gap: 24px; right: 20px; } .phone #order { min-width: 0; white-space: normal; text-align: left; text-wrap: balance; line-height: 1.3; } .phone #since { left: var(--left); top: 34px; }
+/* The day, how many were open and had ended, and the scale stay under the name while the rows go by. */
+.phone #rail { inset: auto; left: 0; width: 100%; z-index: 2; } .phone #rail > div { position: sticky; top: var(--who); height: 108px; background: var(--paper); } .phone #now { position: absolute; left: var(--left); right: var(--left); top: 2px; display: flex; gap: 0 24px; } .small #now { justify-content: space-between; gap: 0; } .small #now li { gap: 4px; } .small #now svg { margin: 0; } .small #now b { min-width: 0; }
+.phone #grab { cursor: ew-resize; } .phone :is(#room, #scale) text { text-anchor: start; } .phone #room .words text, .phone :is(#room, #scale) text.back { text-anchor: end; } .phone :is(#room, #scale) .tick { text-anchor: middle; }
+.phone #states { left: var(--left); display: flex; flex-wrap: wrap; gap: 0 20px; } .phone #states .unit { min-height: 28px; } .phone #states b:empty { display: none; }
+/* The section spans the page, so that the name of the chosen hospital stays in view all the way down. */
+.phone #detail { left: var(--left); top: var(--from); width: var(--wide); height: calc(var(--tall) - var(--from)); z-index: 3; pointer-events: none; } .phone #detail > * { pointer-events: auto; }
+.phone .tale { position: static; width: auto; display: contents; } .phone .facts { width: 100%; } .phone:not(.small) .facts { max-width: 560px; }
+.phone .who { position: sticky; top: 0; z-index: 2; padding: 4px 0 6px; background: var(--paper); box-shadow: -40px 0 0 var(--paper), 40px 0 0 var(--paper); }
+.small #top { flex-direction: column; align-items: flex-start; gap: 0; } .small #key { min-width: 0; } .small #key .ev-key ul { gap: 0 20px; } .small #order { margin: 2px 0 0; font-size: var(--t-1); min-height: 32px; }
+.small #from { font-size: var(--t-1); white-space: normal; text-align: left; width: 104px; } .small #since span { white-space: normal; width: 104px; }
+.small #states { display: grid; grid-template-columns: auto auto; gap: 0 14px; justify-content: start; } .small #states li { min-height: 26px; }
+.small #room .num { font-size: var(--t-2); }
+.small table { font-size: var(--t-1); } .small td a::before { inset: -8px -6px -14px; } .small td .range::before { inset: -14px -6px -4px; } .small #from::before { inset-block: -10px -14px; } .small td :is(b, .range) { display: block; width: max-content; font-size: var(--t-2); } .small thead th { white-space: normal; vertical-align: bottom; } .small #elsewhere li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; } .small #elsewhere li > :nth-child(2) { grid-row: 2; }
+@media (forced-colors: active) { .shade { fill: CanvasText; } .out .shade { fill: Canvas; } }
+#elsewhere .read { margin-top: 14px; font-size: var(--t-1); }
+#detail[hidden] { display: none; }
+
+#reading { margin: 16px clamp(14px, 5vw, 80px) 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.4; padding-bottom: 10px; font-variant-numeric: tabular-nums; }
+#reading p { margin: 4px 0; }
+#reading select { max-width: 100%; color: var(--accent); font: inherit; font-weight: 600; background: var(--paper); padding: 4px; border: 1px solid var(--line); }
+#reading table { width: auto; border-collapse: collapse; font: inherit; margin: 4px 0; }
+#reading :is(th,td) { text-align: left; vertical-align: top; font-weight: 400; padding: 3px 16px 3px 0; white-space: normal; }
+#reading :is(th,td):last-child { padding-right: 0; }
+#reading :is(th,b) { font-weight: 600; }
+@media (max-width: 560px) {
+  #reading { font-size: 14px; }
+  #reading table { font-size: 13px; }
+  #reading :is(th,td) { padding-right: 6px; }
+}
+#reading .active { color: var(--accent); font-weight: 600; }
+#reading td span { display: block; }
+@media (min-width: 760px) { #reading td span { display: inline; margin-left: 6px; } }
+.small #states { gap: 0 8px; font-size: 13px; }
+.small #states :is(.unit,b) { font-size: 13px; }
+.small #states li { gap: 3px; }
+.small #now { font-size: 13px; }
+.small #now svg { display: none; }
+.small #since span { width: 112px; }
+.small .facts { overflow-x: auto; padding-bottom: 8px; }
+@media (max-width: 400px) {
+  .small #states { grid-template-columns: 1fr; }
+  .small .facts table, .small .facts td :is(b, .range) { font-size: 13px; }
+  .small .facts :is(td,th) { padding-right: 4px; }
+  .small #from { white-space: nowrap; }
+  .small #since span { font-size: 12px; }
+}

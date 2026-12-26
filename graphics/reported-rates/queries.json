@@ -1,0 +1,11 @@
+{
+  "hospitals": {
+    "sql": "select id, name, type, county_fips county, case when status='open' then null else terminated_on end closed from lab.hospitals where (status='open' or (status='closed' and terminated_on>='2025-01-01')) and type in ('acute','veterans') order by id"
+  },
+  "figures": {
+    "sql": "select r.subject_id id, json_extract(r.fields,'$.measure_id') m, json_extract(r.fields,'$.value') v, json_extract(r.fields,'$.footnotes') f, coalesce(json_extract(r.fields,'$.source_details.Denominator'),json_extract(r.fields,'$.source_details.Sample'),json_extract(r.fields,'$.source_details.\"Number of Completed Surveys\"')) n, r.period_start a, r.period_end b, json_extract(r.fields,'$.source_details.\"Lower Estimate\"') lo, json_extract(r.fields,'$.source_details.\"Higher Estimate\"') hi from commons_records r where r.track='hospital-quality' and r.source_id in ('cms-hospital-timely-care-2026-11','cms-hospital-complications-deaths-2026-11','cms-hospital-patient-experience-2026-11','cms-hospital-readmissions-2026-11') and json_extract(r.fields,'$.measure_id') in ('OP_18b','OP_22','SEP_1','PSI_90','Hybrid_HWM','MORT_30_AMI','MORT_30_HF','MORT_30_PN','MORT_30_STK','MORT_30_COPD','MORT_30_CABG','COMP_HIP_KNEE','H_HSP_RATING_9_10','H_RECMND_DY','READM_30_AMI','READM_30_HF','READM_30_PN','READM_30_COPD','READM_30_HIP_KNEE','READM_30_CABG') and r.subject_id in (select id from lab.hospitals where (status='open' or (status='closed' and terminated_on>='2025-01-01')) and type in ('acute','veterans'))"
+  },
+  "leftout": {
+    "sql": "select id, type, name, ccn from lab.hospitals where (status='open' and type not in ('acute','veterans')) or (status='closed' and type in ('acute','childrens','cancer','psychiatric','rehabilitation','long_term')) order by id"
+  }
+}

@@ -20,11 +20,18 @@ export function held(css) {
   });
   return tree.toString();
 }
+/** A removable study's site label must never become a static search alias.
+ * The published drawings resolve by stable ID or name, never by the source key. */
+export function publishedSpellings(entity) {
+  return entity.spellings.filter(alias => !alias.in.startsWith("directory.study_sites"))
+    .map(({ text, rows }) => ({ text, rows, in: "" }));
+}
+
 /** The entries of the names file a drawing asks for, and every entry those lead to. */
 async function namesFor(name) {
   const at = join(root, name, "names.mjs"); if (!existsSync(at)) return null;
   const all = JSON.parse(readFileSync(join(root, "names/names.json"), "utf8")), byId = new Map(all.entities.map((e) => [e.id, e])), { pick } = await import(pathToFileURL(at).href), want = pick(all.entities).map((e) => e.id), kept = new Map();
-  while (want.length) { const e = byId.get(want.pop()); if (!e || kept.has(e.id)) continue; kept.set(e.id, { ...e, spellings: e.spellings.map(({ text, rows }) => ({ text, rows, in: "" })) }); want.push(...(e.relations ?? []).map((r) => r.to), ...(e.stands_for ? [e.stands_for] : [])); }
+  while (want.length) { const e = byId.get(want.pop()); if (!e || kept.has(e.id)) continue; kept.set(e.id, { ...e, spellings: publishedSpellings(e) }); want.push(...(e.relations ?? []).map((r) => r.to), ...(e.stands_for ? [e.stands_for] : [])); }
   return { ...all, about: undefined, entities: all.entities.filter((e) => kept.has(e.id)).map((e) => kept.get(e.id)) };
 }
 /** Files of NAME/map that a drawing asks for by itself: [{ key, name, source }]. The name holds a mark of the contents, so a browser can keep each for good, through new versions of the site. */

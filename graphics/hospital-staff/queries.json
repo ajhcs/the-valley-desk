@@ -1,0 +1,11 @@
+{
+  "people": {
+    "sql": "select source_record_id id, json_extract(fields,'$.ein') ein, json_extract(fields,'$.filing_organization') org, json_extract(fields,'$.filing_fiscal_start') fy0, json_extract(fields,'$.filing_fiscal_end') fy1, json_extract(fields,'$.person_name_as_filed') person, json_extract(fields,'$.title_as_filed') title, json_extract(fields,'$.roles_as_filed') roles, json_extract(fields,'$.compensation_calendar_year') payyear, json_extract(fields,'$.reportable_filer_usd') own, json_extract(fields,'$.reportable_related_organizations_usd') related, json_extract(fields,'$.source_object_id') object, source_url url from commons_records where record_type='form-990-part-vii-compensation' order by 2, 1"
+  },
+  "owners": {
+    "sql": "select subject_id facility, json_extract(fields,'$.organization_name') owner, json_extract(fields,'$.association_date') date, json_extract(fields,'$.ownership_percent') pct, json_extract(fields,'$.role_code') code, source_url url from commons_records where record_type='organizational-relationship' and json_extract(fields,'$.role_code') in ('34','35') and json_extract(fields,'$.association_date')>='2019-07-01'"
+  },
+  "sources": {
+    "sql": "select source_id id, publisher, title, url, attribution from commons_sources where source_id in ('irs-form-990-compensation','cms-hospital-organizational-owners')"
+  }
+}
