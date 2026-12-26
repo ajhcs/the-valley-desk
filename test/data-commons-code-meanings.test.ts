@@ -141,6 +141,20 @@ test("code listings page by key and prefix", async t => {
   assert.match(counties.next, /after=34007/);
 });
 
+test("the original code audit preserves missing dates and points to the reviewed inventory", async t => {
+  const { api, sql } = fixture(t);
+  sql.exec(`UPDATE code_meaning_release SET about=json_set(about,'$.context_sections."price-files"',json('{}'));
+    INSERT INTO code_meaning_context VALUES (2,'price-files','','','{"note":"previous note"}'),
+      (2,'price-files','files','c01b1e8d0979f48d','{"updated":null}')`);
+  for (const suffix of ["", "&collection=files", "&collection=files&key=c01b1e8d0979f48d"]) {
+    const body = await (await api("/code-context?section=price-files" + suffix)).json();
+    assert.equal(body.captured, "2026-12-15");
+    assert.equal(new URL(body.current_files).pathname, "/api/data/v1/hospital-prices");
+    assert.match(body.note, /audit did not capture/);
+    if (suffix) assert.equal((body.item ?? body.items[0].item).updated, null);
+  }
+});
+
 test("every statement is a keyed search, never a scan", async t => {
   const { api, sql, statements } = fixture(t);
   for (const path of ["/code-meanings", "/codes/HCPCS/J9271", "/codes?system=HCPCS&prefix=J92", "/codes?system=CPT",

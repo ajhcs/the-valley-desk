@@ -58,6 +58,11 @@ class StagedLoad(unittest.TestCase):
         for name in self.receipt["order"]:
             self.assertEqual((again / name).read_bytes(), (self.out / name).read_bytes(), name)
 
+    def test_current_release_replays_from_the_published_inputs(self):
+        manifest = json.loads((ROOT / "scripts/filing-index/release.json").read_text())
+        self.assertEqual(self.receipt["revision"], manifest["glossary"]["revision"])
+        self.assertEqual(self.receipt["counts"]["code_meanings"], manifest["version"]["codes"])
+
     def test_statements_fit_d1(self):
         for name in self.receipt["order"]:
             for statement in (self.out / name).read_text(encoding="utf-8").split(";\n"):

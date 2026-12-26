@@ -20,6 +20,8 @@ import json
 import re
 from pathlib import Path
 
+from filing_vocabulary import vocabulary
+
 CODE = "scripts/regional-data/code-meanings"
 WEIGHTS = {"drug": 0.9, "code": 0.4, "ndc": 0.2, "dataset": 0.5}
 LICENSED_SYSTEMS = frozenset({"CPT", "RC", "CDT", "APR-DRG"})
@@ -119,10 +121,11 @@ def code_row(system, code, body, rxnorm, products):
 
 def codes(root):
     code = root / CODE
-    rxnorm = read_json(code / "out/rxnorm.json")
-    products = {p["id"]: p for p in read_lines(code / "out/fda-products.jsonl")}
+    rows, products, rxnorm = vocabulary(
+        code, read_lines(code / "out/codes.jsonl"), read_lines(code / "out/fda-products.jsonl"),
+        read_json(code / "out/rxnorm.json"))
     out = []
-    for body in read_lines(code / "out/codes.jsonl"):
+    for body in rows:
         system, number = body["key"].split(":", 1)
         if system in LICENSED_SYSTEMS:
             continue

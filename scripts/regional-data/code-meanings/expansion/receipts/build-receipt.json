@@ -27,7 +27,7 @@
   },
   "context/program_340b/out/file-status.json": {
    "bytes": 37890,
-   "sha256": "1bb56666765426d9c0dbf5b1d128c0a17890077b32f8caa3adf54a48fb423e35"
+   "sha256": "3af42a370af5ca3a0e1bd6b79c4ca0314f14615a2788301001d9b644cf4504c8"
   },
   "drugs/conventions.json": {
    "bytes": 21265,
@@ -39,15 +39,15 @@
   },
   "drugs/hospital-drug-ratios.jsonl": {
    "bytes": 48080011,
-   "sha256": "3b28b5213fae2d10fd4173af9718e250af7f4a464d79e25df1be28caaef55dd8"
+   "sha256": "e8d19c2f5d4c03e8a863920f93529b927fe979d9a464fbacc930e89193bb6937"
   },
   "drugs/price-files.json": {
-   "bytes": 18739,
-   "sha256": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6"
+   "bytes": 18747,
+   "sha256": "f1130e0394255208779beb057a72523443b66375c0f4687b811ae16c431786fd"
   },
   "drugs/summary.json": {
    "bytes": 856436,
-   "sha256": "04321f807394ee49aaaa4823ffbd80cd6245b04935d410a08615a9506eceff5b"
+   "sha256": "3a0f80aaad5a168c41ab6129b9eea1b1df589f593ead9e7d555fa80dea1a81d1"
   }
  },
  "payer_and_plan_names_aggregated_for_lookup_only": true,

@@ -25,6 +25,7 @@ def write(source, records):
 
 files = {f['id']: f for f in jl('price-files-91.json')}
 dates = {d['file']: d for d in jl('d143-dates.json')}
+corrections = json.loads((HERE.parent / 'hospital-prices/date-corrections.json').read_text())['dates']
 counties = jl('counties.json')
 def county_file(fid):
     return counties['files'].get(fid) or '34021'  # CCN 310010's file lists Mercer and Middlesex; Mercer is the nine-county one
@@ -36,6 +37,15 @@ def county_ccn(ccn):
 S = 'price-file-review-2026-12'; R = []
 for fid, f in files.items():
     d = dates[fid]
+    fix = corrections.get(f['mrf_url'])
+    if fix:
+        if (fix['file'] != fid or fix['sha256'] != f['sha256']
+                or d['date'] not in (None, fix['last_updated_on'])):
+            raise ValueError('Review the date of price file ' + fid)
+        if not d['date']:
+            d = dict(d, date=fix['last_updated_on'], date_source=fix['source'])
+    if not d['date'] and f['status'] == 'lookup_only':
+        d = dict(d, date_source='File unavailable, update date unverified')
     iso = d['date'] or ''
     fields = {'file_id': fid, 'hospital_file_name': f['name'], 'medicare_number': f['ccn'], 'publisher': f['publisher'],
               'file_date': d['date'], 'file_date_source': d['date_source'], 'http_last_modified_2026_12_23': d['http_last_modified_today']}

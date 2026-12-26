@@ -75,6 +75,12 @@ class UnifiedSearch(unittest.TestCase):
                     if json.loads(p.read_text())["include"]}
         self.assertEqual(ids, included)
 
+    def test_filing_supplement_publishes_only_named_codes(self):
+        supplemental = json.loads((CODE / "filing-ndc.json").read_text())["codes"]
+        named = {r["key"] for r in supplemental if "valid" in r["outcomes"]}
+        self.assertEqual(len(named), 429)
+        self.assertEqual({r["key"] for r in supplemental if ("code", r["key"]) in self.by_id}, named)
+
     def test_deterministic(self):
         self.assertEqual(unified_search.build(ROOT), self.rows)
 

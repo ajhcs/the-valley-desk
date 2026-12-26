@@ -143,6 +143,70 @@ const candidates = Object.entries(names.hospitals).map(([ccn, row]) => ({
 }));
 const matches = (text: string, q: string) => text === q || (q.includes(" ") && [q + " hospital", q + " medical center"].includes(text)) || (q.length >= 4 && text.startsWith(q + " ") && !q.includes(" ") && !/^(?:hospital|university|medical|health|childrens|saint|south|west|east|north)$/.test(q));
 
+// Match only the vocabulary of one supported comparison. Keep extra scope
+// (another payer, date, location, exclusion or personal bill) out of these hints.
+function costHints(q: string): Hit[] {
+  if (q.split(" ").length > 18 || !/\b(?:340b|hospitals?|jefferson)\b/.test(q)) return [];
+  // A hospital name is not a validated file-directory filter. In particular
+  // "Chester County Hospital" cannot be reduced to all Chester County files.
+  if (/\b(?:county|philadelphia|philly) hospital\b/.test(q)) return [];
+  const location = q.match(/\b(?:\w+ county|philly|philadelphia)\b/)?.[0];
+  const county = location === "philly" || location === "philadelphia" ? "42101" :
+    Object.keys(countyNames).find(fips => location === countyNames[fips]!.toLowerCase() + " county");
+  const scope: Record<string, string> = county ? { county } : {};
+  const region = county && location ? q.replace(location, " ") : q;
+  const grouped = /\bby county\b/.test(region);
+  if (grouped && (county || !/\b340b\b/.test(q))) return [];
+  const text = region.replace(/\bby county\b/, "")
+    .replace(/\binsurance compan(?:y|ies)\b/g, "insurer")
+    .replace(/\b(?:id like|show me|can i|look up|i want to)\b/g, " ")
+    .replace(/\b(?:a|an|the|how|what|which|do|does|is|are|its|to|of|at|from|in|that|and|for|with|by|across|between|find|see|compare|each|local)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+  const words = text.split(" ");
+  const only = (pattern: RegExp) => words.every(word => pattern.test(word));
+  if (/\b340b\b/.test(text)) {
+    const program = (section: string, title: string, source: string) => {
+      const hit = link("340b", title, source, scope);
+      return [{ ...hit, href: hit.href + "#" + section }];
+    };
+    if (!county && !grouped && /\bmedicare\b/.test(text) && /\b(?:remedy|one time payments?)\b/.test(text) &&
+        only(/^(?:340b|medicare|payments?|hospitals?|remedy|one|time)$/))
+      return program("remedy", "One-time Medicare payments to 340B hospitals", "Nine counties · remedy for 2018 to 2022 payments");
+    if (!county && !grouped && /\bregistrations?\b/.test(text) && /\b(?:starts?|started|began|ended|ends?)\b/.test(text) &&
+        only(/^(?:340b|registrations?|starts?|started|began|ends?|ended|year|program)$/))
+      return program("by-year", "340B registrations by year", "Starts and endings for all covered entities across the nine counties");
+    // The ledger counts participating sites and contracts by parent county.
+    // It cannot answer how many hospitals, clinics or pharmacies there are.
+    const supported = /\bpharmacy\b/.test(text) ? /\bpharmacy (?:agreements?|contracts?)\b/.test(text)
+      : /\b(?:sites?|places?|participation)\b/.test(text);
+    if (supported &&
+        only(/^(?:340b|many|sites?|places?|registered|participate|participating|participation|take|part|drug|discount|program|pharmacy|agreements?|contracts?|still|active|under|count|number)$/))
+      return program("counties", "340B sites and contracts · " + (county ? countyFull(county) : "Nine counties"),
+        "Participating sites and active contracts by county of the parent registration");
+    return [];
+  }
+  if (/\bhospitals?\b/.test(text) && /\b(?:price (?:lists?|data|files?)|pricing files?|charges|chargemasters?)\b/.test(text) &&
+      only(/^(?:where|hospitals?|price|pricing|files?|lists?|data|standard|charges|chargemasters?|original|publish|their|put|post|download|posted|published|online)$/))
+    return [link("prices", "Hospital price files" + (county ? " · " + countyFull(county) : ""),
+      "Find posted charges by publisher or campus. One file may cover several sites.", scope)];
+  if (county) return [];
+  if (/\bhospitals?\b/.test(text) && /\b(?:list|charge|post|posted|prices?|charges?)\b/.test(text) &&
+      /\b(?:mris?|ct|x rays?|ultrasounds?|procedures?|services?|tests?)\b/.test(text) &&
+      only(/^(?:where|hospitals?|same|different|list|charge|post|posted|prices?|charges?|mris?|ct|x|rays?|ultrasounds?|scans?|procedures?|services?|tests?)$/))
+    return [link("prices", "Look up a service across hospital price files", "Choose the service lookup, then search by name or code. Availability varies by file.")];
+  if (!/\bby hospitals?\b/.test(q) && /\b(?:insurers?|payers?|blue cross)\b/.test(text) && /\b(?:hospitals?|jefferson)\b/.test(text) &&
+      /\b(?:inpatient|admissions?|stays?|admitted)\b/.test(text) && /\b(?:prices?|rates?|amounts?|numbers|posts?|posted)\b/.test(text) &&
+      /\b(?:compare|vs|versus|difference|different|gap|match|between|far apart|example|same)\b/.test(q) &&
+      only(/^(?:where|hospitals?|insurers?|payers?|jefferson|thomas|university|independence|blue|cross|rates?|prices?|amounts?|numbers|gap|difference|different|same|match|far|apart|give|lists?|posts?|posted|example|than|change|depending|on|youre|admitted|inpatient|care|admissions?|stays?|vs|versus)$/))
+    return [link("rate-schedules", "One inpatient rate comparison",
+      "Thomas Jefferson University Hospital and Independence Blue Cross by stay code. The network match is unverified.")];
+  if (/\bhospitals? (?:infusion )?(?:drugs?|medications?|medicines?)\b|\bhospitals? negotiated .*\bdrugs?\b/.test(text) &&
+      /\b(?:part b|medicare)\b/.test(text) && /\b(?:prices?|rates?|charges?|costs?|limits?)\b/.test(text) &&
+      only(/^(?:hospitals?|prices?|rates?|charges?|costs?|negotiated|insurers?|infusion|drugs?|medicines?|medications?|medicare|part|b|payment|limits?|compared|vs|versus|against|have)$/))
+    return [link("drug-prices", "Hospital drug prices", "Browse reported drugs and Medicare Part B benchmarks by billing unit. Availability varies by filing.")];
+  return [];
+}
+
 async function hospitals(db: CommonsDb, query: string, q: string): Promise<Hit[]> {
   if (q.length < 2 || q.split(" ").length > 18) return [];
   const ids = candidates.filter(row => row.keys.some(key => matches(key, q))).map(row => row.id);
@@ -233,6 +297,8 @@ export async function shortcuts(db: CommonsDb, query: string, research: boolean)
   const q = fold(query).replace(/^philly$/, "philadelphia");
   const saved = tools(q, research);
   if (saved.length) return saved;
+  const cost = costHints(q);
+  if (cost.length) return cost;
   const drugs = await drugPrices(db, q);
   return drugs.length ? drugs : hospitals(db, query, q);
 }

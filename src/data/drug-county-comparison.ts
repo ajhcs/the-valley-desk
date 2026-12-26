@@ -1,6 +1,8 @@
 import snapshot from "./drug-county-review.json" with { type: "json" };
 import { minimumPublishers } from "./drug-price-minimum";
 
+export const negotiatedExclusions = "Negotiated medians exclude self-pay lines (including charity and unadjusted charges), Medicare supplements (Medigap) and military or VA plans (including TRICARE).";
+
 type Row = Record<string, unknown>;
 type Pair = (string | null | number)[];
 type Filing = {
@@ -61,5 +63,5 @@ export function countyComparison(page: Row, county: string) {
     };
   });
   return { county, comparisons, files, review: audit?.review,
-    method: "Each publisher name contributes the median of its eligible negotiated line ratios. The county median requires three names. Grouped combines only the reviewed pair. Filing excludes provider-home-only links. Ratios use the Medicare Part B limit per billing unit for the filing quarter. Self-pay and supplemental lines are excluded." };
+    method: `Each publisher name contributes the median of its eligible negotiated line ratios. The county median requires at least three names. Grouped combines only the reviewed pair. Filing excludes provider-home-only links. Ratios use the Medicare Part B limit per billing unit for the quarter of the reported update, or the quarter containing December 15, 2026 for undated filings. ${negotiatedExclusions} In the ratio file, keep rows with kind = negotiated and plan_group other than self_pay_supplemental.` };
 }

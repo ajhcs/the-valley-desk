@@ -1,3 +1,4 @@
+import { graphicCorrection } from "./graphic-correction";
 import metadata from "../../graphics/edition.json" with { type: "json" };
 import graphics from "../../graphics/catalog.json" with { type: "json" };
 import { noProjects } from "../ingest/public-directory-data";
@@ -9,9 +10,10 @@ export { graphics };
 export const graphicIndex = "/discover/data/graphics";
 const endpoint = "/api/data/v1/graphics";
 const { edition } = metadata;
-const date = new Date(edition).toLocaleDateString("en-US", {
+const displayDate = (day: string) => new Date(day).toLocaleDateString("en-US", {
   year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
 });
+const date = displayDate(edition);
 const assets = "/graphic-assets/" + edition + "/";
 const sections = [...new Set(graphics.map(g => g.topic))];
 type Graphic = typeof graphics[number];
@@ -27,7 +29,9 @@ export const graphicSitemap = [graphicIndex, ...graphics.map(pagePath)];
 // Opening findings use one checked set of filters. The URL of an interactive
 // selection must never be presented as evidence for the default comparison.
 export function record(g: Graphic, origin: string) {
+  const correction = graphicCorrection(edition, g.slug);
   return {
+    ...(correction && { correction }),
     id: g.slug, title: g.title, topic: g.topic, edition, url: origin + pagePath(g),
     api: origin + apiPath(g), opening_answer: g.answer, scope: g.scope,
     source: { name: g.publisher, url: g.url },
@@ -88,10 +92,14 @@ const link = (url: string, name: string) => `<a href="${html(url)}">${html(name)
 
 function drawing(g: Graphic, origin: string, nonce: string | undefined, dataOnly: boolean, filtered: boolean) {
   const p = pagePath(g), data = record(g, origin);
+  const { correction } = data;
+  const notice = correction ? `<p id="correction"><strong>Corrected ${displayDate(correction.date)}.</strong>
+    ${html(correction.note)} See ${correction.sources.map(s => link(s.url, s.name + " file")).join(" and ")}.</p>` : "";
   const d3 = g.slug === "hospital-labels" || g.slug === "hospital-repayments";
   const schema = {
     "@context": "https://schema.org", "@type": "Dataset", "@id": origin + p + "#data",
     name: g.title, description: g.answer + " " + g.scope, url: data.url, version: edition,
+    ...(correction && { dateModified: correction.date }),
     isAccessibleForFree: true, creator: { "@type": "Organization", name: "The Valley Desk", url: origin },
     isBasedOn: g.url, citation: g.publisher + ". " + g.url, identifier: data.api,
     distribution: [{ "@type": "DataDownload", name: "Opening tables", contentUrl: data.data, encodingFormat: "application/json" },
@@ -123,7 +131,7 @@ ${d3 ? `<script src="${assets}d3-7.9.2.js"></script>` : ""}
   <a class="graphic-home" href="/" aria-label="The Valley Desk"><img class="graphic-logo" width="21" height="23" alt="" src="/mark-a-fold.svg"><span>The Valley Desk</span></a>
   <time datetime="${edition}">${date} edition</time>
   <a class="graphic-back" href="${graphicIndex}#${sectionId(g.topic)}">Graphics</a>
-  ${dataOnly ? link(p, "Open graphic") : link(p + "/data", "Source & data")}
+  ${dataOnly ? link(p, "Open graphic") : correction ? link(p + "/data#correction", "Data & correction") : link(p + "/data", "Source & data")}
 </nav>
 <article id="graphic-opening">
   <p>${html(g.topic)} · ${date} edition</p>
@@ -131,6 +139,7 @@ ${d3 ? `<script src="${assets}d3-7.9.2.js"></script>` : ""}
   <p id="graphic-warning" role="alert" hidden></p>
   ${filtered || dataOnly ? "<h2>Opening comparison</h2>" : ""}
   <p class="graphic-answer">${html(g.answer)}</p><p>${html(g.scope)}</p>
+  ${notice}
   <p>Source · ${link(g.url, g.publisher)}</p>
   <p>${link(resources(g) + "edition.json", "Opening tables (JSON)")} · ${link(resources(g) + "manifest.json", "All files and checksums")} · ${link(apiPath(g), "Citation and API")}</p>
   ${dataOnly ? `<p>${link(p, "Open the interactive graphic")} to change the comparison and download your selection as a CSV.</p>
@@ -202,7 +211,7 @@ function collection(query: string, nav: DirectoryNav) {
           ${link("#current", "Current directory")}${link("/discover/data/answers", "Research questions")}${link(endpoint, "Catalog API")}
         </nav>
         <div>${topics.map(t => `<section id="${t.id}" class="gc-group"><h2>${html(t.name)}</h2><ul>${t.items.map(g =>
-          `<li><h3>${link(pagePath(g), g.title)}</h3><p>${html(g.answer)}</p></li>`).join("")}</ul></section>`).join("")}
+          `<li><h3>${link(pagePath(g), g.title)}</h3><p>${html(g.answer)}${graphicCorrection(edition, g.slug) ? " " + link(pagePath(g) + "/data#correction", "Correction") : ""}</p></li>`).join("")}</ul></section>`).join("")}
           ${directoryGraphics(nav)}
         </div>
       </div>

@@ -3,6 +3,7 @@ import { activeCodeFilings, groupCodeFilings, missingFilingSchema, type Posting 
 import { limitOverview, limitRegional } from "./drug-price-minimum";
 import { countyAudit, countyComparison, filingContext } from "./drug-county-comparison";
 import { countyNames, QueryError, toCsv } from "./commons-query";
+import capturedFiles from "../../scripts/regional-data/code-meanings/price-files.json" with { type: "json" };
 import displayNames from "../../scripts/regional-data/code-meanings/drugs/display-names.json" with { type: "json" };
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 
@@ -505,6 +506,11 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   const section = text(params, "section", slugPattern);
   if (!section) return answer({ sections });
   if (!(section in sections)) return notFound("Unknown section.");
+  // Historical evidence stays as captured. The file directory has the reviewed dates.
+  const audit = section === "price-files" ? {
+    captured: capturedFiles.retrieved, current_files: origin + "/api/data/v1/hospital-prices",
+    note: "Original code audit. A blank update date means the audit did not capture one. See current_files for reviewed dates.",
+  } : {};
   const collection = text(params, "collection");
   const key = text(params, "key");
   if (collection?.startsWith("~page:")) return notFound("Unknown collection.");
@@ -513,11 +519,11 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection='' AND key=''", generation, section);
     if (!row) return notFound("Unknown section.");
     const page = await parseContextPage(db, generation, section, "", "", row);
-    return answer({ section, ...(section === "drug-overview" ? limitOverview(page as Json) : page) });
+    return answer({ section, ...(section === "drug-overview" ? limitOverview(page as Json) : page), ...audit });
   }
   if (key) {
     const [row] = await rows<Body>(db, "SELECT body FROM code_meaning_context WHERE generation=? AND section=? AND collection=? AND key=?", generation, section, collection, key);
-    return row ? answer({ section, collection, key, item: await parseContextPage(db, generation, section, collection, key, row) }) : notFound("No item with this key.");
+    return row ? answer({ section, ...audit, collection, key, item: await parseContextPage(db, generation, section, collection, key, row) }) : notFound("No item with this key.");
   }
   const n = size(params);
   const start = text(params, "after") ?? "";
@@ -528,7 +534,7 @@ async function context(db: CommonsDb, generation: number, about: Record<string, 
   const page = found.slice(0, n);
   const next = found.length > n ? page.at(-1)!.key : null;
   const items = await Promise.all(page.map(async (r) => ({ key: r.key, item: await parseContextPage(db, generation, section, collection, r.key, r) })));
-  return answer({ section, collection, items, next_after: next,
+  return answer({ section, ...audit, collection, items, next_after: next,
     next: next ? origin + "/api/data/v1/code-context?" + new URLSearchParams({ section, collection, after: next, size: String(n) }) : null });
 }
 

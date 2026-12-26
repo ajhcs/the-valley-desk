@@ -1,6 +1,7 @@
 // The public directory JSON API, described once. The OpenAPI document at /api/openapi.json and the
 // REST section of /discover/connect are both built from these tables, and
 // test/directory-openapi.test.ts fails when a route or query parameter the handler reads is missing.
+import { graphicCorrectionSchema } from "../data/graphic-correction";
 import { counties } from "./public-directory-data";
 import { serverVersion } from "../assistant/version";
 import { provenanceParameters } from "../data/commons-provenance";
@@ -393,10 +394,11 @@ const journalPaper = record({
   detail: textField, byline: { ...nullable("string"), description: "Stored author array encoded as JSON in bylines mode." },
 }, ["id", "title"]);
 const comparisonSchemas = {
-  GraphicEdition: fields({
+  GraphicEdition: record({
     ...editionLinks, title: textField, topic: textField, opening_answer: textField,
     scope: textField, source: link, data: uri, manifest: uri, citation: textField,
-  }),
+    correction: graphicCorrectionSchema,
+  }, [...Object.keys(editionLinks), "title", "topic", "opening_answer", "scope", "source", "data", "manifest", "citation"]),
   GraphicCatalog: fields({
     name: textField, edition: textField, url: uri, total: { type: "integer" },
     how_to_read: textField, graphics: listOf(ref("GraphicEdition")),

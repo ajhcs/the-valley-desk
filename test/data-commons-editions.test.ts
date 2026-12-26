@@ -249,3 +249,30 @@ test("dated asset bindings stay gated, preserve bytes and expose downloads to cr
     assert.equal(reads, 2);
   }
 });
+
+test("price corrections preserve the edition and identify the checked files on the affected graphics only", async () => {
+  const { graphics } = await json(api + "graphics");
+  const revised = ["billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices"];
+  assert.deepEqual(graphics.filter((g: any) => g.correction).map((g: any) => g.id).sort(), revised);
+  const index = await page(reader + "graphics");
+  for (const g of graphics.filter((g: any) => g.correction)) {
+    const { date, note, sources } = g.correction;
+    assert.equal(date, "2026-12-26");
+    assert.equal(g.edition, "2026-12-24");
+    assert.match(note, /March 31, 2026/);
+    assert.deepEqual(sources.map((s: any) => s.ccn),
+      ["drug-prices", "system-prices"].includes(g.id) ? ["313027", "393309"] : ["313027"]);
+    assert.equal(sources[0].updated, "2026-03-31");
+    assert.equal(sources[0].checked_on, "2026-12-02");
+    const href = 'href="' + pathname(g.url) + '/data#correction"';
+    assert.ok(index.includes(href));
+    assert.ok((await page(g.url)).includes(href));
+    const body = await page(g.url + "/data");
+    assert.equal(dataset(body, g.url).dateModified, date);
+    assert.ok(body.includes('id="correction"') && body.includes(html(note)));
+    for (const source of sources) {
+      assert.match(source.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(body.includes('href="' + html(source.url) + '"'));
+    }
+  }
+});

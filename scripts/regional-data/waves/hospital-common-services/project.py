@@ -34,16 +34,19 @@ def main():
         if counties[f["file"]] is None:  # outside the nine counties: no county, no record
             continue
         base = files[f["file"]]
+        updated = base["fields"].get("last_updated_on")
+        if f["sha256"] != base["fields"]["sha256"] or f["file_updated"] not in (None, updated):
+            raise ValueError("Review the common-service filing " + f["file"])
         for c in f["codes"]:
             key = f"{f['file']}:{c['code']}"
             rows.append({
                 "id": f"{TRACK}:{key}", "source_id": SOURCE, "subject_id": base["subject_id"],
                 "subject_type": "hospital_price_file", "record_type": "hospital-common-service-rates",
-                "period_start": f["file_updated"], "period_end": f["file_updated"], "county_fips": counties[f["file"]],
+                "period_start": updated, "period_end": updated, "county_fips": counties[f["file"]],
                 "status": "reported", "source_record_id": key, "source_url": base["source_url"],
                 "source_locator": f"code {c['code']} rows of price file {f['file']} (pinned SHA-256 {f['sha256'][:12]})",
                 "fields": {"file_id": f["file"], "code": c["code"], "code_system": c["code_system"],
-                           "edition": {"sha256": f["sha256"], "file_updated": f["file_updated"],
+                           "edition": {"sha256": f["sha256"], "file_updated": updated,
                                        "original": "archived original pinned by the price-file pipeline"},
                            "source_rows": c["source_rows"], "settings": c["settings"]}})
     rows.sort(key=lambda r: r["id"])

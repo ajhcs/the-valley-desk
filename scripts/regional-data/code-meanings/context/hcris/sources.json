@@ -42,7 +42,7 @@
     "url": "https://downloads.cms.gov/FILES/HCRIS/HOSP10FY2025.ZIP"
   },
   {
-    "bytes": 18739,
+    "bytes": 18747,
     "effective_period": "Indexed on 2026-12-15",
     "id": "price-files",
     "kind": "reused",
@@ -50,7 +50,7 @@
     "publisher": "The Valley Desk Commons API",
     "retrieved": "2026-12-15",
     "reused_from": "code-meanings/drugs/price-files.json",
-    "sha256": "4bce17aebf1d8c864b1700635295f4fc6ab57f49dad5dc63bac4e4efd97980a6"
+    "sha256": "f1130e0394255208779beb057a72523443b66375c0f4687b811ae16c431786fd"
   },
   {
     "bytes": 48080011,
@@ -61,7 +61,7 @@
     "publisher": "Valley Desk code meanings, Phase 2",
     "retrieved": "2026-12-16",
     "reused_from": "code-meanings/drugs/hospital-drug-ratios.jsonl",
-    "sha256": "3b28b5213fae2d10fd4173af9718e250af7f4a464d79e25df1be28caaef55dd8"
+    "sha256": "e8d19c2f5d4c03e8a863920f93529b927fe979d9a464fbacc930e89193bb6937"
   },
   {
     "bytes": 49030,

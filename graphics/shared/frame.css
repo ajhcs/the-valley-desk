@@ -47,6 +47,9 @@ html[data-ready="error"] body > :not(#graphic-opening, #graphic-nav) { display: 
   #graphic-nav time { display: none; }
 }
 @media(max-width: 470px) { #graphic-nav { gap: 0 12px; padding-inline: 12px; } }
+@media(max-width: 420px) {
+  #graphic-nav:has([href$="#correction"]) .graphic-home span { display: none; }
+}
 @media(max-width: 386px) {
   #graphic-nav:has(.graphic-csv) .graphic-home span { display: none; }
 }

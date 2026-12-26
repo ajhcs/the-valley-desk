@@ -369,11 +369,14 @@ def apply_date_corrections(files):
     the date and where it came from. It was checked against the filing's SHA-256, so the date belongs to that exact
     filing. A date given as a month ('2026-11') stays a month: quarter_for reads only the month."""
     path = HERE.parent / "waves" / "hospital-prices" / "date-corrections.json"
-    fixes = {fix["file"]: fix["last_updated_on"] for fix in json.loads(path.read_text())["dates"].values()}
+    fixes = {fix["file"]: fix for fix in json.loads(path.read_text())["dates"].values()}
     for f in files:
-        date = fixes.get(f["id"])
-        if date is None:
+        fix = fixes.get(f["id"])
+        if fix is None:
             continue
+        if not fix["sha256"] or f["sha256"] != fix["sha256"]:
+            raise ValueError("review the date of the changed price file " + f["id"])
+        date = fix["last_updated_on"]
         if f.get("updated") not in (None, date):
             raise ValueError("the filing states its own date; review " + f["id"])
         f["updated"] = date
