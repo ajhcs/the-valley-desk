@@ -2,7 +2,7 @@ import { injuryCounty, injuryMetadata } from "./cdc-injury";
 import type { CommonsDb } from "./commons";
 import { countyNames, QueryError } from "./commons-query";
 import { displayUnit, observationPeriod, observationValue } from "./commons-units";
-import { all, choose, commonsLink, type Choice, type Evidence, type Frame, type Row, type Selection, type Source } from "./coverage-model";
+import { acsEstimateScope, all, choose, commonsLink, type Choice, type Evidence, type Frame, type Row, type Selection, type Source } from "./coverage-model";
 import geography from "../../scripts/regional-data/coverage/geography.json" with { type: "json" };
 
 const acs = [
@@ -80,7 +80,7 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
   const loaded = sources.some(d => d.id === source);
   const metadata = point?.n === 1 && !point.stratified ? point.other || undefined : undefined;
   const fields = { measure: input.id, geo_id: geo, period: input.period, ...(metadata && { other: metadata }) };
-  const scope = source.startsWith("regional:acs-") ? "ACS five-year estimate" :
+  const scope = source.startsWith("regional:acs-") ? acsEstimateScope(input.period) :
     /^regional:cdc-(ai6z-tcin|fu4u-a9bh|cwsq-ngmh|swc5-untb)$/.test(source) ? "CDC PLACES model estimate" :
     metadata && input.period.includes("/") ? metadata + " · Preliminary" : metadata;
   const ref = { label: input.label, period: observationPeriod(source, input.period, input.id), source, scope,

@@ -31,6 +31,13 @@
 .measure-benchmark label { display: grid; color: var(--muted); gap: .18rem; font-size: .8rem; }
 .measure-benchmark :is(select, button) { border: 1px solid var(--field); min-height: 2.4rem; border-radius: 2px; padding: .3rem .55rem; color: var(--text); background: var(--card); font-size: .9rem; }
 .measure-benchmark button { cursor: pointer; }
+.measure-checks { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-block: .65rem; }
+.measure-checks form { margin: 0; }
+.measure-checks button {
+  min-height: 2.5rem; padding: .4rem .65rem; border: 1px solid var(--field); border-radius: 2px;
+  color: var(--accent); background: var(--card); font: inherit; cursor: pointer;
+}
+.measure-checks button:hover { text-decoration: underline; }
 .measure-benchmark table { --measure-readout: 9ch; margin-top: 1rem; width: 100%; border-collapse: collapse; font-size: .95rem; }
 .measure-benchmark table[data-readout="medium"] { --measure-readout: 16ch; }
 .measure-benchmark table[data-readout="long"] { --measure-readout: 22ch; }

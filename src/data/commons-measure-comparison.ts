@@ -4,14 +4,21 @@ import { html } from "../ingest/public-directory-ui";
 
 export const countyComparisonGroups = ["sex", "race", "age", "other"] as const;
 
-function measureLink(path: string, params: URLSearchParams, changes: Record<string, string | null>) {
-  const next = new URLSearchParams(params);
-  next.delete("page");
-  for (const [key, value] of Object.entries(changes)) {
-    if (value === null) next.delete(key);
-    else next.set(key, value);
+/** Carry only the state read by the measure page. A county selection can
+ * repeat. Keep both return addresses and the presence of from_explorer. */
+export function measureAddress(params: URLSearchParams, changes: Record<string, string | null> = {}) {
+  const next = new URLSearchParams();
+  for (const key of ["measure", "comparison", "reference", "geo_type", "geo_id", "period", "fiscal_end_year",
+    "facility_county", ...countyComparisonGroups, "sort", "from_explorer", "from_finances"]) {
+    const value = Object.hasOwn(changes, key) ? changes[key] : params.get(key);
+    if (value || key === "from_explorer" && value === "") next.set(key, value);
   }
-  return html(path + "?" + next.toString());
+  for (const county of params.getAll("county")) next.append("county", county);
+  return next;
+}
+
+function measureLink(path: string, params: URLSearchParams, changes: Record<string, string | null>) {
+  return html(path + "?" + measureAddress(params, changes));
 }
 
 /** Seek only the nine county geographies. A chart needs two reported point estimates with identical

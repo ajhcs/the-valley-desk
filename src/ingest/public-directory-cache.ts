@@ -102,8 +102,19 @@ export async function versionFromRow(row: unknown, build: string) {
   };
 }
 
-export function cacheKey(request: Request, version: string, variant: string) {
+/** Attribution belongs to the incoming navigation. Keep it out of directory links
+ * and out of the response cache key. The landing counter reads the original request. */
+export function directoryUrl(request: Request) {
   const url = new URL(request.url);
+  if (url.search && url.pathname.startsWith("/discover/")) {
+    const kept = [...url.searchParams].filter(([key]) => !/^(?:utm_[a-z0-9_]+|gclid|fbclid|msclkid)$/i.test(key));
+    if (kept.length !== url.searchParams.size) url.search = new URLSearchParams(kept).toString();
+  }
+  return url;
+}
+
+export function cacheKey(request: Request, version: string, variant: string) {
+  const url = directoryUrl(request);
   return new Request(`${keyOrigin}/${version}/${variant}${url.pathname}${url.search}`);
 }
 

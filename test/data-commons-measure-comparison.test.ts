@@ -47,6 +47,10 @@ test("a county benchmark shares its period, geography, and publisher groups with
   assert.match(first, /Publisher credit/);
   assert.doesNotMatch(first, /98\.2|95\.2|Tract example<\/th>|18\.5|17\.8/);
   const exportLink = first.match(/href="([^"]+)">Download CSV<\/a>/)![1]!.replaceAll("&amp;", "&");
+  const tagged = await get("&utm_source=reader&utm_medium=email&utm_campaign=health&utm_content=button&utm_term=rate&gclid=sample");
+  assert.match(tagged, /2024 · 2 of 9 counties reporting/);
+  assert.equal(tagged.match(/href="([^"]+)">Download CSV<\/a>/)![1]!.replaceAll("&amp;", "&"), exportLink);
+  assert.match(await get("&utm_source=reader&comparison=observations"), /Tract example<\/th>/);
   const request = new URL(exportLink);
   const filters = JSON.parse(request.searchParams.get("filters")!).content.map((c: { content: { field: string; value: string } }) => [c.content.field, c.content.value]);
   assert.deepEqual(Object.fromEntries(filters), { measure_id: "rates/example", geo_type: "county", period: "2024", sex: "", race: "", age: "", other: "" });
@@ -60,6 +64,16 @@ test("a county benchmark shares its period, geography, and publisher groups with
   const absent = await get("&comparison=counties&period=2025");
   assert.match(absent, /A county comparison needs two reported values/);
   assert.doesNotMatch(absent, /Difference from/);
+  const out = await get("&page=19&unused=extra");
+  assert.match(out, /href="\?measure=rates%2Fexample&amp;comparison=observations">Return to first page/);
+  const firstLink = (content: string) => content.match(/href="\?([^"]+)">Return to first page/)![1]!.replaceAll("&amp;", "&");
+  const a = await get("&page=9&county=42017&period=2024&sort=value&sort=ignored&county=42101&from_explorer=&utm_source=one");
+  const b = await get("&period=2024&county=Bucks&county=Philadelphia&sort=value&page=9&from_explorer=&unused=two");
+  assert.equal(firstLink(a), firstLink(b));
+  assert.equal(firstLink(a), "measure=rates%2Fexample&period=2024&sort=value&from_explorer=&county=Bucks&county=Philadelphia");
+  const views = a.match(/<nav class="measure-views"[^>]*>(.*?)<\/nav>/)![1]!;
+  assert.doesNotMatch(views, /utm_source|page=|ignored/);
+  assert.match(views, /county=Bucks&amp;county=Philadelphia/);
   const rows = await get("&comparison=observations");
   assert.match(rows, /Tract example<\/th>/);
   assert.doesNotMatch(rows, /class="measure-benchmark"/);
@@ -110,6 +124,7 @@ test("notes stay beside their values, and a measure with wider geographies opens
   assert.doesNotMatch(compared, /98,765/);
   // No unstratified values to compare: the page still opens on counties, with the note in its own column.
   const opened = await get("notes%2Fone");
+  assert.doesNotMatch(await get("notes%2Fone&utm_source=reader"), /98,765/);
   assert.match(opened, /<th scope="col">Note<\/th>/);
   assert.match(opened, /<td>calculated &lt;b&gt;<\/td>/);
   assert.doesNotMatch(opened, /98,765/);

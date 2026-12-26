@@ -102,7 +102,7 @@ test("regional data is public only while enabled, even after a summary refresh",
   db.prepare("DELETE FROM research_listings WHERE id IN (?,?)").run(...ids);
   env.PUBLICATIONS_PUBLIC_ENABLED = "false";
   assert.match(await text("/discover/datasets?publisher=Fixture+agency"),
-    /rel="alternate" type="application\/json" href="\/api\/directory\/regional-data\?publisher=Fixture\+agency"/);
+    /rel="alternate" type="application\/json" href="\/api\/directory\/regional-data\?publisher=Fixture\+agency&amp;sort=activity"/);
   for (const route of ["/discover/works", "/api/directory/listings", "/discover/updates.xml", "/discover/datasets", "/discover/county/camden"]) {
     const result = await text(route);
     assert.match(result,/Fixture regional health data/,route);

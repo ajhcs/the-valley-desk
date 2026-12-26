@@ -201,18 +201,26 @@ test("the OpenAPI document lists every query parameter the search routes read", 
 });
 
 test("alternate JSON links keep applicable filters without forwarding HTML-only controls", () => {
+  assert.equal(jsonAlternate("/discover/works"), "/api/directory/listings?sort=activity");
+  assert.equal(jsonAlternate("/discover/works?sort=added"), "/api/directory/listings?sort=activity");
+  assert.equal(jsonAlternate("/discover/works?q=cancer&sort=added"), "/api/directory/listings?q=cancer");
+  assert.equal(jsonAlternate("/discover/works?q=cancer"), "/api/directory/listings?q=cancer");
+  assert.equal(jsonAlternate("/discover/works?sort=original"), "/api/directory/listings?sort=original");
+  assert.equal(jsonAlternate("/discover/county/camden?page=3"), "/api/directory/listings?county=camden&page=3&sort=activity");
+  assert.equal(jsonAlternate("/discover/topic/health?q=test"), "/api/directory/listings?topic=health&q=test");
+  assert.equal(jsonAlternate("/"), "/api/directory/listings");
   assert.equal(jsonAlternate("/discover/new?mode=updated"), undefined);
   // Readers are not offered the date added. An old mode=new link reads as source activity.
   assert.equal(jsonAlternate("/discover/new?mode=new&date_from=2025&date_to=2026"),
     "/api/directory/listings?date_from=2025&date_to=2026&sort=activity");
   assert.equal(jsonAlternate("/discover/works?kind=study&site=Camden&view=compact&partner=upenn"),
-    "/api/directory/listings?kind=study&site=Camden");
+    "/api/directory/listings?kind=study&site=Camden&sort=activity");
   assert.equal(jsonAlternate("/discover/datasets?kind=regional-data&publisher=Example+agency"),
-    "/api/directory/regional-data?publisher=Example+agency");
-  assert.equal(jsonAlternate("/discover/datasets?kind=dataset&access=open"), "/api/directory/datasets?access=open");
+    "/api/directory/regional-data?publisher=Example+agency&sort=activity");
+  assert.equal(jsonAlternate("/discover/datasets?kind=dataset&access=open"), "/api/directory/datasets?access=open&sort=activity");
   assert.equal(jsonAlternate("/discover/datasets", "both"), undefined);
-  assert.equal(jsonAlternate("/discover/datasets", "dataset"), "/api/directory/datasets");
-  assert.equal(jsonAlternate("/discover/datasets?publisher=Agency", "regional-data"), "/api/directory/regional-data?publisher=Agency");
+  assert.equal(jsonAlternate("/discover/datasets", "dataset"), "/api/directory/datasets?sort=activity");
+  assert.equal(jsonAlternate("/discover/datasets?publisher=Agency", "regional-data"), "/api/directory/regional-data?publisher=Agency&sort=activity");
   assert.equal(jsonAlternate("/discover/datasets?kind=dataset", "regional-data"), undefined);
 });
 

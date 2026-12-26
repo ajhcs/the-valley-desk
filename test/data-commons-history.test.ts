@@ -93,6 +93,11 @@ test("history links preserve the same filtered slice through older, newer, CSV a
   assert.match(first, /name="size" value="1"/);
   const second = await view(link(first, "Older →").searchParams);
   assert.equal(await view(link(second, "← Newer").searchParams), first);
+  assert.equal(link(second, "← Newer").searchParams.has("page"), false);
+  const stale = await view(new URLSearchParams("view=history&size=1&service=emergency&page=1000"));
+  assert.match(stale, /No events on this page/);
+  assert.doesNotMatch(stale, /No reviewed history events|>CSV<|>JSON</);
+  assert.equal(await view(link(stale, "First page").searchParams), first);
   for (const [content, event] of [[first, crozer], [second, woodbury]] as const) {
     const download = (label: string) => serveCommonsApi(new Request(link(content, label)), { VALLEY_DATA_DB: d1 }, origin);
     assert.deepEqual(ids(await (await download("JSON")).json()), [event]);

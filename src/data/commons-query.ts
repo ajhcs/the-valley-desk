@@ -218,6 +218,12 @@ const hint = 'Use a single filters object. For example, filters={"op":"and","con
 const queryKeys = ["filters", "fields", "sort", "from", "size", "facets", "format"];
 const campaign = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"]);
 
+/** Campaign tags on a shared URL must not change the default data selection. */
+export function opensWithoutFilters(params: URLSearchParams, selector: "measure" | "view") {
+  for (const key of params.keys()) if (key !== selector && !campaign.has(key)) return false;
+  return true;
+}
+
 function onlyKeys(obj: object, allowed: string[]) {
   for (const key of Object.keys(obj)) if (!allowed.includes(key))
     throw new QueryError(`Unexpected parameter "${key}". ${key === "release" ? "Use /api/data/v1/provenance for release lookups." : hint}`);

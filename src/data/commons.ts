@@ -6,7 +6,7 @@ import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-tele
 import { publishedCounty, publishedObservations, snapshotHeaders, snapshotPage } from "./commons-published-fallback";
 import { commonsVersion } from "./commons-version";
 import { cachedProjection, type ProjectionCache } from "../ingest/public-projection-cache";
-import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, opensWithoutFilters, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { openApiPath } from "../ingest/public-directory-openapi";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { noProjects } from "../ingest/public-directory-data";
@@ -44,7 +44,7 @@ import { lookAlike, mergeTopics, topicGroup, topicLine, topicWords } from "./com
 import { readmissionSourceView } from "./commons-hospital-comparison";
 import { explorerData, explorerView } from "./commons-explorer";
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
-import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureViews, measureDownloads, explorerReturn } from "./commons-measure-comparison";
+import { comparableCountyPeriod, countyComparison, countyComparisonGroups, measureAddress, measureViews, measureDownloads, explorerReturn } from "./commons-measure-comparison";
 import { missingReviewedSchema, reviewedRecords, reviewedRecordsMapping, reviewSources, reviewedRecordColumns } from "./commons-records";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import { asPublished, datasetProvenanceUrl, disclosure, measureDescription, provenance, provenanceParameters, provenanceUrl, withheldFor } from "./commons-provenance";
@@ -1193,10 +1193,11 @@ function siteSourceDate(dataset: DatasetRow) {
   const date = dataset.source_updated;
   return date ? `Publisher update ${partialDate(date) || html(date)}` : "Publisher update date not stated";
 }
-const sitesHref = (id: string, counties: string[] = [], category = "") => {
+const sitesHref = (id: string, counties: string[] = [], category = "", page = 1) => {
   const params = new URLSearchParams({ places: id });
   counties.forEach((county) => params.append("county", county));
   if (category) params.set("category", category);
+  if (page > 1) params.set("page", String(page));
   return html(commonsPath + "?" + params);
 };
 
@@ -1447,11 +1448,12 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const facilityReviewed = !facilityCounty || irsReviewedFacilityCounties.includes(facilityCounty);
     // A measure mixing tracts and counties opens on a single geography level. An explicit
     // observation view or a reader's filters always retain the requested scope.
-    const defaultCountyView = geoTypes.length > 1 && comparable && Array.from(params.keys()).every((key) => key === "measure");
+    const defaultGeography = geoTypes.length > 1 && opensWithoutFilters(params, "measure");
+    const defaultCountyView = defaultGeography && comparable;
     const benchmark = Boolean(countyEligible && (params.get("comparison") === "counties" || defaultCountyView));
     const views = measureViews(commonsPath, params, comparable?.period ?? null, benchmark);
     // Without a year to compare, a measure that also has state, national or small-area rows still opens on counties.
-    if (!benchmark && geoTypes.length > 1 && countyEligible && Array.from(params.keys()).every((key) => key === "measure")) params.set("geo_type", "county");
+    if (!benchmark && defaultGeography && countyEligible) params.set("geo_type", "county");
     if (benchmark) {
       params.set("comparison", "counties");
       params.set("geo_type", "county");
@@ -1524,7 +1526,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       if (params.getAll("county").length === 1) p.set("county", params.get("county")!);
       if (params.get("period") && (geoTypes.length === 1 || params.get("geo_type") === unit || id?.startsWith(unit + ":")))
         p.set("period", params.get("period")!);
-      return `<a href="${commonsPath}?${html(p.toString())}">${geoLabels[unit]}</a>`;
+      // A custom report can lead to every tract and its history. Request
+      // it explicitly while keeping the same shareable GET address.
+      const inputs = Array.from(p, ([key, value]) => `<input type="hidden" name="${key}" value="${html(value)}">`).join("");
+      return `<form method="get" action="${commonsPath}">${inputs}<button type="submit" aria-label="Check research coverage by ${geoLabels[unit]!.toLowerCase()}">${geoLabels[unit]}</button></form>`;
     });
     const coverage = coveragePanel([
       ["Source", `${measure.publisher}${release ? ` · CDC release ${release}` : ""}`],
@@ -1560,7 +1565,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       // Page links are site-relative, like the source link, so a preview links to its own API.
       trace: provenanceUrl("", measure.id, single ? { geo_id: String(single.geo_id), period: String(single.period ?? ""), sex: String(single.sex ?? ""), race: String(single.race ?? ""), age: String(single.age ?? ""), other: String(single.other ?? "") } : undefined),
     }, `${coverage}
-      ${checks.length ? `<p>Check research coverage by ${checks.join(" · ")}</p>` : ""}${releaseNote}
+      ${checks.length ? `<div class="measure-checks">Check research coverage by ${checks.join("")}</div>` : ""}${releaseNote}
       ${sourceNote(result.sources)}`);
     let chartBody = "";
     let mapped = false;
@@ -1587,8 +1592,11 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       }));
     const pages = Math.ceil(result.total / 100);
     const pageHref = (n: number) => {
-      const next = new URLSearchParams(params);
-      next.set("page", String(n));
+      const next = measureAddress(params);
+      // On a mixed-geography measure a bare address can open a county
+      // comparison instead of the paginated observation table.
+      if (geoTypes.length > 1 && next.size === 1) next.set("comparison", "observations");
+      if (n > 1) next.set("page", String(n));
       return html("?" + next);
     };
     const more = result.total_is_lower_bound ? rows.length === result.size : page < pages;
@@ -1658,11 +1666,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const hasNext = (result.places?.length ?? 0) > pageSize;
     const categories = (result.facets?.category ?? []).filter((r) => r.key);
     const [sitesFigure, changes] = await Promise.all([sitesInsights(db, dataset, counties, category, result, rows), placeReleaseChange(db, dataset)]);
-    const pageUrl = (number: number) => {
-      const link = new URLSearchParams(params);
-      link.set("page", String(number));
-      return html(commonsPath + "?" + link);
-    };
+    const pageUrl = (number: number) => sitesHref(dataset.id, counties, category, number);
     const pageExport = result.total > limits.size;
     const exportParams = new URLSearchParams({ filters: JSON.stringify(filters), sort: "name:asc", size: String(pageExport ? pageSize : limits.size) });
     if (pageExport) exportParams.set("from", String(offset));
@@ -1707,8 +1711,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       ${sitesFigure.caption ? `<p class="site-map-note">${html(sitesFigure.caption)}</p>` : ""}
       ${sitesFigure.chart}
       <section id="site-addresses" tabindex="-1"><div class="site-result-count"><h2>Addresses</h2><div class="site-downloads">
-        <a href="${apiQuery}&amp;format=csv">${pageExport ? "Download this page as CSV" : "Download CSV"}</a>
-        <a href="${apiQuery}">${pageExport ? "Page JSON" : "JSON"}</a></div></div>
+        ${pageExport && !rows.length ? "" : `<a href="${apiQuery}&amp;format=csv">${pageExport ? "Download this page as CSV" : "Download CSV"}</a>
+        <a href="${apiQuery}">${pageExport ? "Page JSON" : "JSON"}</a>`}</div></div>
       ${rows.length ? '<label class="site-toggle"><input type="checkbox" aria-controls="site-table"> Table view</label>' : ""}
       ${rows.length ? `<div class="table-scroll"><table class="data-table site-results" id="site-table"><thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Address</th><th scope="col">County</th><th scope="col">${dataset.id === waterSites ? "Record date" : "Date"}</th><th scope="col">Details</th></tr></thead>
       <tbody>${rows.map((r) => {
@@ -1731,7 +1735,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
           !street.split(/[\s,]+/).includes(zip) && zip].filter(Boolean).join(", ");
         return `<tr><th scope="row">${html(String(r.name))}${nameNote ? `<br><small>${html(nameNote)}</small>` : ""}${identity}${sampleNote}</th><td>${r.category ? `<a href="${sitesHref(dataset.id, counties, String(r.category))}">${html(String(r.category))}</a>` : ""}</td><td>${html(address)}${review ? `<br><strong>${html(review)}</strong>` : ""}</td><td>${html(String(r.county ?? ""))}</td><td>${html(String(r.date || ""))}</td><td>${fields ? `<details><summary>Details<span class="sr-only"> for ${html(String(r.name))}</span></summary><dl>${fields}</dl></details>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>` : `<p>${page > 1 ? `No entries on this page. <a href="${pageUrl(1)}">First page</a>.` : "No sites match these filters."}</p>`}
-      ${hasNext || page > 1 ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound || !rows.length ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</section>
+      ${rows.length && (hasNext || page > 1) ? `<nav class="data-pager" aria-label="Site list pages">${page > 1 ? `<a href="${pageUrl(page - 1)}">Previous</a> · ` : ""}Page ${page}${result.total_is_lower_bound ? "" : ` of ${pageCount}`}${hasNext && page < lastPage ? ` · <a href="${pageUrl(page + 1)}">Next</a>` : ""}${hasNext && page === lastPage ? " · Narrow the county or category to see more entries." : ""}</nav>` : ""}</section>
       <section id="site-source" tabindex="-1"><h2>Source information</h2>
         ${coveragePanel([["Source", dataset.publisher], [noun === "sites" ? "Sites" : "Records", siteCount(dataset.row_count)], ["Publisher's update", dataset.source_updated ?? "Not stated"]])}
         ${sourceNote(result.sources.length ? result.sources : [dataset])}

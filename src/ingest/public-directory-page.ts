@@ -469,6 +469,13 @@ export function jsonAlternate(path: string | undefined, collections: DatasetColl
     if (match) return api + match[1];
   }
   const params = new URLSearchParams(raw);
+  const scope = /^\/discover\/(institution|topic|county)\/([^/]+)$/.exec(base);
+  // The API keeps its date-added default for existing clients. Link the
+  // source-date order shown on these pages and preserve relevance for searches.
+  if ((scope || base === browsePath || base === datasetsPath) && !params.has("tools")) {
+    if (params.get("sort") === "added") params.delete("sort");
+    if (!params.get("sort") && !params.get("q")) params.set("sort", "activity");
+  }
   if (base === "/discover/new") {
     // Updated records compares each source's original and latest dates. There
     // is no equivalent API filter.
@@ -487,7 +494,6 @@ export function jsonAlternate(path: string | undefined, collections: DatasetColl
     return api + (params.size ? "?" + params : "");
   }
   const query = params.toString();
-  const scope = /^\/discover\/(institution|topic|county)\/([^/]+)$/.exec(base);
   if (scope) return `/api/directory/listings?${scope[1]}=${scope[2]}${query ? "&" + query : ""}`;
   if (base === "/discover/works" || base === "/discover/new" || base === "/") return "/api/directory/listings" + (query ? "?" + query : "");
   return undefined;

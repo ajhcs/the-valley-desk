@@ -46,6 +46,10 @@ test("records use active source counts, filterable distribution and cursor-based
   const back = await read("source_id=registry&county_fips=42101&status=reported&after=registry%3A19&id=registry%3A20");
   assert.match(back.content, /data-results-back href="[^"]*source_id=registry&amp;county_fips=42101&amp;status=reported&amp;after=registry%3A19#record-registry%3A20"/);
   assert.doesNotMatch(next, /Clinic &lt;19&gt;|Next records/);
+  const past = (await read("source_id=registry&county_fips=42101&after=registry%3A24")).content;
+  assert.match(past, /No records follow this position/);
+  assert.match(past, /source_id=registry&amp;county_fips=42101">First page/);
+  assert.doesNotMatch(past, /No records match these filters|Next records/);
   assert.doesNotMatch((await read("source_id=registry&county_fips=34007")).content, /Clinic &lt;/);
   assert.match((await read("source_id=&county_fips=&status=")).content, /29<\/strong> reviewed records/);
   const detail = (await read("id=registry%3A01&after=registry%3A19")).content;

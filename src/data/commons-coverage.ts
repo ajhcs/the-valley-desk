@@ -1,17 +1,21 @@
 import { sectionChoices } from "./commons-nav";
 import type { CommonsDb } from "./commons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
-import { countyLabel, countyNames, QueryError, toCsv } from "./commons-query";
+import { countyLabel, countyNames, opensWithoutFilters, QueryError, toCsv } from "./commons-query";
 import { geographicFrame } from "./coverage-geography";
 import { institutionFrame, type DirectoryContext } from "./coverage-institutions";
 import { hospitalFrame } from "./coverage-hospitals";
 import { organizationFrame, serviceFrame } from "./coverage-organizations";
 import { serviceSiteIds } from "./service-sites";
 import { history } from "./coverage-history";
-import { all, associationCounties, selection, summarize, units, type Choice, type Group, type Selection } from "./coverage-model";
+import { acsEstimateScope, all, associationCounties, selection, summarize, units, type Choice, type Group, type Selection } from "./coverage-model";
 
 const geographic = (s: Selection) => ["county", "municipality", "tract"].includes(s.unit);
 const isSite = (s: Selection) => s.unit === "hospital" || s.unit === "other";
+// These two geography results mean there is no row to inspect. Keep
+// their exact queries in the exports. A withheld, zero, or grouped row
+// still has a record and its link belongs in the evidence inventory.
+const emptyPoint = (result: string) => result === "No observation" || result === "PA survey unavailable";
 const api = "/api/data/v1/coverage";
 const base = "/discover/data";
 const gazetteer = "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html";
@@ -89,7 +93,7 @@ function controls(data: Coverage) {
   return `<nav class="comparison-menu" aria-label="Research unit">${sectionChoices("Research unit", units[s.unit], choices)}</nav>
     <form class="cv-controls" id="cv-controls" action="${base}#cv-results" method="get">${hidden}
       <label>Research question<select name="question">${options}</select></label>
-      ${data.periods?.length ? `<label>Period<select name="period">${data.periods.map(id => option({ id, label: id || "Not stated" }, s.period)).join("")}</select></label>` : ""}
+      ${data.periods?.length ? `<label>Period<select id="cv-period" name="period">${data.periods.map(id => option({ id, label: id || "Not stated" }, s.period)).join("")}</select></label>` : ""}
       ${data.lists ? `<label>Source list<select name="list">${option({ id:"service-sites", label:"Service sites only" }, s.list)}${option({id:"", label:"All place records"}, s.list)}${data.lists.map(l => option(l, s.list)).join("")}</select></label>` : ""}
       <label>County<select name="county"><option value="">${organizations ? "All source addresses" : "All nine counties"}</option>${counties.map(c => option(c, s.county)).join("")}</select></label>
       <label>Find a location or ID<input type="search" name="q" maxlength="120" placeholder="${placeholder}" value="${html(s.q || s.id)}"></label>
@@ -211,11 +215,17 @@ function locations(data: Coverage) {
   const s = data.filters;
   const start = (s.page - 1) * data.page_size;
   const page = (n: number, label: string) => `<a href="${url(s,{page:n})}#locations">${label}</a>`;
+  // An obsolete page number must not chain through every empty page
+  // below it. Keep the filters and jump straight to available results.
+  const pastEnd = s.page > 1 && !data.rows.length;
+  const last = Math.max(1, Math.ceil(data.total / data.page_size));
+  const previous = pastEnd ? page(last, last === 1 ? "First page" : "Last page")
+    : s.page > 1 ? page(s.page - 1, "← Previous") : "";
   const single = data.rows.length === 1;
   return `<section id="locations"><div class="commons-section-head"><h2>${s.id ? "Evidence inventory" : unitLabel(s)}</h2>
       <div>${s.unit !== "service" && data.total > data.page_size && data.total <= 5000 ?
         `<a href="${url(s,{page:1},"csv")}&amp;scope=all">All ${count(data.total)} CSV</a>` : ""}
-        <a href="${url(s,{},"csv")}">Page CSV</a><a href="${url(s,{},"json")}">JSON</a></div></div>
+        ${pastEnd ? "" : `<a href="${url(s,{},"csv")}">Page CSV</a><a href="${url(s,{},"json")}">JSON</a>`}</div></div>
     <p class="muted">${data.outside ? html(data.outside) : data.rows.length ? `${count(start + 1)}–${count(start + data.rows.length)} of ${count(data.total)} results.${data.referenceOnly ? "" : " Search and status filters leave the county totals unchanged."}` :
       "No matching entries on this page. This does not establish a zero value."}
       ${s.id || s.q || s.show || s.page > 1 ? `<a href="${url(s,{id:"",q:"",show:"",page:1})}#locations">Clear filters</a>` : ""}</p>
@@ -223,7 +233,7 @@ function locations(data: Coverage) {
       <span>${html(r.name)}<small>${r.county ? html(countyLabel(r.county)) + " County" : "County unassigned"} · ${html(r.context)}</small></span>
       ${data.referenceOnly ? '<b class="muted">Reference only</b>' : `<b class="${r.found ? "cv-found" : "cv-gap"}">${html(r.result)}</b>`}</summary>
       <div class="cv-details">${s.unit === "institution" ? "<strong>Institution-wide listings</strong>" : ""}<div class="cv-evidence">${r.evidence.map(e => `<div>
-        ${e.href ? `<a href="${html(e.href)}">${html(e.label)}</a>` : html(e.label)}
+        ${e.href && !(geographic(s) && emptyPoint(e.result)) ? `<a href="${html(e.href)}">${html(e.label)}</a>` : html(e.label)}
         <strong>${html(e.result)}</strong>${e.period ? `<small>${html(e.period)}</small>` : ""}${e.scope ? `<small>${html(e.scope)}</small>` : ""}
         ${e.reason ? `<small>${html(e.reason)}</small>` : ""}
         ${e.interval ? `<small>${html(e.interval)}</small>` : ""}
@@ -232,7 +242,7 @@ function locations(data: Coverage) {
         ${r.href ? `<a href="${html(r.href)}">${isSite(s) ? "Site checklist and sources" : s.unit === "institution" ? "Institution profile" : "Publisher entry (JSON)"}</a>` : ""}</p></div>
     </details>`).join("")}
     ${inventory(data)}
-    <nav class="cv-pages" aria-label="Coverage pages">${s.page > 1 ? page(s.page - 1,"← Previous") : ""}${start + data.page_size < data.total ? page(s.page + 1,"Next →") : ""}</nav></section>`;
+    <nav class="cv-pages" aria-label="Coverage pages">${previous}${start + data.page_size < data.total ? page(s.page + 1,"Next →") : ""}</nav></section>`;
 }
 
 async function coverageOverview(db: CommonsDb, data: Coverage) {
@@ -290,16 +300,20 @@ async function coverageOverview(db: CommonsDb, data: Coverage) {
 
 export async function coverageView(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}) {
   const data = await researchCoverage(db, params, directory);
-  if (![...params.keys()].some(k => k !== "view")) return coverageOverview(db, data);
+  if (opensWithoutFilters(params, "view")) return coverageOverview(db, data);
   const title = unitLabel(data.filters) + " coverage";
   const s = data.filters;
   const sources = data.sources?.map(d => `<p>${externalLink(d.source_url,d.title)} · ${html(d.publisher)}${d.source_updated ? " · Publisher update " + html(d.source_updated) : ""}<br>${html(d.citation)} ${html(d.notice)}</p>`).join("") ?? "";
+  const acs = s.question.startsWith("measure:acs-") && s.period ? acsEstimateScope(s.period) : "";
+  const widerPeriod = s.unit === "municipality" && acs === "ACS one-year estimate"
+    ? data.periods?.find(p => p === (Number(s.period) - 4) + "-" + s.period) : undefined;
   return { status: 200, title, content: `<div class="cv">
     <header class="commons-title"><h1>${title}</h1><a href="${base}?view=coverage&amp;unit=${s.unit}">Reset filters</a></header>
     ${data.referenceOnly ? '<p class="data-notice">This is a list of Census subdivisions. Municipal estimates are unavailable. A gap here says nothing about conditions in the municipality.</p>' : ""}
     ${controls(data)}
     ${s.find ? "" : `<div id="cv-results">
-      <p class="cv-question">${html(data.question.label)}${s.period ? " · " + html(s.period) : ""}${s.list && s.list !== "service-sites" ? " · " + html(data.lists?.find(l => l.id === s.list)?.label ?? "") : ""} <a href="#cv-controls">Change question</a></p>
+      <p class="cv-question">${html(data.question.label)}${s.period ? " · " + html(s.period) : ""}${acs ? " · " + acs : ""}${s.list && s.list !== "service-sites" ? " · " + html(data.lists?.find(l => l.id === s.list)?.label ?? "") : ""} <a href="#cv-controls">Change question</a></p>
+      ${widerPeriod ? `<p class="cv-insight">The one-year ACS series covers only larger municipalities. For the five-year estimate, choose ${html(widerPeriod.replace("-", "–"))} under <a href="#cv-period">Period</a>.</p>` : ""}
       ${s.q || s.id || s.show ? locations(data) + comparison(data) + priorities(data) : comparison(data) + priorities(data) + locations(data)}</div>`}
     <details class="commons-disclosure"><summary>Sources and limitations</summary>
       <p>Coverage reflects the current Commons release. The share counts entries with evidence for this question. Missing or suppressed information never counts as a reported zero.</p>

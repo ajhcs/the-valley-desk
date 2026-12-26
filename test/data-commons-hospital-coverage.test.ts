@@ -45,6 +45,10 @@ test("matrix counts distinct roster sites even without matches and exports unlin
     assert.match(detail.content,/value="nj:2"/);
     const matrix = await hospitalCoverageView(d1,new URLSearchParams({county:"42101",domain:"quality"}));
     assert.match(matrix.content,/name="domain" value="quality"/);
+    const tail = await hospitalCoverageView(d1,new URLSearchParams({county:"42101",domain:"energy",unmatched_page:"1000"}));
+    assert.match(tail.content,/No unmatched entities on this page/);
+    assert.match(tail.content,/view=hospital-coverage&amp;county=42101&amp;domain=energy#unmatched">First page/);
+    assert.doesNotMatch(tail.content,/unmatched_page=999/);
     assert.match(matrix.content,/name="site" required/);
     assert.doesNotMatch(matrix.content,/value="nj:2"/);
     assert.match(matrix.content,/aria-describedby="coverage-scroll" tabindex="0"/);
