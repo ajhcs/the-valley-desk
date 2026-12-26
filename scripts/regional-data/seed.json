@@ -2042,7 +2042,7 @@
       "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report",
       "caveats": [
         "Patient-care revenue minus all operating expense leaves out all other income (investments, donations, research, parent-system income); it is not a margin.",
-        "Reports under 350 or over 380 days are marked short or long. A review mark means the filed figure changed more than threefold from the previous year or differs by more than half from the Pennsylvania state report; it is shown as filed.",
+        "Reports under 350 or over 380 days are marked short or long. A review mark means net patient revenue is negative, changed more than threefold from the previous year or differs by more than half from the Pennsylvania state report. Marked figures are shown as filed.",
         "Where net patient revenue is blank, figures derived from it are missing.",
         "CMS prints four bed counts (hospital, with separately numbered units, adults and pediatrics) and matching bed days; use days and beds from the same definition. These are not the certified beds on a hospital card or a state's licensed beds."
       ],

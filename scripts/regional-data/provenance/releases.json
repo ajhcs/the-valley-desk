@@ -159,7 +159,14 @@
   },
   "regional:cms-hospital-cost-report-history": {
    "series": "cms-hospital-cost-report",
-   "edition": "2011-2024 releases (October 2026 posting)"
+   "edition": "2011-2024 releases (October 2026 posting)",
+   "row_change_notes": [
+    {
+     "from": 22160,
+     "to": 22900,
+     "note": "740 more rows: 37 reports CMS already published for eight hospitals in the nine counties. 34 reports give the county in a form CMS did not standardize, such as 'Delaware County'. Three left it blank and were matched to the same hospital's other years. The hospitals are LifeCare Hospitals of Chester County, Delaware County Memorial, Crozer-Chester, St. Joseph, Bariatric Care Centers of Pennsylvania, Kensington, Kirkbride Center and Montgomery County Emergency Service. No amount in the earlier 1,108 reports changed. One of them, St. Mary Medical Center's report 814836, now carries a review mark because its filed net patient revenue is negative."
+    }
+   ]
   },
   "regional:cms-hospital-hai-2026-11": {
    "series": "cms-hospital-hai-2026-11",
