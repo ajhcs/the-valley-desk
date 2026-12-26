@@ -34,6 +34,20 @@ test("dated city evidence never backfills the preliminary decline with later fin
   }
 });
 
+test("the current state comparison stays separate from each as-of reconstruction", async () => {
+  for (const page of [read(""), read("/" + late)]) {
+    const body = await page.text();
+    assert.match(body, /October 2025 estimate/);
+    assert.match(body, /1,058/);
+    assert.match(body, /CHART report/);
+    assert.match(body, /OverdoseDataTechnicalNotes.pdf/);
+    assert.match(body, /difference of 11/);
+  }
+  for (const page of [read("/" + early), asOf(early), asOf(late), asOf("2030-01-01")]) {
+    assert.doesNotMatch(await page.text(), /CHART report|1,058|state-comparison/);
+  }
+});
+
 test("date lookup rejects ambiguous, invalid or shifted cutoffs and handles HEAD", async () => {
   for (const suffix of ["?as_of=2025-02-29","?as_of=2026-04-31","?as_of=","?as_of=2025","?as_of=2025-04-29&as_of=2026-05-11",
     "/2025-04-29?as_of=2026-05-11", "?other=true"]) assert.equal(read(suffix).status,400,suffix);

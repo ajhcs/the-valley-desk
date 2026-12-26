@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import worker from "../worker.js";
+import { findEditions } from "../src/assistant/editions";
 import { buildGraphics } from "../scripts/graphics/build.mjs";
 import { html } from "../src/ingest/public-directory-ui";
 
@@ -250,29 +251,47 @@ test("dated asset bindings stay gated, preserve bytes and expose downloads to cr
   }
 });
 
-test("price corrections preserve the edition and identify the checked files on the affected graphics only", async () => {
+test("corrections preserve the edition and identify the source on the affected graphics only", async () => {
   const { graphics } = await json(api + "graphics");
-  const revised = ["billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices"];
+  const overdoses = ["overdose-counts", "peak-overdoses"];
+  const revised = ["billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices", ...overdoses].sort();
   assert.deepEqual(graphics.filter((g: any) => g.correction).map((g: any) => g.id).sort(), revised);
   const index = await page(reader + "graphics");
   for (const g of graphics.filter((g: any) => g.correction)) {
     const { date, note, sources } = g.correction;
     assert.equal(date, "2026-12-26");
     assert.equal(g.edition, "2026-12-24");
-    assert.match(note, /March 31, 2026/);
-    assert.deepEqual(sources.map((s: any) => s.ccn),
-      ["drug-prices", "system-prices"].includes(g.id) ? ["313027", "393309"] : ["313027"]);
-    assert.equal(sources[0].updated, "2026-03-31");
-    assert.equal(sources[0].checked_on, "2026-12-02");
+    const [entry] = findEditions(origin, { kind: "graphic", id: g.id, edition: g.edition });
+    assert.ok("correction" in entry);
+    assert.deepEqual(entry.correction, g.correction);
+    if (overdoses.includes(g.id)) {
+      assert.match(note, /county of death, regardless of residence/);
+      assert.match(note, /accidental deaths, deaths of undetermined intent and some homicides/);
+      assert.match(note, /excludes suicides and intentional harm by poisoning/);
+      assert.match(note, /counts are unchanged/);
+      assert.deepEqual(sources, [{
+        id: "pa-overdose-technical-notes", name: "Pennsylvania Department of Health overdose data technical notes",
+        pages: [1, 3], url: "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/documents/opioids/OverdoseDataTechnicalNotes.pdf",
+      }]);
+    } else {
+      assert.match(note, /March 31, 2026/);
+      assert.deepEqual(sources.map((s: any) => s.ccn),
+        ["drug-prices", "system-prices"].includes(g.id) ? ["313027", "393309"] : ["313027"]);
+      assert.equal(sources[0].updated, "2026-03-31");
+      assert.equal(sources[0].checked_on, "2026-12-02");
+      for (const source of sources) assert.match(source.sha256, /^[a-f0-9]{64}$/);
+    }
     const href = 'href="' + pathname(g.url) + '/data#correction"';
     assert.ok(index.includes(href));
-    assert.ok((await page(g.url)).includes(href));
+    const graphic = await page(g.url);
+    assert.ok(graphic.includes(href));
     const body = await page(g.url + "/data");
     assert.equal(dataset(body, g.url).dateModified, date);
-    assert.ok(body.includes('id="correction"') && body.includes(html(note)));
-    for (const source of sources) {
-      assert.match(source.sha256, /^[a-f0-9]{64}$/);
-      assert.ok(body.includes('href="' + html(source.url) + '"'));
+    for (const view of [graphic, body]) {
+      assert.ok(view.includes('id="correction"') && view.includes(html(note)));
+      assert.match(view, /Corrected December 26, 2026/);
+      if (overdoses.includes(g.id)) assert.match(view, /technical notes, pages 1 and 3<\/a>/);
+      for (const source of sources) assert.ok(view.includes('href="' + html(source.url) + '"'));
     }
   }
 });

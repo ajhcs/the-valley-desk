@@ -1,4 +1,5 @@
 import type { CommonsDb } from "./commons";
+import { relatedAnswers } from "./commons-answers";
 import { hospitalDisclosureTrack, hospitalRecordFilter } from "./commons-records";
 import { datasetProvenanceUrl } from "./commons-provenance";
 import { countyNames, QueryError, toCsv } from "./commons-query";
@@ -203,7 +204,7 @@ async function search(db: CommonsDb, generation: number, params: URLSearchParams
     county: h.county_fips ? countyNames[h.county_fips] ?? null : null, href: origin + href(h.kind, h.id),
     ...(output === "json" && h.kind === "dataset" ? { provenance: datasetProvenanceUrl(origin, h.id) } : {}) }));
   if (output === "csv") return csv(results, ["kind", "id", "name", "county_fips", "county", "href"], "commons-search");
-  return answer({ q, results, note: results.length === n ? "More may match; narrow with kind or county, or add a word." : null });
+  return answer({ q, results, ...(!kind && !county && relatedAnswers(q, origin)), note: results.length === n ? "More may match; narrow with kind or county, or add a word." : null });
 }
 
 async function resolve(db: CommonsDb, generation: number, params: URLSearchParams, origin: string) {

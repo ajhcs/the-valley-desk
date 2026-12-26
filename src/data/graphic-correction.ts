@@ -17,12 +17,20 @@ export const graphicCorrectionSchema = {
   type: "object", required: ["date", "note", "sources"],
   properties: {
     date, note: text,
-    sources: { type: "array", items: {
-      type: "object", required: ["id", "ccn", "name", "url", "sha256", "updated", "checked_on"],
-      properties: {
-        id: text, ccn: text, name: text, filed_as: text, url: uri, index: uri, field: text,
-        sha256: { ...text, description: "SHA-256 of the source file when checked." }, updated: date, checked_on: date,
+    sources: { type: "array", items: { oneOf: [
+      {
+        type: "object", required: ["id", "ccn", "name", "url", "sha256", "updated", "checked_on"],
+        properties: {
+          id: text, ccn: text, name: text, filed_as: text, url: uri, index: uri, field: text,
+          sha256: { ...text, description: "SHA-256 of the source file when checked." }, updated: date, checked_on: date,
+        },
       },
-    } },
+      {
+        type: "object", required: ["id", "name", "url", "pages"], additionalProperties: false,
+        properties: {
+          id: text, name: text, url: uri, pages: { type: "array", minItems: 1, items: { type: "integer", minimum: 1 } },
+        },
+      },
+    ] } },
   },
 };

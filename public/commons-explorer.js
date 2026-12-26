@@ -52,7 +52,7 @@
   function caption(m, period) {
     const u = unit(m);
     return [years(m, period) || "Period not stated", !u ? "Unit not stated" : !["%", "$", "USD", "years"].includes(u) && u,
-      m.modelEstimate && "model estimate", m.rangeKind === "calculated" && "calculated"].filter(Boolean).join(" · ");
+      m.rules?.scope === "death-occurrence" && "by county of death", m.modelEstimate && "model estimate", m.rangeKind === "calculated" && "calculated"].filter(Boolean).join(" · ");
   }
   const precise = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
   function format(v, m, full = false, includeUnit = true) {
@@ -200,7 +200,9 @@
 
   const overlaps = (x, y) => Boolean(x && y && x[0] <= y[1] && y[0] <= x[1]);
   function rank() {
-    const a = measures.get(state.a), b = state.b ? measures.get(state.b) : null;
+    const a = measures.get(state.a), selected = state.b ? measures.get(state.b) : null;
+    const limit = associationLimit(a, selected);
+    const b = limit ? null : selected;
     const left = slice(a.id, state.period), right = b ? slice(b.id, state.period) : null;
     // Ranges are drawn for one measure. Equal values share a rank and are listed by name, not in an order.
     const spans = b ? {} : a.ranges?.[left.period] ?? {};
@@ -218,7 +220,8 @@
     const key = b ? "" : !any ? "No range published" : a.rangeKind === "calculated" ? "Bar: range calculated from the published margins · ≈ overlaps the next higher or lower estimate" : "Bar: published range · ≈ overlaps the next higher or lower estimate";
     const axis = !b && ra[0] !== ra[1]
       ? `<div class="cx-axis-rank" aria-hidden="true"><span>County</span><span><b>${esc(format(ra[0], a))}</b><b>${esc(format(ra[1], a))}</b></span><span>Value</span></div>` : "";
-    return `${axis}${key ? `<p class="cx-rank-key">${esc(key)}</p>` : ""}<ol class="cx-rank">${rows.map((c) => {
+    const notice = limit ? `<p class="cx-note cx-withheld">${esc(limit)} Ranking shows ${esc(a.label)} only.</p>` : "";
+    return `${notice}${axis}${key ? `<p class="cx-rank-key">${esc(key)}</p>` : ""}<ol class="cx-rank">${rows.map((c) => {
       const va = left.by[c.fips], vb = right?.by[c.fips], span = spans[c.fips], other = va == null ? null : near(c);
       const bar = span ? `<i class="cx-range" style="left:${place(span[0], ra)}%;width:${Math.max(.8, place(span[1], ra) - place(span[0], ra))}%"></i>` : "";
       const note = b || va == null ? "" : span
@@ -284,9 +287,16 @@
       <tbody>${counties.map(row).join("")}</tbody></table>`;
   }
 
+  function associationLimit(a, b) {
+    if (!b) return null;
+    return a.rules?.withheldAssociations?.[b.id] || b.rules?.withheldAssociations?.[a.id];
+  }
+
   function relate() {
     if (!state.b) return picker();
     const a = measures.get(state.a), b = measures.get(state.b);
+    const limit = associationLimit(a, b);
+    if (limit) return `<p class="cx-note cx-withheld">${esc(limit)}</p>${picker()}`;
     if (a.rules?.areal === false || b.rules?.areal === false) return `<p class="cx-note cx-withheld">These measures are not compared. Facility and organization figures are not values for the counties they sit in.</p>${picker()}`;
     const left = slice(a.id, state.period), right = slice(b.id, state.period);
     const ya = left.by, xb = right.by;
@@ -331,12 +341,14 @@
       const prefix = short.slice(0, 31);
       return (prefix.replace(/\s+\S*$/, "") || prefix) + "…";
     };
+    const occurrence = [a, b].find((m) => m.rules?.scope === "death-occurrence");
+    const caveat = occurrence ? ` · ${esc(occurrence.source)} counts deaths where people died, including visitors. The pattern compares counties and cannot show residents’ risk.` : "";
     return `${readout}<svg class="cx-scatter" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(a.label + " against " + b.label + ", one dot per county")}">
       <line class="cx-axis" x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}"/><line class="cx-axis" x1="${L}" y1="${T}" x2="${L}" y2="${H - B}"/>
       <text class="cx-axis-a" x="${L - 6}" y="14">↑ ${esc(axisLabel(a.label))}</text><text class="cx-axis-b" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(axisLabel(b.label))} →</text>
       <text class="cx-tick" x="${L - 6}" y="${py(ry[1]) + 4}" text-anchor="end">${esc(format(ry[1], a))}</text><text class="cx-tick" x="${L - 6}" y="${py(ry[0]) + 4}" text-anchor="end">${esc(format(ry[0], a))}</text>
       <text class="cx-tick" x="${px(rx[0])}" y="${H - B + 16}" text-anchor="start">${esc(format(rx[0], b))}</text><text class="cx-tick" x="${px(rx[1])}" y="${H - B + 16}" text-anchor="end">${rx[0] === rx[1] ? "" : esc(format(rx[1], b))}</text>
-      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${years(a, left.period) && years(b, right.period) && years(a, left.period) !== years(b, right.period) ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}</p>`;
+      ${line}${dots}</svg><p class="cx-note">${n} counties${fit ? "" : " · Same horizontal value"}${years(a, left.period) && years(b, right.period) && years(a, left.period) !== years(b, right.period) ? " · Different reporting periods" : ""}${a.rules?.counts !== b.rules?.counts ? " · Counts depend on population size" : ""}${caveat}</p>`;
   }
 
   function trendSummary(m, periods, all) {
@@ -466,7 +478,8 @@
     const cite = (m) => `<a href="${esc(sourceUrl(m))}">${esc(sourceDate(m, slice(m.id, state.period).period))}</a>`;
     const trace = (m) => `<a href="${esc(traceUrl(m, state.county))}">${esc(m.label)}</a>`;
     const withheld = [a, b].filter((m) => m && m.rules?.trend && periodsOf(m.id).length > 1).map((m) => `${esc(m.label)}: ${esc(m.rules.trend)}`);
-    return `<details class="figure-source"${open ? " open" : ""}><summary>Source and calculation</summary><dl><dt>Calculation</dt><dd>${esc(calculations[state.chart])}</dd>`
+    const limit = state.chart === "relate" && associationLimit(a, b);
+    return `<details class="figure-source"${open ? " open" : ""}><summary>Source and calculation</summary><dl><dt>Calculation</dt><dd>${esc(limit || calculations[state.chart])}</dd>`
       + (withheld.length ? `<dt>No trend</dt><dd>${withheld.join(" ")}</dd>` : "")
       + `<dt>Values</dt><dd>${cite(a)}${b ? " · " + cite(b) : ""}</dd>`
       + `<dt>Trace</dt><dd>${trace(a)}${b ? " · " + trace(b) : ""}</dd></dl></details>`;

@@ -127,9 +127,18 @@ function restSection(origin: string) {
   const parameters = directoryQueryParameters
     .map((parameter) => `<div><dt><code>${html(parameter.name)}</code></dt><dd>${html(parameter.description)}</dd></div>`)
     .join("");
+  const hospitalReport = new URLSearchParams({ filters: JSON.stringify({ op: "and", content: [
+    { op: "in", content: { field: "dataset_id", value: ["regional:cms-hospital-cost-report-2024", "regional:cms-hospital-cost-report-history"] } },
+    { op: "in", content: { field: "other", value: ["824835", "report 824835"] } },
+  ] }) });
   return `<section id="rest">
       <h2>JSON API</h2>
-      <p>The directory’s records are also plain JSON over HTTPS. The API is read-only and needs no account or key. Every response carries <code>Access-Control-Allow-Origin: *</code>, so a web page on any site can call it, and <code>OPTIONS</code> answers CORS preflight requests. Responses are not cached, so a removal takes effect on the next request. The <a href="${openApiPath}">OpenAPI 3.1 description</a> lists every route, parameter and response field, and <a href="/llms.txt">llms.txt</a> summarizes the site for language models.</p>
+      <p>The directory’s records are also plain JSON over HTTPS. The API is read-only and needs no account or key. Every response carries <code>Access-Control-Allow-Origin: *</code>, so a web page on any site can call it, and <code>OPTIONS</code> answers CORS preflight requests. Directory listings are not cached, so a removal takes effect on the next request. The <a href="${openApiPath}">OpenAPI 3.1 description</a> documents the directory routes and selected Data Commons queries, and <a href="/llms.txt">llms.txt</a> summarizes the site for language models.</p>
+      <p>For insurance by poverty level, try <a href="/api/data/v1/answers?q=uninsured+poverty"><code>GET /api/data/v1/answers?q=uninsured+poverty</code></a>. The county CSV gives both counts, their Census table lines and the share. Keyword searches may also return <code>related_editions</code>. Those tables have their own dates and stay outside the dataset totals.</p>
+      <details class="desk-protocol" id="hospital-report"><summary>Find a hospital cost report by its CMS report number</summary>
+        <p><a href="/api/data/v1/observations?${html(hospitalReport.toString())}">Read report 824835 in the annual and historical files</a>. In <code>other</code>, the 2024 file uses <code>824835</code> and the history file uses <code>report 824835</code>. Check that both have provider 390111 and the same year ending June 30, 2025. Several locations can share a report.</p>
+        <p>In the history file, compare <code>patient-care-net-income</code> with <code>net-income-all-sources</code>. Follow each row’s <code>provenance</code> link to check that measure’s revisions. A change to one figure can leave the other untouched.</p>
+      </details>
       <p>Read dated findings at <a href="/api/data/v1/answers"><code>GET /api/data/v1/answers</code></a> and <a href="/api/data/v1/graphics"><code>GET /api/data/v1/graphics</code></a>. Follow an edition’s <code>api</code> link for a citation. Answer records list evidence files. Each graphic includes its opening data and a manifest with checksums.</p>
       <details class="desk-protocol"><summary>Routes, query parameters and responses</summary>
       <h3>Routes</h3>

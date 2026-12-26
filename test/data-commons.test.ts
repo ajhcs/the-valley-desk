@@ -106,6 +106,37 @@ test("reviewed Commons records carry only loaded sources and paginate on a stabl
   assert.deepEqual((await (await get("/record-sources")).json()).sources, []);
 });
 
+test("measure search distinguishes the city hepatitis labels and keeps text filters bounded", async () => {
+  const { db, env } = commons();
+  const city = JSON.parse(readFileSync("scripts/regional-data/commons/philadelphia-health-of-the-city.json", "utf8"));
+  db.prepare(`INSERT INTO datasets VALUES(?, 'Philadelphia Health of the City', 'Philadelphia', 'https://example.org/city', NULL, 'City', '', 'observations', '2026-12-01', NULL, 0, 'r1')`).run(city.id);
+  const insert = db.prepare(`INSERT INTO measures (id,dataset_id,label,topic,source_field,geo_types,n)
+    VALUES (?, ?, ?, ?, ?, '["county"]', 0)`);
+  for (const type of ["b", "c"]) {
+    const field = `count_newly_reported_hepatitis_${type}_cases`;
+    insert.run(type, city.id, city.labels[field], "Infections", field);
+  }
+  const diabetes = "age_adjusted_diabetes_composite_type_2_hospitalization_rate_per_10k";
+  insert.run("t2", city.id, city.labels[diabetes], "Hospitalizations", diabetes);
+  const search = async (q: string) => {
+    const response = await worker.fetch(new Request("https://thevalleydesk.org/api/data/v1/measures?" + new URLSearchParams({ q })), env, {});
+    assert.equal(response.status, 200);
+    const { total, measures } = await response.json();
+    assert.equal(total, measures.length);
+    return measures.map((m: { id: string }) => m.id);
+  };
+  assert.deepEqual(await search("Hepatitis B"), ["b"]);
+  assert.deepEqual(await search("Hepatitis C"), ["c"]);
+  assert.deepEqual(await search("c"), ["c"]);
+  assert.deepEqual(await search("hepat-C / infect city"), ["c"]);
+  assert.deepEqual(await search("newly reported hepatitis cases infections city health B ignored"), ["b"]);
+  assert.deepEqual(await search("type 2"), ["t2"]);
+  assert.deepEqual(await search("type 1"), []);
+  assert.deepEqual(await search("%"), []);
+  assert.deepEqual(await search("__"), []);
+  assert.equal((await search(" ")).length, 5);
+});
+
 test("the data API serves measures, observations, places, CSV and its mapping with notices and CORS", async () => {
   const { env } = commons();
   const get = (path: string, init?: RequestInit) => worker.fetch(new Request("https://thevalleydesk.org" + path, init), env, {});
@@ -609,6 +640,32 @@ test("Gloucester facility coverage selects filers without changing their mailing
   assert.doesNotMatch(page, /object_id=202511269349301781/);
 });
 
+test("GET and POST flag only facets with more than 50 groups", async t => {
+  const { db, env } = commons();
+  t.after(() => db.close());
+  const url = "https://thevalleydesk.org/api/data/v1/observations";
+  const filters = { op: "=", content: { field: "measure_id", value: "cdc-swc5-untb/obesity-ageadjprv" } };
+  const insert = db.prepare("INSERT INTO observations(measure_id,geo_id,period,county_fips) VALUES(?,'county:34007',?,'34007')");
+  const periods = Array.from({ length: 50 }, (_, i) => String(1950 + i));
+  for (const period of periods) insert.run(filters.content.value, period);
+  for (const count of [50, 51]) {
+    if (count === 51) insert.run(filters.content.value, "2000");
+    for (const request of [
+      new Request(url + "?" + new URLSearchParams({ filters: JSON.stringify(filters), facets: "period,county", size: "1" })),
+      new Request(url, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ filters, facets: ["period", "county"], size: 1 }) }),
+    ]) {
+      const result = await (await worker.fetch(request, env, {})).json();
+      assert.equal(result.total, count);
+      assert.deepEqual(result.facets.period, periods.map(key => ({ key, n: 1 })));
+      assert.deepEqual(result.facets.county, [{ key: "Camden", n: count }]);
+      assert.deepEqual(result.facets_truncated, count === 51 ? ["period"] : undefined);
+      assert.equal(result.facets_skipped, undefined);
+      assert.equal(result.total_is_lower_bound, undefined);
+    }
+  }
+});
+
 test("wide queries stop counting at 10,000, skip facets, and count without joins when they can", async () => {
   const { db, env } = commons();
   const insert = db.prepare("INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips) VALUES('cdc-swc5-untb/obesity-ageadjprv',?,'2023','','','','',?,NULL,NULL,0,?)");
@@ -630,6 +687,7 @@ test("wide queries stop counting at 10,000, skip facets, and count without joins
   assert.equal(wide.total, 10000);
   assert.equal(wide.total_is_lower_bound, true);
   assert.equal(wide.facets, undefined);
+  assert.equal(wide.facets_truncated, undefined);
   assert.match(wide.facets_skipped, /10,000 or fewer/);
   const narrow = await get({ op: "and", content: [measure, { op: "<", content: { field: "value", value: 100 } }] });
   assert.equal(narrow.total, 100);

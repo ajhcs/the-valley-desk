@@ -1393,6 +1393,10 @@ async function renderPublicDirectory(
         ]);
         const visibleVersions = new Set(versions.map((row) => row.id));
         const regionalById = new Map(regionalRecords.map(r => [r.id,r]));
+        const related = regionalList && result.page === 1 && searchParams.has("q") &&
+          [...searchParams.keys()].every(key => ["q", "page", "sort"].includes(key))
+          ? (await import("../data/commons-answers")).relatedAnswers(searchParams.get("q"), origin)
+          : {};
         const listings = result.items.map((i) =>
           i.kind === "study" ? { kind: i.kind, record: studyListing(i.record, params) } :
           i.kind === "regional-data" ? {kind:i.kind,record:regionalById.get(i.record.id)!} : i.kind === "project"
@@ -1411,6 +1415,7 @@ async function renderPublicDirectory(
           ...(pubApi
             ? { publications: listings.map((i) => i.record) }
             : studyApi ? { studies: listings.map((i) => i.record) } : regionalList ? { regional_data: listings.map((i) => i.record) } : datasetList ? { datasets: listings.map((i) => i.record) } : { listings }),
+          ...related,
           page: result.page,
           page_size: 24,
           total: "more" in result && result.more ? result.total : result.counts.reduce((sum, kind) => sum + kind.works, 0),

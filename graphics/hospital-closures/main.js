@@ -14,7 +14,7 @@ import { fill, elsewhere, span, unit, days, sentence, quote } from "./detail.js"
  */
 const $ = (x) => document.querySelector(x), MAX = 100, MOVE = 620, page = $("#page");
 const state = createState({ site: "hahnemann", day: "30", from: "first", order: "days", end: "high", show: "", list: false, near: false });
-const calm = matchMedia("(prefers-reduced-motion: reduce)"), room = $("#room"), detail = $("#detail"), place = $("#place"), h1 = $("h1"), states = $("#states"), rail = $("#rail"), scale = $("#scale"), current = $("#now");
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), room = $("#room"), detail = $("#detail"), place = $("#place"), h1 = $("main h1"), states = $("#states"), rail = $("#rail"), scale = $("#scale"), current = $("#now");
 const ease = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2), mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sum = (a) => a.reduce((x, y) => x + y, 0);
 const put = (node, o) => { for (const k in o) node.setAttribute(k, o[k]); };
 let H, G, sites, layer, day, dayTo, keys, table;

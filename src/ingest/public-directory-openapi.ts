@@ -326,7 +326,10 @@ function operation(route: Route) {
   ];
   const body = route.list
     ? route.parameters
-      ? { allOf: [ref("Page"), { type: "object", properties: { [route.key]: { type: "array", items: ref(route.schema) } }, required: [route.key] }] }
+      ? { allOf: [ref("Page"), { type: "object", properties: {
+          [route.key]: { type: "array", items: ref(route.schema) },
+          ...(route.kind === "regional-data" && { related_editions: ref("RelatedEditions") }),
+        }, required: [route.key] }] }
       : { type: "object", properties: { [route.key]: { type: "array", items: ref(route.schema) } }, required: [route.key] }
     : { type: "object", properties: { [route.key]: ref(route.schema) }, required: [route.key] };
   return {
@@ -375,10 +378,14 @@ const commonsMatch = (extra: Record<string, unknown>) => ({
   if: { properties: { kind: { const: "dataset" } } }, then: { required: ["provenance"] },
 });
 const discoverySchemas = {
-  CommonsSearch: fields({
-    q: textField, note: nullable("string"),
+  RelatedEditions: {
+    ...listOf(fields({ ...editionLinks, question: textField, scope: textField, table: link })), maxItems: 3,
+    description: "Optional suggestions for an unfiltered keyword search, on the first page only. Independent of dataset and record counts. Follow table.url for a small CSV. Check its population, period and missing cells before comparing.",
+  },
+  CommonsSearch: record({
+    q: textField, note: nullable("string"), related_editions: ref("RelatedEditions"),
     results: listOf(commonsMatch({ name: textField, county_fips: nullable("string"), county: nullable("string") })),
-  }),
+  }, ["q", "note", "results"]),
   CommonsResolution: fields({ id: textField, matches: listOf(commonsMatch({})) }),
   CommonsDatasets: fields({ datasets: listOf(fields({
     id: textField, title: textField, publisher: textField, source_url: uri, license: nullable("string"),
@@ -433,6 +440,113 @@ const comparisonSchemas = {
 const segment = (name: string, example: string, description: string) =>
   ({ name, in: "path", required: true, schema: textField, example, description });
 const query = (name: string, description: string, schema: object = textField) => ({ name, in: "query", description, schema });
+// Keep the Commons query contract independent of the Worker’s database and page modules.
+const integer = { type: "integer", minimum: 0 };
+const pageCounts = { total: integer, from: integer, size: integer };
+const observationPage = { from: { ...integer, default: 0, maximum: 50000 }, size: { ...integer, default: 100, maximum: 1000 } };
+const formats = { ...textField, enum: ["json", "csv"] };
+const lists = { oneOf: [textField, strings], description: "Comma-separated names or an array." };
+const atom = { type: ["string", "number"] };
+const filterObject = (properties: Record<string, unknown>) => ({ ...fields(properties), additionalProperties: false });
+const predicate = (operators: string[], value: object) =>
+  filterObject({ op: { ...textField, enum: operators }, content: filterObject({ field: textField, value }) });
+const facetNote = "JSON includes the 50 largest groups per field for up to 10,000 matches. Counts can sum to less than total for fields listed in facets_truncated.";
+const context = {
+  measure_id: textField, geo_id: textField, period: textField, sex: textField, race: textField, age: textField,
+  other: textField, unit: textField, marks: textField, value_status: textField, provenance: uri,
+};
+const observationSchemas = {
+  CommonsMeasures: fields({ ...pageCounts, measures: listOf(fields({
+    id: textField, dataset_id: textField, dataset_title: textField, label: textField, unit: textField, topic: textField,
+    topic_group: textField, source_field: textField, geo_types: strings, period_start: nullable("string"), period_end: nullable("string"), n: integer,
+  })) }),
+  ObservationFilter: {
+    description: "Require = or in on measure_id or dataset_id, alone or directly inside the outer and. See /api/data/v1/_mapping for fields and limits.",
+    oneOf: [
+      filterObject({ op: { ...textField, enum: ["and", "or"] }, content: { ...listOf(ref("ObservationFilter")), minItems: 1 } }),
+      predicate(["=", "!=", "<", "<=", ">", ">="], atom),
+      predicate(["in", "exclude"], { ...listOf(atom), minItems: 1, maxItems: 300 }),
+      predicate(["is", "not"], { const: "missing" }),
+    ],
+  },
+  ObservationQuery: {
+    description: "Use fields to select columns, sort for field:asc or field:desc terms, and facets for counts by field. The JSON body is limited to 32,768 characters.",
+    ...record({ filters: ref("ObservationFilter"), fields: lists, sort: lists, facets: { ...lists, description: "Comma-separated fields or an array. " + facetNote }, ...observationPage, format: formats }, ["filters"]),
+    additionalProperties: false,
+  },
+  CommonsObservations: record({
+    ...pageCounts, total_is_lower_bound: { const: true, description: "More than 10,000 matches. The total is capped and facets are skipped." },
+    observations: listOf(record({
+      ...context, dataset_id: textField, measure: textField, topic: textField, geo_name: textField, geo_type: textField,
+      geo_code: textField, county: nullable("string"), county_fips: nullable("string"), fiscal_end_year: nullable("string"),
+      value: nullable("number"), low: nullable("number"), high: nullable("number"), suppressed: { type: "integer" },
+    }, ["dataset_id"])),
+    observation_context: listOf(fields({ index: integer, ...context })),
+    sources: listOf(record({
+      id: textField, citation: textField, notice: textField, provenance: { ...textField, format: "uri-reference" },
+      release: fields({ id: textField, edition: nullable("string"), loaded: textField, recorded_by: textField }),
+    }, ["id", "provenance"])),
+    selection: ref("ObservationQuery"), page_api: uri, detail_api: uri, post_api: uri, post_body: ref("ObservationQuery"),
+    facets: { type: "object", description: facetNote, additionalProperties: { ...listOf(fields({ key: {}, n: integer })), maxItems: 50 } },
+    facets_truncated: { ...strings, description: "Fields with more groups than shown. Omitted when no groups were truncated." },
+    facets_skipped: textField,
+  }, ["total", "from", "size", "observations", "sources", "selection"]),
+};
+const observationResponses = {
+  200: {
+    description: "Full JSON rows include provenance. With fields, match observation_context by zero-based index. Replay page_api or open detail_api for all columns. For long URLs send post_body to post_api. CSV has no context array.",
+    headers: corsHeader, content: { ...json(ref("CommonsObservations")), "text/csv": { schema: textField } },
+  },
+  400: failure("Invalid query. Use /api/data/v1/provenance for flat value selectors and release lookups."),
+  429: failure("Too many queries. Retry in one minute."),
+  503: failure("The Data Commons is temporarily unavailable."),
+};
+const condition = (field: string, value: string | string[]) => ({ op: Array.isArray(value) ? "in" : "=", content: { field, value } });
+const observationPaths = {
+  "/api/data/v1/measures": { get: {
+    operationId: "listCommonsMeasures", summary: "Find measure IDs, units and period bounds. Check actual county coverage in observations.",
+    parameters: [
+      { ...query("q", "Each of the first eight terms (runs of letters or digits) must appear somewhere in the label, dataset title or topic. Later terms are ignored. A single ASCII letter or digit must stand alone among ASCII letters and digits, so C does not match cases. Other terms match substrings. Only ASCII case matching is reliable. Blank or omitted q applies no text filter. Nonblank q without terms matches nothing. Check the label and ID."), example: "sleep" },
+      query("topic", "Topic or topic group."), query("dataset_id", "Exact regional dataset ID."), query("geo_type", "Geography level, e.g. county."),
+      query("size", "Page size, clamped to 1–200.", { ...integer, minimum: 1, maximum: 200, default: 50 }),
+      query("from", "Zero-based offset, clamped to 0–5000.", { ...integer, maximum: 5000, default: 0 }),
+    ],
+    responses: {
+      200: { description: "Use measures[].id as measure_id.", headers: corsHeader, content: json(ref("CommonsMeasures")) },
+      503: failure("The Data Commons is temporarily unavailable."),
+    },
+  } },
+  "/api/data/v1/observations": {
+    get: {
+      operationId: "getCommonsObservations", summary: "Query regional values using one URL-encoded JSON filters parameter",
+      parameters: [
+        { name: "filters", in: "query", required: true, content: { "application/json": {
+          schema: ref("ObservationFilter"), example: { op: "and", content: [
+            condition("measure_id", "cdc-swc5-untb/sleep-ageadjprv"), condition("county", ["Bucks", "Camden"]),
+          ] },
+        } } },
+        query("fields", "Comma-separated columns. dataset_id is always included in JSON."),
+        query("sort", "Comma-separated field:asc or field:desc terms."), query("facets", "Comma-separated facet fields. " + facetNote),
+        query("from", "Zero-based offset.", observationPage.from), query("size", "Page size, capped at 1000.", observationPage.size),
+        query("format", "Response format.", { ...formats, default: "json" }),
+      ],
+      responses: observationResponses,
+    },
+    post: {
+      operationId: "queryCommonsObservations", summary: "Run a read-only observations query with a JSON body",
+      description: "The example compares CMS cost report rows by provider and fiscal period. For report 824835, other is 824835 in the 2024 file and report 824835 in history. Match both forms when searching by report number. Keep each row’s exact key for provenance.",
+      parameters: [query("format", "Only URL option. Defaults to JSON when omitted from both URL and body. If supplied twice the values must agree.", formats)],
+      requestBody: { required: true, content: { "application/json": {
+        schema: ref("ObservationQuery"), example: { filters: { op: "and", content: [
+          condition("dataset_id", ["regional:cms-hospital-cost-report-2024", "regional:cms-hospital-cost-report-history"]),
+          condition("geo_id", "facility:390111"), condition("period", "2024-07-01/2025-06-30"),
+        ] }, fields: ["measure_id", "other", "value"], sort: ["measure_id:asc"] },
+      } } },
+      responses: observationResponses,
+    },
+  },
+};
+
 function discovery(operationId: string, summary: string, schema: keyof typeof discoverySchemas, parameters: object[] = []) {
   return { get: { operationId, summary, parameters, responses: {
     200: { description: "Current Data Commons records.", headers: corsHeader, content: {
@@ -473,8 +587,8 @@ function comparison(operationId: string, summary: string, schema: keyof typeof c
       404: failure("This directory collection is not published."),
       503: failure(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
     } : {
-      ...(schema === "GraphicCatalog" || schema === "AnswerEdition" ? { 400: failure("Invalid selection.") } : {}),
-      ...(schema === "GraphicCatalog" ? {} : { 404: failure("No matching publication or edition.") }),
+      ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" || schema === "AnswerEdition" ? { 400: failure("Invalid selection.") } : {}),
+      ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" ? {} : { 404: failure("No matching publication or edition.") }),
       ...(schema === "GraphicCatalog" || schema === "GraphicEdition" ? { 503: failure("Graphics are temporarily paused. Retry after ten minutes.") } : {}),
     }),
   } } };
@@ -485,7 +599,9 @@ const comparisonPaths = {
   ]),
   "/api/data/v1/graphics/{slug}": comparison("getGraphic", "Read the current opening comparison, independent of interactive selections", "GraphicEdition", [graphicSlug]),
   "/api/data/v1/graphics/{slug}/{edition}": comparison("getGraphicEdition", "Read a dated opening comparison with source, scope and files", "GraphicEdition", [graphicSlug, editionParam("2026-12-24")]),
-  "/api/data/v1/answers": comparison("listAnswers", "List research questions with every published edition and evidence file", "AnswerCatalog"),
+  "/api/data/v1/answers": comparison("listAnswers", "Search research questions and return every published edition of each match", "AnswerCatalog", [
+    { ...query("q", "Match all terms within one edition, including subject keywords, places or source names. Omit for the full catalog.", { ...textField, minLength: 1, maxLength: 160 }), example: "uninsured poverty" },
+  ]),
   "/api/data/v1/answers/{slug}": comparison("getAnswer", "Read the latest answer or select an overdose edition by date", "AnswerEdition", [
     answerSlug, { ...query("as_of", "Only for overdoses. Select the latest evidence available by this date.", { ...textField, format: "date" }), example: "2025-05-01" },
   ]),
@@ -513,13 +629,13 @@ export function openApiDocument(origin: string) {
       version: serverVersion,
       summary: "Read-only JSON for healthcare research and regional public data connected to the nine-county Delaware Valley.",
       description:
-        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. Directory listing routes return ${directoryPageSize} records a page; the page size is fixed. Directory listings are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. For dated comparisons use /api/data/v1/answers and /api/data/v1/graphics. Follow each api link to cite an edition. Directory drawings depend on visible source collections. Agents can also use the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
+        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. Directory listing routes return ${directoryPageSize} records a page; the page size is fixed. Directory listings are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. Use /api/data/v1/measures to find IDs for /api/data/v1/observations. Check /api/data/v1/answers separately for dated findings and evidence files, including ACS C27016 health insurance by poverty level (poverty-insurance/2020-2024, counties.csv) and Philadelphia city overdose counts (overdoses/2026-05-11, counts.csv). See /api/data/v1/graphics for comparisons. Follow each api link to cite an edition. Directory drawings depend on visible source collections. Agents can also use the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
       license: { name: "MIT", identifier: "MIT" },
     },
     externalDocs: { description: "Setup for assistants and the REST API", url: origin + "/discover/connect#rest" },
     servers: [{ url: origin }],
-    paths: { ...discoveryPaths, ...comparisonPaths, ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
-    components: { schemas: { ...schemas, ...discoverySchemas, ...comparisonSchemas } },
+    paths: { ...discoveryPaths, ...observationPaths, ...comparisonPaths, ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
+    components: { schemas: { ...schemas, ...discoverySchemas, ...observationSchemas, ...comparisonSchemas } },
   };
 }
 

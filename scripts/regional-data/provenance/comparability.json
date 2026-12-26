@@ -3,6 +3,7 @@
  "scopes": {
   "public-water-system": "Whole public water systems listed for each county served. Systems can repeat across counties and populations can overlap.",
   "health-service-area": "CDC modeled categories for a Health Service Area. Multiple county labels can select the same area.",
+  "death-occurrence": "Deaths counted where the person died, regardless of where they lived.",
   "population": "Residents of a geography, as the publisher counts or estimates them.",
   "households": "Households in a geography.",
   "area": "A characteristic of a place, such as an index score or a store count, not a count of its residents.",
@@ -173,7 +174,7 @@
    "trend": "places"
   },
   "regional:cdc-kn79-hsxy": {
-   "scope": "population",
+   "scope": "death-occurrence",
    "period_kind": "reporting-window"
   },
   "regional:cdc-overdose-injury-series": {
@@ -314,7 +315,7 @@
    "period_kind": "week"
   },
   "regional:pa-estimated-drug-overdose-deaths": {
-   "scope": "population",
+   "scope": "death-occurrence",
    "period_kind": "calendar-year"
   },
   "regional:pa-hospitals-2025": {
@@ -370,6 +371,9 @@
    "period_kind": "release-snapshot"
   },
   "regional:philadelphia-health-of-the-city": {
+   "measures": {
+    "count-drug-overdose-deaths-by-drugs-involved": "death-occurrence"
+   },
    "scope": "population",
    "period_kind": "calendar-year"
   },

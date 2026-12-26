@@ -21,8 +21,25 @@ function lookup(day: string) {
       `<a href="${pathFor(e.evidence_through)}">${date(e.evidence_through)}</a>`).join("")}</nav>`;
 }
 
+// This cross-check was added after the city reconstruction. Keep it outside
+// the archived data files, the as_of view and the earlier announcement.
+const comparison = `<aside id="state-comparison" aria-labelledby="state-heading">
+  <h2 id="state-heading">Why does Pennsylvania report 1,058?</h2>
+  <p>Source comparison added December 26, 2026 · Philadelphia County, 2024</p>
+  <p>The <a href="https://www.phila.gov/media/20260512093123/health-chart-v1-e1-overdose-fatalities.pdf#page=7">city’s CHART report</a>
+    counts 1,069 unintentional drug overdose deaths.
+    The <a href="https://data.pa.gov/resource/azzc-q64m.json?county=Philadelphia&amp;year=2024">state’s October 2025 estimate</a>
+    was provisional. Both count deaths where they occurred. The
+    <a href="https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/documents/opioids/OverdoseDataTechnicalNotes.pdf#page=1">state definition</a>
+    includes deaths of undetermined intent and some homicides without evidence of intent to harm by poisoning.
+    The city excludes both. Keep the series separate. The totals alone cannot explain the difference of 11.</p>
+</aside>`;
+
 export const overdoseAnswer: DataAnswer = {
+  table: "counts.csv",
+  keywords: "Philadelphia 42101 county PA drug overdose deaths overdoses fatalities unintentional",
   evidence: editions.map(e => ({
+    keywords: [...e.rows.map(row => row.year), e.answerability.exact_2024_city_count ? "CHART" : ""].join(" "),
     edition: e.evidence_through, summary: e.answer, scope: e.population + ". " + e.limits,
     source: { name: e.sources.at(-1)!.publisher, url: e.sources.at(-1)!.url }, files: ["answer.json", "counts.csv"],
   })),
@@ -72,7 +89,8 @@ export const overdoseAnswer: DataAnswer = {
         <p>${html(edition.limits)}</p>
         <p>For the geographic definition, see the city’s <a href="https://static1.squarespace.com/static/6386664d01197028e20ce9e1/t/6b213eb8f7e89f3950976eb2/1797340856473/SubstanceUsePhilly%2BData%2BDashboard%2BTechnical%2BNotes%2B-%2BFinal.pdf#page=1">current dashboard methods, page 1</a>. The dated figures above use the announcements and reports available by the selected date.</p>
         <p><a href="/discover/data/graphics/overdose-counts">Compare counts by place of death and residence</a>
-          or <a href="/discover/data/graphics/peak-overdoses">compare CDC resident counts with earlier peaks</a>. These are separate series.</p></section>`;
+          or <a href="/discover/data/graphics/peak-overdoses">compare CDC resident counts with earlier peaks</a>. These are separate series.</p></section>
+      ${day === "2026-05-11" && !filters.size ? comparison : ""}`;
     return { canonical, title: title + " · " + date(day), summary, content, schema: {
       "@type": "Dataset", "@id": url.origin + canonical + "#dataset", name: title, description: summary,
       url: url.origin + canonical, identifier: edition.record_id, version: day, temporalCoverage: "2022/2024",

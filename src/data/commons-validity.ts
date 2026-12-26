@@ -23,7 +23,7 @@ const unitRules = comparability.unit_classes.rules.map(([pattern, kind]) => [new
 const geoTypes = geography.types as Record<string, { boundary: string; status: string; note?: string }>;
 const releaseDatasets = releases.datasets as Record<string, { series: string; edition: string }>;
 const releaseSeries = releases.series as Record<string, { combinations: Record<string, string> }>;
-const geographyBased = new Set(["population", "households", "area", "program-activity", "county-workplace", "county-residents", "business-filings"]);
+const geographyBased = new Set(["death-occurrence", "population", "households", "area", "program-activity", "county-workplace", "county-residents", "business-filings"]);
 
 export const unitLabels = comparability.unit_classes.labels as Record<UnitClass, string>;
 export const scopeLabels = comparability.scopes as Record<string, string>;
@@ -119,6 +119,19 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
       return no("County labels repeat Health Service Areas. Read the published category once per area and week.");
     }
   }
+  if (a.scope === "death-occurrence" || b?.scope === "death-occurrence") {
+    if (op === "per-capita") return no("Deaths are counted where people died. A resident rate needs deaths counted where people lived.");
+    if (b && a.scope === b.scope && a.dataset_id !== b.dataset_id) {
+      return no("These sources count deaths where they occurred but use different definitions. Keep the counts separate.");
+    }
+    if (op === "sum" && b && a.scope === b.scope && a.measure_id !== b.measure_id) {
+      return no("Different death counts can overlap. An all-cause total already includes deaths from individual causes.");
+    }
+    const other = a.scope === "death-occurrence" ? b : a;
+    if (other && ["population", "county-residents"].includes(other.scope) && (op !== "association" || other.unit_class === "count")) {
+      return no("Deaths by place of death and counts by residence cover different groups of people.");
+    }
+  }
   // A dataset not yet in the registry supports only comparisons within its own measure.
   const unreviewed = a.scope === "unreviewed" || (b !== undefined && b.scope === "unreviewed");
   if (unreviewed && (op === "association" || op === "per-capita" || (b && b.measure_id !== a.measure_id))) return no("This measure's scope has not been reviewed for comparison with other measures.");
@@ -200,6 +213,7 @@ export function measureRules(profile: MeasureProfile, geoType?: string) {
     rank: check("rank", side), trend: check("trend", side),
     difference: self("difference"), ratio: self("ratio"), sum: self("sum"),
   };
+  if (profile.scope === "death-occurrence") verdicts["per-capita"] = check("per-capita", side);
   return verdicts;
 }
 

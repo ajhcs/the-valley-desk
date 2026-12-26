@@ -126,7 +126,7 @@ function render(ms = MOVE) {
   clearTimeout(wait); if (!first) wait = setTimeout(() => announce(["a", "b"].map((k) => `${dates(N[k], full)}: ${N[k].total ? `${usd(N[k].total)} borrowed in ${many(N[k].list.length)}` : "no bond issues listed"}.`).join(" ") + turn()), 600);
   first = false;
 }
-function fitTitle() { const h1 = $("h1"), w = textWidth(h1.textContent, 38, 600); h1.classList.toggle("slim", w > G.W - G.tx * 1.4 || (!G.phone && w > G.W * .52)); }
+function fitTitle() { const h1 = $("main h1"), w = textWidth(h1.textContent, 38, 600); h1.classList.toggle("slim", w > G.W - G.tx * 1.4 || (!G.phone && w > G.W * .52)); }
 
 /** Both periods, both answers. Counting the universities changes which strips are laid down, never which figures are printed. */
 function heads() {
@@ -222,7 +222,7 @@ function cutter() {
 
 /** The largest issues have their borrower's name; the one that is touched always does. */
 function label() {
-  const v = state.value, taken = [], pick = v.bond, sky = G.sky.filter((b) => N.over.includes(b) || N.out.includes(b) || b.id === pick), rects = G.sky.map((b) => [G.X.get(b.id) - 1, G.base - b.p * G.k, G.X.get(b.id) + G.pw + 1, G.base]), h1 = $("h1"), say = $("#say"), pad = page.getBoundingClientRect();
+  const v = state.value, taken = [], pick = v.bond, sky = G.sky.filter((b) => N.over.includes(b) || N.out.includes(b) || b.id === pick), rects = G.sky.map((b) => [G.X.get(b.id) - 1, G.base - b.p * G.k, G.X.get(b.id) + G.pw + 1, G.base]), h1 = $("main h1"), say = $("#say"), pad = page.getBoundingClientRect();
   for (const e of [h1, say, ...$("#key").children]) { const words = document.createRange(); if (say.firstChild) words.selectNodeContents(say.firstChild); const r = (e === say ? words : e).getBoundingClientRect(); taken.push([r.left - pad.left - 6, r.top - pad.top, r.right - pad.left + 10, r.bottom - pad.top + 2]); }
   if (v.cut) taken.push([G.ml, G.base - v.cut * M * G.k - 8, G.x1, G.base - v.cut * M * G.k + 8]);
   let n = 0; const order = [...sky].sort((a, b) => (b.id === pick) - (a.id === pick) || b.p - a.p);

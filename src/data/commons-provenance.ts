@@ -54,18 +54,23 @@ function release(r: Release) {
 
 /** The publisher fields and values that identify one value's native row, and a query for it where the platform allows. */
 export function nativeRow(locator: Locator, key?: Key) {
-  if (!key) return { platform: locator.platform, source: locator.source, fields: locator.match.map((m) => m.field), value_field: locator.value_field ?? null };
+  // Earlier PA releases omitted the county from the locator. This source uses
+  // the Commons county names verbatim. Preserve the recorded release metadata.
+  const paDeaths = locator.platform === "socrata" && locator.source === "https://data.pa.gov/resource/azzc-q64m.json";
+  const matches: Match[] = paDeaths && !locator.match.some((m) => m.field === "county")
+    ? [{ field: "county", from: "geo_name" }, ...locator.match] : locator.match;
+  if (!key) return { platform: locator.platform, source: locator.source, fields: matches.map((m) => m.field), value_field: locator.value_field ?? null };
   const code = key.geo_id.slice(key.geo_id.indexOf(":") + 1);
   const [start, end] = key.period.includes("/") ? key.period.split("/") : [key.period, key.period];
   const others = key.other.split(" · ");
   const pairs: { field: string; value: string; exact: boolean }[] = [];
-  for (const m of locator.match) {
+  for (const m of matches) {
     if (m.when_type && m.when_type !== key.geo_type) continue;
     let value: string | undefined, exact = true;
     switch (m.from) {
       case undefined: value = m.value; break;
       case "geo_code": value = (m.prefix_by_type?.[key.geo_type] ?? "") + code; break;
-      case "geo_name": value = key.geo_name; exact = false; break;
+      case "geo_name": value = key.geo_name; exact = paDeaths && m.field === "county"; break;
       case "period": value = key.period; exact = !/^\d{4}-\d{2}-\d{2}/.test(key.period); break;
       case "period_start": value = start; exact = false; break;
       case "period_end": value = end; exact = false; break;
@@ -78,7 +83,9 @@ export function nativeRow(locator: Locator, key?: Key) {
   const exactPairs = pairs.filter((p) => p.exact);
   let query: string | null = null;
   const sqlText = (v: string) => `'${v.replace(/'/g, "''")}'`;
-  if (locator.platform === "socrata" && exactPairs.length) query = locator.source + "?" + new URLSearchParams(exactPairs.map((p) => [p.field, p.value]));
+  const completePaKey = key.geo_type === "county" && /^county:42[0-9]{3}$/.test(key.geo_id)
+    && ["county", "estimate_description", "year"].every((field) => exactPairs.some((p) => p.field === field));
+  if (locator.platform === "socrata" && exactPairs.length && (!paDeaths || completePaKey)) query = locator.source + "?" + new URLSearchParams(exactPairs.map((p) => [p.field, p.value]));
   else if (locator.platform === "arcgis" && exactPairs.length) query = locator.source + "?" + new URLSearchParams({ where: exactPairs.map((p) => `${p.field}=${sqlText(p.value)}`).join(" AND "), outFields: "*", f: "json" });
   else if (locator.platform === "carto" && exactPairs.length) query = locator.source + encodeURIComponent(" WHERE " + exactPairs.map((p) => `${p.field}=${sqlText(p.value)}`).join(" AND "));
   else if (locator.platform === "ckan" && exactPairs.length) query = locator.source + "&filters=" + encodeURIComponent(JSON.stringify(Object.fromEntries(exactPairs.map((p) => [p.field, p.value]))));

@@ -31,6 +31,9 @@ function table(caption: string, groups: Group[], byCounty: boolean, selected: st
 }
 
 export const povertyAnswer: DataAnswer = {
+  table: "counties.csv",
+  keywords: ["ACS American Community Survey uninsured health insurance coverage income adults age ages county PA NJ",
+    ...Object.entries(counties).flat(), ...Object.values(ageNames)].join(" "),
   current, permanent, title, summary, editionLabel: "2020–2024 edition",
   evidence: [{ edition: "2020-2024", summary, scope: "Nine counties. Civilian noninstitutionalized population with known poverty status. Five-year survey estimates with 90% margins of error.",
     source: { name: "U.S. Census Bureau, ACS table C27016", url: "https://api.census.gov/data/2024/acs/acs5/groups/C27016.html" }, files: ["source.json", "counties.csv", "census.csv", "census.sqlite", "query.sql", "reproduce.zip", "SHA256SUMS.txt"] }],

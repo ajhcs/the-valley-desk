@@ -104,6 +104,34 @@ test("search reads names first, codes only to fill, and serves the current gener
   assert.equal((await api("/search?q=x&kind=planet")).status, 400);
 });
 
+test("a dated table is discoverable outside the live catalog without widening the SQL search", async t => {
+  const { api, statements } = fixture(t);
+  const lookup = async (q: string) => (await api("/search?q=" + q)).json();
+  const miss = await lookup("absent-topic");
+  assert.deepEqual(miss.results, []);
+  assert.equal(miss.related_editions, undefined);
+  const queries = statements.splice(0).map(s => s.text);
+  const answer = await lookup("uninsured+poverty");
+  assert.deepEqual(statements.map(s => s.text), queries);
+  assert.deepEqual(answer.results, []);
+  const [row] = answer.related_editions;
+  assert.equal(row.id, "poverty-insurance");
+  assert.equal(row.edition, "2020-2024");
+  assert.equal(row.table.url, origin + "/data-answers/poverty-insurance/2020-2024/counties.csv");
+  assert.deepEqual((await lookup("C27016")).related_editions, [row]);
+  assert.deepEqual((await lookup("Philadelphia+19-64+2020-2024+poverty")).related_editions, [row]);
+  assert.equal((await lookup("diabetes+Camden")).related_editions[0].table.name, "grid.csv");
+  assert.equal((await lookup("diabetes+Bucks+2023")).related_editions[0].table.name, "grid.csv");
+  assert.equal((await lookup("sleep+2023")).related_editions, undefined);
+  assert.equal((await lookup("Camden+diabetes+2022")).related_editions, undefined);
+  assert.equal((await lookup("overdoses+2022")).related_editions[0].table.name, "counts.csv");
+  assert.equal((await lookup("overdoses+Philadelphia")).related_editions[0].table.name, "counts.csv");
+  for (const term of ["C27016+2010", "poverty+Florida", "insurance&kind=dataset", "poverty&county=Camden"]) {
+    assert.equal((await lookup(term)).related_editions, undefined, term);
+  }
+  assert.doesNotMatch(await (await api("/search?q=insurance&format=csv")).text(), /related_editions|poverty-insurance/);
+});
+
 test("search rejects unsupported and repeated selectors before querying either search index", async t => {
   const { api, statements } = fixture(t);
   for (const filters of [

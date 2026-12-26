@@ -95,13 +95,17 @@ function coverage(params: URLSearchParams) {
 }
 
 export type DataAnswer = {
-  evidence: { edition: string; summary: string; scope: string; source: { name: string; url: string }; files: readonly string[] }[];
+  keywords: string; table: string;
+  evidence: { edition: string; keywords?: string; summary: string; scope: string; source: { name: string; url: string }; files: readonly string[] }[];
   current: string; permanent: string; title: string; summary: string; editionLabel: string;
   matches(path: string): boolean;
   render(url: URL): { content: string; canonical: string; schema?: Record<string, unknown>; status?: number; title?: string; summary?: string } | null;
 };
 
 const placesAnswer: DataAnswer = {
+  table: "grid.csv",
+  keywords: ["county estimates survey coverage age adjusted crude",
+    ...edition.counties.map(c => [c.fips, c.name, c.state].join(" "))].join(" "),
   current, permanent, title, summary, editionLabel: "2025 edition",
   evidence: [{ edition: "2025", summary, scope: "Nine counties, 40 CDC PLACES indicators, two forms. Pennsylvania has no 2023 estimates in this release.",
     source: { name: "CDC PLACES, 2025 county release", url: source }, files: ["answer.json", "grid.csv", "places.sqlite", "places.parquet", "places.xlsx", "observations.csv", "coverage.csv", "sleep.csv", "query.sql", "duck.sql", "schema.sql", "reproduce.zip", "SHA256SUMS.txt"] }],
@@ -165,15 +169,70 @@ export function publication(a: DataAnswer, e: DataAnswer["evidence"][number], or
   };
 }
 
+// These tables have dated evidence files of their own. They are not observation
+// datasets. Keep them out of dataset totals, filters and paginated row streams.
+type Evidence = DataAnswer["evidence"][number];
+const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const termsOf = (text: string) => {
+  const tokens = new Set(words(text));
+  const searchable = [...tokens].join(" ");
+  // Keep partial word matches for names, but use exact years, codes and state abbreviations.
+  return (term: string) => tokens.has(term) || (/^[a-z]{3,}$/.test(term) && searchable.includes(term));
+};
+
+// A release year is different from a survey year. Keep the indicator tied to
+// its survey year even when a county has no estimate for it in that release.
+const indicators = edition.indicators.map(i => ({ year: String(i.year), terms: termsOf(i.code + " " + i.label) }));
+const surveyYears = new Set(indicators.map(i => i.year));
+const answerIndex = new Map<Evidence, ReturnType<typeof termsOf>>();
+for (const a of answers) for (const e of a.evidence) {
+  answerIndex.set(e, termsOf([a.current.split("/").at(-1), a.title, a.keywords, e.keywords,
+    e.edition, e.source.name, e.summary, e.scope].join(" ")));
+}
+
+export function answerMatcher(q: string) {
+  const terms = words(q);
+  return (e: Evidence) => {
+    if (!terms.length) return false;
+    const common = answerIndex.get(e)!;
+    const extra = terms.filter(term => !common(term));
+    if (!extra.length) return true;
+    if (!placesAnswer.evidence.includes(e)) return false;
+    const years = terms.filter(term => surveyYears.has(term));
+    return indicators.some(i => years.every(y => y === i.year) && extra.every(i.terms));
+  };
+}
+
+export function relatedAnswers(q: string | null | undefined, origin: string) {
+  if (!q?.trim() || q.length > 200) return {};
+  const matches = answerMatcher(q);
+  const related_editions = answers.flatMap(a => {
+    const e = a.evidence.at(-1)!;
+    if (!matches(e)) return [];
+    const { id, edition, question, scope, url, api, files } = publication(a, e, origin);
+    const table = files.find(f => f.name === a.table)!;
+    return [{ id, edition, question, scope, url, api, table }];
+  }).slice(0, 3);
+  return related_editions.length ? { related_editions } : {};
+}
+
 export function answerApi(request: Request, origin: string) {
   const url = new URL(request.url), path = url.pathname.replace(/\/$/, "");
   const slug = path.slice(base.length + 1).split("/")[0];
   const answer = answers.find(a => a.current === index + "/" + slug);
-  if (path === base && !url.search) return editionJson(request, {
-    name: "The Valley Desk research questions", url: origin + index,
-    questions: answers.map(a => ({ id: a.current.slice(index.length + 1), question: a.title, url: origin + a.current,
-      latest: origin + base + a.permanent.slice(index.length), editions: a.evidence.map(e => publication(a, e, origin)) })),
-  });
+  if (path === base) {
+    const q = url.searchParams.get("q")?.trim() ?? "";
+    if (url.searchParams.size && (url.searchParams.size !== 1 || q.length > 160 || !words(q).length)) {
+      return editionJson(request, { error: "invalid_query", message: "Use one q with a search term of up to 160 characters." }, 400);
+    }
+    const matches = answerMatcher(q);
+    const found = q ? answers.filter(a => a.evidence.some(matches)) : answers;
+    return editionJson(request, {
+      name: "The Valley Desk research questions", url: origin + index,
+      questions: found.map(a => ({ id: a.current.slice(index.length + 1), question: a.title, url: origin + a.current,
+        latest: origin + base + a.permanent.slice(index.length), editions: a.evidence.map(e => publication(a, e, origin)) })),
+    });
+  }
   if (answer) {
     if (!url.search) {
       const direct = path === base + "/" + slug ? answer.evidence.at(-1) : answer.evidence.find(e => path === base + "/" + slug + "/" + e.edition);

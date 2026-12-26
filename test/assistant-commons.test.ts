@@ -48,6 +48,7 @@ test("regional visibility retains Commons schemas and refuses mismatched selecto
   `);
   const tools = await definitionsFor(context);
   assert.equal(tools.length, 20);
+  assert.match(tools.find(t => t.name === "find_measures")!.inputSchema.properties.query.description!, /first eight terms.*stand alone/);
   assert.deepEqual(tools.find(t => t.name === "find_editions")!.inputSchema.properties.kind.enum, ["answer", "graphic"]);
   assert.equal((await call("find_editions", { kind: "graphic", id: "plan-limits" })).total, 1);
   assert.ok(tools.find(tool => tool.name === "search")!.inputSchema.properties.kind.enum!.includes("regional-data"));
@@ -56,6 +57,9 @@ test("regional visibility retains Commons schemas and refuses mismatched selecto
     assert.equal(hits.results[0].id, "facility:390231");
     assert.deepEqual(hits.results, (await api("/api/data/v1/search?q=Abington")).results);
   }
+  const dated = await call("search_commons", { q: "uninsured poverty" });
+  assert.deepEqual(dated.related_editions, (await api("/api/data/v1/search?q=uninsured+poverty")).related_editions);
+  assert.equal(dated.related_editions[0].table.name, "counties.csv");
   assert.deepEqual((await call("query_340b", { view: "overview" })).counties, []);
   assert.equal((await call("query_340b", { view: "events", kind: "audit" })).events[0].record_id, "example");
   await call("search_commons", { q: "diabetes", kind: "measure" }, /find_measures/);

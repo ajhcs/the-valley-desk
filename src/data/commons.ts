@@ -238,10 +238,20 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
   const where: string[] = [];
   const args: unknown[] = [];
   const subject = (options.q ?? "").toLowerCase();
-  const words = (options.rankLabel ? subject.match(/[\p{L}\p{N}]+/gu) ?? [] : subject.split(/\W+/).filter((w) => w.length > 1)).slice(0, 8);
+  const words = (subject.match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 8);
+  if (!options.rankLabel && subject.trim() && !words.length) where.push("0");
   for (const word of words) {
-    where.push("(lower(m.label) LIKE ? OR lower(d.title) LIKE ? OR lower(m.topic) LIKE ?)");
-    args.push(`%${word}%`, `%${word}%`, `%${word}%`);
+    if (options.rankLabel) {
+      where.push("(lower(m.label) LIKE ? OR lower(d.title) LIKE ? OR lower(m.topic) LIKE ?)");
+      args.push(`%${word}%`, `%${word}%`, `%${word}%`);
+    } else if (/^[a-z0-9]$/.test(word)) {
+      // Match the C in "hepatitis C", never the c in "cases". Pad both ends for edge tokens.
+      where.push("lower(' ' || m.label || ' ' || d.title || ' ' || m.topic || ' ') GLOB ?");
+      args.push(`*[^a-z0-9]${word}[^a-z0-9]*`);
+    } else {
+      where.push("(instr(lower(m.label), ?) OR instr(lower(d.title), ?) OR instr(lower(m.topic), ?))");
+      args.push(word, word, word);
+    }
   }
   if (options.dataset_id) { where.push("m.dataset_id=?"); args.push(options.dataset_id); }
   if (options.geo_type) { where.push("EXISTS(SELECT 1 FROM json_each(m.geo_types) WHERE value=?)"); args.push(options.geo_type); }
@@ -311,6 +321,7 @@ export type QueryResult = {
   total: number; total_is_lower_bound?: true; from: number; size: number; facets_skipped?: string;
   observations?: Record<string, unknown>[]; places?: Record<string, unknown>[];
   facets?: Record<string, { key: string; n: number }[]>;
+  facets_truncated?: string[];
   sources: (DatasetRow & { page: string; provenance: string; release?: { id: string; edition: string | null; loaded: string; recorded_by: string } })[];
 };
 
@@ -366,6 +377,8 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
   // Facets read every matching row, so they wait until the count shows the match is bounded.
   const faceted = planned.facets.length > 0 && total <= limits.count;
   const facets = faceted ? await Promise.all(planned.facets.map((f) => all<{ key: string; n: number }>(db, f.sql, ...f.args))) : [];
+  // One extra group distinguishes a complete set of 50 from a longer distribution.
+  const truncated = facets.flatMap((groups, i) => groups.length > limits.facetBuckets ? [planned.facets[i]!.field] : []);
   const ids = [...new Set(rows.map((r) => r.dataset_id as string))];
   const [sources, released] = known ?? await querySources(db, request, ids);
   const placeTargets = entity === "places" ? targets(request.filters).datasets : [];
@@ -398,7 +411,10 @@ export async function query(db: CommonsDb, entity: Entity, request: QueryRequest
       }
       return out;
     }),
-    ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [f.field, facets[i]!.map((b) => ({ key: f.field === "county" ? countyLabel(b.key) : b.key, n: b.n }))])) } : {}),
+    ...(faceted ? { facets: Object.fromEntries(planned.facets.map((f, i) => [
+      f.field, facets[i]!.slice(0, limits.facetBuckets).map((b) => ({ key: f.field === "county" ? countyLabel(b.key) : b.key, n: b.n })),
+    ])) } : {}),
+    ...(truncated.length ? { facets_truncated: truncated } : {}),
     ...(planned.facets.length && !faceted ? { facets_skipped: `Facets are computed when ${limits.count.toLocaleString("en-US")} or fewer values match. Narrow the filters to see them.` } : {}),
     sources: sources.map((s) => ({ ...s, reporting_unit: reportingUnit(s.id), page: regionalDataPath(s.id), ...(released.has(s.id) ? { release: released.get(s.id) } : {}), provenance: datasetProvenanceUrl("", s.id) })),
   };

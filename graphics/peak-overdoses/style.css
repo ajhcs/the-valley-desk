@@ -59,6 +59,10 @@ main.phone { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 
 .phone #rail { order: 1; margin-top: 20px; } .phone #stage { order: 2; margin-top: 20px; } .phone #key { order: 3; margin-right: 0; margin-bottom: 44px; }
 .phone #how { gap: 6px 16px; } .phone #pair { display: block; font-size: var(--t-2); line-height: 1.5; } .phone #pair .row { display: flex; flex-wrap: wrap; gap: 0 10px; } .phone #pair .row + .row { margin-top: 8px; } .phone #what { margin-top: 6px; font-size: var(--t-1); line-height: 20px; }
 .phone :is(.per, .box) { letter-spacing: -.04em; } .phone .block .t { left: auto; right: 0; } .phone .block .f { top: 0; bottom: auto; height: 20px; display: flex; gap: 8px; line-height: 20px; } .phone .block .g { order: 2; font-size: var(--t-1); line-height: 20px; } .phone .block .hint { display: none; } .phone #gone { left: 0; }
+.phone .block .l:empty { display: none; }
+.phone .block.two-lines .f { display: grid; grid-template-columns: auto auto; gap: 0 8px; height: 40px; }
+.phone .block.two-lines .g { grid-row: 2; grid-column: 1; justify-self: start; }
+@media (max-width: 340px) { .phone .box { letter-spacing: -.065em; } }
 @media (prefers-reduced-motion: reduce) { .block, .fig, .box, #marks > .rule { transition: none !important; } }
 #dock { all: unset; box-sizing: border-box; position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 12px; min-height: 44px; align-items: center; padding: 0 var(--k-margin); background: var(--paper); border-top: 1px solid var(--line); font-size: var(--t-1); white-space: nowrap; cursor: pointer; } #dock b { color: var(--me); } #dock:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; } .phone { padding-bottom: 60px; } .phone .k-corner { bottom: 50px; }
 .mid h1 { font-size: 1.75rem; } .near h1 { font-size: 2rem; }
