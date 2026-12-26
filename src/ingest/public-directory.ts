@@ -1,4 +1,3 @@
-import { dataFault } from "../data/commons-telemetry";
 import { DirectoryReads } from "./public-directory-reads";
 import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
@@ -589,17 +588,32 @@ export async function servePublicDirectory(
   publicationsEnabled = false,
   cache: DirectoryCacheOptions = {},
 ): Promise<Response> {
-  if (request.method === "OPTIONS" && isDirectoryApi(new URL(request.url).pathname)) return directoryPreflight();
-  const timings = new DirectoryTimings(cache.timings === true, new URL(request.url).pathname);
+  const path = new URL(request.url).pathname;
+  if (request.method === "OPTIONS" && isDirectoryApi(path)) return directoryPreflight();
+  const timings = new DirectoryTimings(cache.timings === true, path);
   const reads = new DirectoryReads();
   const start = performance.now();
   let response: Response | undefined;
   try {
-    response = await cachedDirectory(request, db && reads.observe(db), origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
-    return response;
+    const observed = db && reads.observe(db);
+    response = await cachedDirectory(request, observed, origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
+    if (response.status === 503 && (request.method === "GET" || request.method === "HEAD")) {
+      const detail = /^\/(?:discover|api\/directory)\/regional-data\/([^/]+)\/?$/.exec(path);
+      if (detail && regionalDataId.test(decode(detail[1]))) {
+        // An import may have changed visibility or withdrawn the record. Redo the entire read
+        // without the old revision, cached opening reads, or a cache write under the old key.
+        if (await reads.retryImport(request.signal)) {
+          response = await renderPublicDirectory(request, observed, origin, nonce, catalog, publicationsEnabled,
+            undefined, undefined, cache.assetVersion, timings, reads, cache.commons === true, cache.commonsDb);
+        }
+        const delay = reads.retryAfter();
+        if (response.status === 503 && delay) response.headers.set("Retry-After", delay);
+      }
+    }
+    return timings.finish(response);
   } finally {
     timings.stop();
-    reads.finish(pageName(new URL(request.url).pathname), response, performance.now() - start);
+    reads.finish(pageName(path), response, performance.now() - start);
   }
 }
 
@@ -625,11 +639,11 @@ async function cachedDirectory(
     },
   };
   const render = (projectRevision?: string, version?: string, revision?: string, fetched?: FetchedDetail) =>
-    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, cache.commons === true, commonsDb,
+    renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, reads, cache.commons === true, commonsDb,
       store && version && publicationsEnabled ? { store, build: version, directoryDb: db?.identity ?? db, observe: reads.projection, waitUntil: cache.waitUntil } : undefined, fetched);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
-  if (request.method !== "GET" || !store || liveRegional) return timings.finish(await render());
+  if (request.method !== "GET" || !store || liveRegional) return render();
   const build = `${cache.build ?? ""}:${publicationsEnabled}:${cache.commons === true}:${origin}`;
   const variant = request.headers.get(fragmentHeader) === "results" ? "fragment" : "page";
   const match = (key: Request) => timings.measure("edge", () => store.match(key).catch(() => undefined));
@@ -645,14 +659,14 @@ async function cachedDirectory(
     ? await timings.measure("version", () => detailVersion(db, detail, build).catch(() => undefined))
     : undefined;
   const version = combined?.version ?? await timings.measure("version", () => dataVersion(db, build));
-  if (!version) return timings.finish(await render());
+  if (!version) return render();
   const key = detailKey ?? cacheKey(request, version.response, variant);
   const cached = detailKey ? stored : await match(key);
   if (cached && (!detailKey || cached.headers.get(detailVersionHeader) === version.response)) {
-    return timings.finish(await fromCache(cached, nonce));
+    return fromCache(cached, nonce);
   }
   const response = await render(version.projectRevision, version.response, version.revision, combined?.fetched);
-  if (consultedCommons) return timings.finish(response);
+  if (consultedCommons) return response;
   if (response.status === 200 && response.headers.get("x-directory-project-source") !== "fallback") {
     const saving = forCache(response, nonce).then((copy) => {
       if (detailKey) copy.headers.set(detailVersionHeader, version.response);
@@ -663,7 +677,7 @@ async function cachedDirectory(
   }
   const headers = new Headers(response.headers);
   headers.set("x-directory-cache", "miss");
-  return timings.finish(new Response(response.body, { status: response.status, headers }));
+  return new Response(response.body, { status: response.status, headers });
 }
 
 async function renderPublicDirectory(
@@ -677,6 +691,7 @@ async function renderPublicDirectory(
   revision: string | undefined,
   assetVersion: string | undefined,
   timings: DirectoryTimings,
+  reads: DirectoryReads,
   commons = false,
   commonsDb?: CommonsDb,
   projections?: ResearchDb["projections"],
@@ -747,7 +762,7 @@ async function renderPublicDirectory(
       }
     }
   } catch (error) {
-    console.error("directory_unavailable", "removals", dataFault(error));
+    reads.unavailable("removals", error);
     return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
   }
 
@@ -1623,7 +1638,7 @@ async function renderPublicDirectory(
     }
   } catch (error) {
     await catalogReady?.catch(() => undefined);
-    console.error("directory_unavailable", pageName(path), dataFault(error));
+    reads.unavailable(pageName(path), error);
     return unavailable();
   }
 

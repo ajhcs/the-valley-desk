@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { servePublicDirectory } from "../src/ingest/public-directory";
 import worker from "../worker.js";
 
 const record = { id:"regional:fixture", title:"Fixture regional health data", summary:"Public health coverage", publisher:"Fixture agency", portal:"Fixture portal", url:"https://example.org/data", topic:"public-health", counties:["camden"], granularity:null, time_span:null, update_cadence:null, access:"open", license:null, formats:null, api:null, how_to_use:{step:"Download data",url:"https://example.org/help",caveats:[],citation:"Cite the agency"}, added:"2026-01-01", checked:"2026-01-02" };
@@ -228,4 +229,243 @@ test("regional data shows its profile: dates, contents and tested queries, and s
   const summary = listed.regional_data.find((r: { id: string }) => r.id === "regional:places").profile;
   assert.equal(summary.field_count, 2);
   assert.equal(summary.fields, undefined);
+});
+
+const origin = "https://thevalleydesk.org";
+const api = "/api/directory/regional-data/regional%3Afixture";
+const reader = "/discover/regional-data/regional%3Afixture";
+const importing = "D1_ERROR: Currently processing a long-running import. private-message";
+
+function importFixture(t: test.TestContext, inject: (sql: string, db: DatabaseSync) => void | Promise<void> | string) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync("ops/directory-removals.sql", "utf8"));
+  for (const name of ["0046_research_directory", "0047_clinical_studies", "0048_paper_repository_links",
+    "0050_datasets", "0052_regional_data", "0054_research_original_date",
+    "0055_regional_data_publisher_dates", "0056_regional_data_profiles"]) {
+    db.exec(readFileSync("migrations/" + name + ".sql", "utf8"));
+  }
+  db.exec(`UPDATE regional_data_visibility SET enabled=1;
+    CREATE TABLE directory_project_revision(id INTEGER, revision TEXT, response_revision TEXT);
+    INSERT INTO directory_project_revision VALUES(1,'r1','before');`);
+  db.prepare("INSERT INTO research_listings VALUES(?,?,?,?,?,?,?,?,?,?)").run(record.id, "regional-data",
+    record.title, record.added, "", record.topic, record.id, record.summary, JSON.stringify(record), "{}");
+
+  const calls: string[] = [], matches: string[] = [], puts: string[] = [];
+  const messages: unknown[] = [];
+  t.mock.method(console, "log", (value: unknown) => messages.push(value));
+  t.mock.method(console, "error", (...args: unknown[]) => messages.push(args));
+  t.mock.method(Math, "random", () => 0.75); // Ordinary successful reads would be sampled out.
+  const binding = { prepare(sql: string) {
+    const all = async (...args: (number | string)[]) => {
+      calls.push(sql);
+      const detail = await inject(sql, db);
+      if (typeof detail === "string") return { success: false, error: detail, results: [], meta: { rows_read: 0, duration: 0 } };
+      return { results: db.prepare(sql).all(...args), meta: { rows_read: 1, duration: 2 } };
+    };
+    return { all, bind: (...args: (number | string)[]) => ({ all: () => all(...args) }) };
+  } };
+  const store = {
+    async match(key: Request) { matches.push(key.url); return undefined; },
+    async put(key: Request) { puts.push(key.url); },
+  };
+  const request = (path: string, init?: RequestInit) => servePublicDirectory(
+    new Request(origin + path, init), binding, origin, "nonce", undefined, true,
+    { build: "fixture", store, commons: true, commonsDb: { prepare() { throw Error("Unbound test catalog"); } } });
+  function check(status: number, retries: number, fault: string, failures: number) {
+    const receipts = messages.filter((m): m is Record<string, unknown> =>
+      !!m && typeof m === "object" && "event" in m && m.event === "directory_reads");
+    assert.equal(receipts.length, 1);
+    const [r] = receipts;
+    assert.equal(r.status, status);
+    assert.equal(r.httpFailure, status >= 500);
+    assert.equal(r.importRetries, retries);
+    assert.equal(r.sampleRate, 1);
+    assert.equal(r.calls, calls.length);
+    assert.equal(r.pendingCalls, 0);
+    assert.equal(r.submitted, calls.length);
+    assert.equal(r.queries, calls.length - failures);
+    assert.equal(r.rows, r.queries);
+    assert.equal(r.dbMs, (calls.length - failures) * 2);
+    assert.equal(r.failures, failures);
+    assert.deepEqual(r.faults, { [fault]: failures });
+    assert.doesNotMatch(JSON.stringify(messages), /private-message|regional(%3A|:)fixture|SELECT |\/discover\//i);
+    return r;
+  }
+  return { request, calls, check, matches, puts, messages };
+}
+
+const lateRead = "FROM regional_data_checks";
+const removal = "FROM regional_data_removals WHERE id=";
+
+test("an ordinary regional API request writes its verified cache key", async t => {
+  const { request, matches, puts } = importFixture(t, () => {});
+  const response = await request(api);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).regional_data.title, record.title);
+  assert.equal(matches.length, 1);
+  assert.deepEqual(puts, matches);
+});
+
+for (const [path, method] of [[reader, "GET"], [api, "GET"], [api, "HEAD"]] as const) {
+  test("regional import recovery repeats visibility and removal checks for " + method + " " + path, async t => {
+    let attempts = 0;
+    const { request, calls, matches, puts, check } = importFixture(t, (sql, db) => {
+      if (!sql.includes(lateRead) || ++attempts > 1) return;
+      db.exec(`UPDATE research_listings SET record=json_set(record,'$.title','After import');
+        UPDATE directory_project_revision SET response_revision='after';`);
+      throw Error(importing);
+    });
+    const response = await request(path, { method });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("retry-after"), null);
+    if (path === api) assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    const body = await response.text();
+    if (method === "HEAD") assert.equal(body, "");
+    else if (path === api) assert.equal(JSON.parse(body).regional_data.title, "After import");
+    else assert.match(body, /After import/);
+    assert.ok(!body.includes(record.title));
+    assert.equal(attempts, 2);
+    for (const gate of ["FROM public_directory_removals", "FROM regional_data_visibility", removal]) {
+      assert.equal(calls.filter(sql => sql.includes(gate)).length, 2, gate);
+    }
+    if (path === api && method === "GET") assert.ok(matches.length > 0);
+    assert.deepEqual(puts, []);
+    assert.equal(check(200, 1, "import_running", 1).overloaded, false);
+  });
+}
+
+for (const status of [410, 404]) {
+  test("an import that withdraws regional data produces a fresh " + status, async t => {
+    const { request, calls, puts, check } = importFixture(t, (sql, db) => {
+      if (!sql.includes(lateRead)) return;
+      db.exec(status === 410 ? "INSERT INTO regional_data_removals(id) VALUES('regional:fixture')"
+        : "UPDATE regional_data_visibility SET enabled=0");
+      throw Error(importing);
+    });
+    const response = await request(api);
+    assert.equal(response.status, status);
+    assert.equal((await response.json()).error, status === 410 ? "regional_data_removed" : "not_found");
+    assert.equal(calls.filter(sql => sql.includes(lateRead)).length, 1);
+    assert.deepEqual(puts, []);
+    check(status, 1, "import_running", 1);
+  });
+}
+
+test("a persistent import fails closed after one fresh attempt", async t => {
+  const { request, calls, puts, check } = importFixture(t, sql => {
+    if (sql.includes(removal)) throw Error(importing);
+  });
+  const response = await request(api);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "directory_unavailable" });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("retry-after"), "5");
+  assert.equal(calls.filter(sql => sql.includes(removal)).length, 2);
+  assert.deepEqual(puts, []);
+  assert.equal(check(503, 1, "import_running", 2).overloaded, false);
+});
+
+test("a cancelled regional request does not submit another read", async t => {
+  const controller = new AbortController();
+  const { request, calls, check } = importFixture(t, sql => {
+    if (!sql.includes(removal)) return;
+    controller.abort();
+    throw Error(importing);
+  });
+  const response = await request(reader, { signal: controller.signal });
+  assert.equal(response.status, 503);
+  assert.ok(calls.at(-1)?.includes(removal));
+  check(503, 0, "import_running", 1);
+});
+
+for (const [fault, message] of [
+  ["overloaded_resources", "D1 DB is overloaded"], ["timeout", "D1 timed out"],
+  ["connection", "Network connection lost"], ["missing_column", "no such column: private-message"],
+] as const) {
+  test("no regional retry on " + fault, async t => {
+    const { request, calls, check } = importFixture(t, sql => {
+      if (sql.includes(removal)) throw Error(message);
+    });
+    const response = await request(api);
+    assert.equal(response.status, 503);
+    assert.equal(calls.filter(sql => sql.includes(removal)).length, 1);
+    assert.equal(response.headers.get("retry-after"), fault === "overloaded_resources" ? "10" : null);
+    assert.equal(check(503, 0, fault, 1).overloaded, fault === "overloaded_resources");
+  });
+}
+
+test("a failed D1 result keeps its fault class without exposing the underlying message", async t => {
+  let attempts = 0;
+  const { request, calls, puts, messages } = importFixture(t, sql => {
+    if (sql.includes("FROM public_directory_removals") && ++attempts === 1) return importing;
+  });
+  const response = await request(reader);
+  assert.equal(response.status, 200);
+  assert.equal(attempts, 2);
+  assert.deepEqual(puts, []);
+  assert.equal(messages.length, 1);
+  assert.doesNotMatch(JSON.stringify(messages), /private-message|regional(%3A|:)fixture|SELECT |\/discover\//i);
+  assert.equal((messages[0] as Record<string, unknown>).queries, calls.length);
+  assert.deepEqual((messages[0] as Record<string, unknown>).faults, { import_running: 1 });
+});
+
+test("a concurrent overload suppresses the import retry", async t => {
+  const { request, calls, messages } = importFixture(t, async sql => {
+    if (sql.includes(lateRead)) throw Error(importing);
+    if (sql.includes("FROM regional_data_profiles")) {
+      await new Promise(resolve => setTimeout(resolve, 15));
+      throw Error("D1 DB is overloaded. Too many requests queued.");
+    }
+  });
+  const response = await request(reader);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "10");
+  assert.equal(calls.filter(sql => sql.includes(removal)).length, 1);
+  const receipt = messages.find(m => typeof m === "object" && m && "event" in m) as Record<string, unknown>;
+  assert.deepEqual(receipt.faults, { import_running: 1, overloaded_queue: 1 });
+  assert.equal(receipt.importRetries, 0);
+});
+
+test("an optional profile failure alone does not repeat the request", async t => {
+  const { request, calls, check } = importFixture(t, sql => {
+    if (sql.includes("FROM regional_data_profiles")) throw Error(importing);
+  });
+  const response = await request(reader);
+  assert.equal(response.status, 200);
+  assert.equal(calls.filter(sql => sql.includes(removal)).length, 1);
+  assert.equal(response.headers.get("retry-after"), null);
+  check(200, 0, "import_running", 1);
+});
+
+test("a failure on a regional list is outside the single detail retry", async t => {
+  const { request, calls, check } = importFixture(t, sql => {
+    if (sql.includes("FROM public_directory_removals")) throw Error(importing);
+  });
+  const response = await request("/api/directory/regional-data");
+  assert.equal(response.status, 503);
+  assert.equal(calls.filter(sql => sql.includes("FROM public_directory_removals")).length, 1);
+  check(503, 0, "import_running", 1);
+});
+
+test("a parallel read still pending at the end of the wait is counted and prevents a replay", async t => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const { request, calls, messages } = importFixture(t, sql => {
+    if (sql.includes(lateRead)) throw Error(importing);
+    if (sql.includes("FROM regional_data_profiles")) return held;
+  });
+  try {
+    const response = await request(reader);
+    assert.equal(response.status, 503);
+    const receipt = messages.find(m => typeof m === "object" && m && "event" in m) as Record<string, unknown>;
+    assert.equal(receipt.importRetries, 0);
+    assert.equal(receipt.pendingCalls, 1);
+    assert.equal(receipt.failures, 1);
+    assert.equal(receipt.queries, calls.length - 2);
+    assert.equal(calls.filter(sql => sql.includes(removal)).length, 1);
+  } finally {
+    release();
+    await new Promise(resolve => setImmediate(resolve));
+  }
 });

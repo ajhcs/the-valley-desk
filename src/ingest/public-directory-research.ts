@@ -1,3 +1,4 @@
+import { DirectoryQueryError } from "./public-directory-reads";
 import { cachedProjection, type ProjectionCache } from "./public-projection-cache";
 import type { PublicRegionalData } from "./regional-data-read";
 import { datasetUseGuidance } from "./directory-use-guidance";
@@ -94,7 +95,8 @@ function prepareRead(db: ResearchDb, [sql, ...args]: ReadQuery): Prepared {
 }
 
 function queryRows<T>(result: QueryResult): T[] {
-  if (result.success === false || !Array.isArray(result.results)) throw Error("Directory query unavailable");
+  if (result.success === false) throw new DirectoryQueryError("error" in result ? result.error : undefined);
+  if (!Array.isArray(result.results)) throw Error("Directory query unavailable");
   return result.results as T[];
 }
 

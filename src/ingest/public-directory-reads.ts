@@ -22,6 +22,15 @@ function operation(sql: string) {
 type Totals = { queries: number; rows: number; dbMs: number; missing: number };
 const empty = (): Totals => ({ queries: 0, rows: 0, dbMs: 0, missing: 0 });
 
+/** Preserve a failed result's category across the read helper without propagating the SQL or binds. */
+export class DirectoryQueryError extends Error {
+  readonly fault: DataFault;
+  constructor(detail: unknown) {
+    super("Directory query unavailable");
+    this.fault = dataFault(detail);
+  }
+}
+
 /** One instance per request. Charge shared work only to the request that issues it. */
 export class DirectoryReads {
   private readonly total = empty();
@@ -31,12 +40,37 @@ export class DirectoryReads {
   private calls = 0;
   private submitted = 0;
   private blocked: unknown;
+  private pending = 0;
+  private terminal?: { stage: string; fault: DataFault };
+  private importRetries = 0;
   private readonly faults: Partial<Record<DataFault, number>> = {};
 
   private submit(size: number) {
     if (this.blocked) throw this.blocked;
+    this.pending++;
     this.calls++;
     this.submitted += size;
+  }
+
+  unavailable(stage: string, error: unknown) {
+    this.terminal = { stage, fault: error instanceof DirectoryQueryError ? error.fault : dataFault(error) };
+  }
+
+  // This is a single request-wide budget, including cases where a shared removal check failed.
+  async retryImport(signal: AbortSignal) {
+    if (this.terminal?.fault !== "import_running" || this.importRetries || this.blocked || signal.aborted) return false;
+    await new Promise(resolve => setTimeout(resolve, 200 + Math.floor(Math.random() * 200)));
+    // A parallel metadata read may still be in flight, or have reported overload during the wait.
+    if (this.pending || this.blocked || signal.aborted) return false;
+    this.importRetries++;
+    this.terminal = undefined;
+    return true;
+  }
+
+  retryAfter() {
+    if (this.blocked) return "10";
+    if (this.terminal?.fault === "import_running") return "5";
+    return undefined;
   }
 
   private failed(error: unknown) {
@@ -72,6 +106,7 @@ export class DirectoryReads {
             this.record(label, result);
             return result;
           } catch (error) { this.failed(error); throw error; }
+          finally { this.pending--; }
         },
       };
       raw.set(prepared, { statement, label });
@@ -88,6 +123,7 @@ export class DirectoryReads {
           results.forEach((result, i) => this.record(entries[i]?.label ?? "other", result));
           return results;
         } catch (error) { this.failed(error); throw error; }
+        finally { this.pending--; }
       }),
     };
   }
@@ -95,13 +131,17 @@ export class DirectoryReads {
   finish(route: string, response: Response | undefined, elapsedMs: number) {
     const status = response?.status ?? 0;
     const cache = response?.headers.get("x-directory-cache");
-    const always = this.total.rows >= 5000 || this.failures > 0 || status === 0 || status >= 500 || elapsedMs >= 5000;
+    if (this.terminal) console.error("directory_unavailable", this.terminal.stage, this.terminal.fault);
+    const always = this.pending > 0 || this.importRetries > 0 || this.total.rows >= 5000
+      || this.failures > 0 || status === 0 || status >= 500 || elapsedMs >= 5000;
     if (!always && Math.random() >= 0.01) return;
     console.log({
       event: "directory_reads", route, status, elapsedMs: Math.round(elapsedMs),
       cache: cache === "hit" || cache === "miss" ? cache : "bypass",
       projections: this.projections, sampleRate: always ? 1 : 0.01,
-      calls: this.calls, submitted: this.submitted, faults: this.faults,
+      // Parallel reads can outlive a failed sibling. Their final row counts are unknown at this point.
+      calls: this.calls, submitted: this.submitted, pendingCalls: this.pending,
+      faults: this.faults, importRetries: this.importRetries,
       httpFailure: status >= 500, overloaded: Boolean(this.blocked),
       ...this.total, failures: this.failures, operations: this.operations,
     });
