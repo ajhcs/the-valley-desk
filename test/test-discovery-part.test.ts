@@ -2,19 +2,50 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 // @ts-expect-error The CI helper is plain JavaScript.
-import { plan } from "../scripts/test-discovery-part.mjs";
+import { runPart, plan } from "../scripts/test-discovery-part.mjs";
 
-const script: string = JSON.parse(readFileSync("package.json", "utf8")).scripts["test:discovery"];
+const scripts: Record<string, string> = JSON.parse(readFileSync("package.json", "utf8")).scripts;
+const script = scripts["test:discovery:directory"]!;
+const commands = script.split("&&").map((command) => command.trim());
+const files = script.split(/\s+/).filter((word) => word.endsWith(".test.ts"));
+
+function commandsForPart(layout: ReturnType<typeof plan>, part: number, concurrency?: string) {
+  const calls: string[] = [];
+  const result = runPart(layout, part, concurrency, (command: string) => {
+    calls.push(command);
+    return 0;
+  });
+  assert.equal(result, 0);
+  return calls;
+}
 
 test("the CI parts run every discovery test file exactly once, and the other commands once", () => {
-  const files = script.split(/\s+/).filter((word) => word.endsWith(".test.ts"));
   for (const parts of [1, 2, 4]) {
-    const { before, after, share } = plan(script, parts);
-    assert.equal(share.length, parts);
-    assert.deepEqual(share.flat().sort(), [...files].sort());
-    const commands = script.split("&&").map((command) => command.trim());
-    assert.equal(before.length + after.length + 1, commands.length);
-    assert.ok(before.includes("npm run test:discovery:types"));
+    const layout = plan(script, parts);
+    assert.equal(layout.share.length, parts);
+    assert.deepEqual(layout.share.flat().sort(), [...files].sort());
+    assert.equal(layout.before.length + layout.after.length + 1, commands.length);
+    assert.ok(layout.before.includes("npm run test:discovery:types"));
+
+    // Check the commands that actually launch, including retries with a different worker limit.
+    for (const concurrency of ["1", "2"]) {
+      const actual: string[] = [];
+      for (let part = 1; part <= parts; part++) {
+        const batch: string[] = commandsForPart(layout, part, concurrency);
+        const tests = batch.filter((command) => command.startsWith("node "));
+        assert.deepEqual(tests.flatMap((command) => command.split(" ").slice(5)).sort(),
+          [...layout.share[part - 1]].sort());
+        assert.deepEqual(batch, part === 1 ? [...layout.before, ...tests, ...layout.after] : tests);
+        if (concurrency === "1") assert.equal(tests.length, 1);
+        for (const command of tests) {
+          assert.match(command, /^node --import tsx\/esm --test --test-concurrency=[12] test\//);
+          if (concurrency === "1") assert.match(command, /--test-concurrency=1 /);
+        }
+        actual.push(...batch);
+      }
+      assert.deepEqual(actual.filter((command) => !command.startsWith("node ")),
+        commands.filter((command) => !command.startsWith("node ")));
+    }
   }
 });
 
@@ -23,6 +54,58 @@ test("the four CI parts are about equally long", () => {
   assert.ok(Math.max(...load) - Math.min(...load) < 120, String(load));
 });
 
+test("the local and CI entry points run the regional suite exactly once", () => {
+  assert.equal(scripts.test, "npm run test:core && npm run test:discovery && npm run test:assistant");
+  assert.equal(scripts["test:discovery"], "node scripts/test-discovery-part.mjs 1 1 && npm run test:regional-data");
+  assert.ok(!script.includes("npm run test:regional-data"));
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const [verify, discovery] = workflow.split(/^  discovery:$/m);
+  assert.equal(workflow.match(/^\s*run: npm run test:regional-data$/gm)?.length, 1);
+  assert.ok(verify?.includes("run: npm run test:regional-data"));
+  assert.ok(verify?.includes("!cancelled() && steps.workspace.outcome == 'success'"));
+  assert.ok(discovery?.includes("part: [1, 2, 3, 4]"));
+  assert.equal(discovery?.match(/^\s*run: node scripts\/test-discovery-part\.mjs \$\{\{ matrix\.part \}\} 4$/gm)?.length, 1);
+  assert.ok(discovery?.includes("if: matrix.part == 1"));
+  assert.ok(discovery?.includes("python3 -B -m unittest discover -s ops -p 'test_daily*.py'"));
+});
+
+test("time-sensitive, shared-output and unreviewed files stay serial", () => {
+  const extended = script.replace("test/discovery-contracts.test.ts", "test/discovery-contracts.test.ts test/new.test.ts");
+  const layout = plan(extended, 1);
+  const actual: string[] = commandsForPart(layout, 1);
+  const parallel = actual.find((command) => command.includes("--test-concurrency=2 "))!;
+  assert.ok(parallel.includes("test/discovery-forum.test.ts"));
+  assert.ok(parallel.includes("test/discovery-github.test.ts"));
+  const serial = actual.find((command) => command.includes("--test-concurrency=1 "))!;
+  for (const name of ["discovery-collection", "discovery-collector", "discovery-transport",
+    "public-directory-opening-reads", "discovery-pubmed", "discovery-evidence", "new"]) {
+    assert.ok(serial.includes(`test/${name}.test.ts`), name);
+  }
+  assert.deepEqual(commandsForPart(plan(script, 1), 1, "1"), commands);
+});
+
+test("a failed group still runs the other files, fails the job and blocks downstream checks", () => {
+  const layout = plan(script, 1);
+  const expected = commandsForPart(layout, 1);
+  for (const failure of ["--test-concurrency=1", "--test-concurrency=2", "test:discovery:types"]) {
+    const seen: string[] = [];
+    const status = runPart(layout, 1, "2", (command: string) => {
+      seen.push(command);
+      return command.includes(failure) ? 3 : 0;
+    });
+    assert.equal(status, 3);
+    const firstTest = layout.before.length;
+    assert.deepEqual(seen, expected.slice(0, firstTest + (failure.startsWith("--") ? 2 : 0)));
+  }
+});
+
 test("a test:discovery script without one node --test command is refused", () => {
   assert.throws(() => plan("npm run a && npm run b", 2));
+  assert.throws(() => plan(script + " && node --test test/extra.test.ts", 2));
+  assert.throws(() => plan(script.replace(files[0]!, files[1]!), 2));
+  assert.throws(() => plan(script.replace(files[0]!, "test/extra.test.mjs"), 2));
+  assert.throws(() => plan(script, 0));
+  assert.throws(() => commandsForPart(plan(script, 4), 0));
+  assert.throws(() => commandsForPart(plan(script, 4), 5));
+  assert.throws(() => commandsForPart(plan(script, 4), 1, "8"));
 });

@@ -30,6 +30,7 @@ jobs:
       - name: Hash-locked PDF extraction tools
         run: npm run policy:pdf:bootstrap
       - name: Private acquisition test workspace
+        id: workspace
         run: test -d /workspace/build/builderbob || sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /workspace/build/builderbob
       - name: Core and assistant tests
         run: npm run test:core && npm run test:assistant
@@ -43,9 +44,12 @@ jobs:
         run: npm audit --audit-level=high
       - name: Secret scan
         run: npm run secret-scan
+      - name: Regional data tests
+        # Keep coverage if an unrelated verification step fails after setup.
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        run: npm run test:regional-data
   discovery:
-    # The directory and discovery tests take about 23 minutes in a row, so four runners share them.
-    # scripts/test-discovery-part.mjs splits the test:discovery script; part 1 also runs its checks.
+    # Part 1 runs the checks around the directory test files. Regional tests run in verify.
     name: discovery (${{ matrix.part }}/4)
     strategy:
       fail-fast: false
@@ -72,4 +76,6 @@ jobs:
           python3 -m pip install jsonschema==4.25.1
           python3 -B -m unittest discover -s ops -p 'test_daily*.py'
       - name: Directory and discovery tests
+        env:
+          DISCOVERY_TEST_CONCURRENCY: ${{ vars.DISCOVERY_TEST_CONCURRENCY || '2' }}
         run: node scripts/test-discovery-part.mjs ${{ matrix.part }} 4

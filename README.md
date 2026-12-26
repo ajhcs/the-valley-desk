@@ -84,6 +84,18 @@ production from synthetic fixtures.
 
 ### Local verification
 
+Use Node 24.22.0 for discovery tests so local SQLite matches CI. `npm test`
+includes the whole discovery and regional suite. `npm run test:discovery` runs
+just those suites. The directory runner allows two independent test files at a
+time. Set `DISCOVERY_TEST_CONCURRENCY=1` in the shell or as a GitHub Actions
+repository variable to run files serially without changing which jobs own them.
+
+Add directory test files to `test:discovery:directory` in `package.json`.
+New files run serially until reviewed for isolated outputs and timing assumptions.
+CI divides that command among four discovery jobs. Part 1 runs the surrounding
+checks and daily refresh tests. The verify job runs `npm run test:regional-data`
+once alongside its existing checks.
+
 Version-bound legislative PDF extraction, persistent review and the background
 watchlist are documented in `docs/policy-pdf-review-workflow.md`. Run
 `npm run policy:pdf:bootstrap` followed by `npm run test:policy-pdf` for mandatory
