@@ -665,7 +665,7 @@ async function cachedDirectory(
   };
   const render = (projectRevision?: string, version?: string, revision?: string, fetched?: FetchedDetail) =>
     renderPublicDirectory(request, db, origin, nonce, catalog, publicationsEnabled, projectRevision, revision, cache.assetVersion, timings, reads, cache.commons === true, commonsDb,
-      store && version && publicationsEnabled ? { store, build: version, directoryDb: db?.identity ?? db, observe: reads.projection, waitUntil: cache.waitUntil } : undefined, fetched);
+      store && version && publicationsEnabled ? { store, build: version, directoryDb: db?.identity ?? db, observe: reads.projection, signal: request.signal, waitUntil: cache.waitUntil } : undefined, fetched);
   // The directory revision doesn't cover measure and site counts in the separate Commons database.
   const liveRegional = cache.commons && cache.commonsDb && new URL(request.url).pathname.startsWith("/discover/regional-data/");
   if (request.method !== "GET" || !store || liveRegional) return render();
@@ -850,8 +850,9 @@ async function renderPublicDirectory(
     if (hasRegionalData && !hasPubs) bypassSummaries = true;
     if (path === studiesRoute || path.startsWith(studiesRoute + "/")) {
       const parts = path === studiesRoute ? [] : path.slice(studiesRoute.length + 1).split("/");
-      const answer = hasStudies ? await studiesDrawing(researchDb, parts) : undefined;
-      return answer ? json(() => answer) : json(() => ({ error: "drawing_not_found" }), 404);
+      const body = hasStudies ? await studiesDrawing(researchDb, parts) : undefined;
+      return body ? new Response(head ? null : body, { headers: { ...jsonHeaders, ...projectSource() } })
+        : json(() => ({ error: "drawing_not_found" }), 404);
     }
     if (path === journalsPath || path === journalsRoute) {
       if (!hasPubs) return api ? json(() => ({ error: "drawing_not_found" }), 404) : page({ kind: "not-found" }, 404);

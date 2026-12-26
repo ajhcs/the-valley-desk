@@ -43,6 +43,8 @@ export function databaseOverloaded(fault: DataFault) {
 
 export type CommonsTrace = {
   stage: string;
+  snapshot?: true;
+  sharedProjectionFault?: DataFault;
   dataRowsRead: number;
   /** Physical submissions, including rejected ones. Only returned metadata measures rows. */
   dataQueries: number;
@@ -113,18 +115,22 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   try {
     const response = await run(trace);
     status = response.status;
+    if (response.headers.get("x-data-freshness") === "snapshot") trace.snapshot = true;
     return response;
   } finally {
     clearTimeout(waiting);
     // Include recovered failures. Routine requests are sampled to bound log volume.
     const fault = status >= 500 || trace.filingTransportFallback || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
     const elapsedMs = Date.now() - start;
-    const always = fault || elapsedMs >= slowMs;
+    // A coalesced filing check can recover an import on another request's D1 budget.
+    const always = fault || status === 410 || Boolean(trace.filingUnavailable || trace.sharedProjectionFault)
+      || (trace.dataImportRetries ?? 0) > 0 || elapsedMs >= slowMs;
     const probe = await releaseCheck(request, checkDigest);
     if (always || probe || Math.random() < 0.01) {
       console.log({
         event: "commons_response", endpoint: endpoint(new URL(request.url)), status,
-        httpFailure: status >= 500, overloaded: Object.keys(trace.dataFaults).some(key => databaseOverloaded(key as DataFault)),
+        httpFailure: status >= 500, overloaded: Object.keys(trace.dataFaults).some(key => databaseOverloaded(key as DataFault))
+          || Boolean(trace.sharedProjectionFault && databaseOverloaded(trace.sharedProjectionFault)),
         colo: location(request), sampleRate: always || probe ? 1 : 0.01, probe,
         elapsedMs, ...trace,
       });

@@ -313,6 +313,44 @@ test("filings retain the source county, including unassigned amounts, through hi
   }
 });
 
+test("the optional coordinate gap index preserves full county totals and can be removed", async t => {
+  const { db, d1, lookup } = fixture(t);
+  db.exec(`INSERT INTO datasets VALUES('regional:gaps','Sites','P','url',NULL,'C','N','places','2026',NULL,104,'v1');
+    INSERT INTO places(dataset_id,id,name,county_fips,lat,lon,attributes) VALUES
+      ('regional:gaps','3','Clinic','34007',NULL,NULL,'{}'),
+      ('regional:gaps','2','Clinic','34007',0,NULL,'{}'),
+      ('regional:gaps','1','Clinic','34007',NULL,0,'{}'),
+      ('regional:gaps','4','Clinic','42101',NULL,NULL,'{}');
+    WITH RECURSIVE ids(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM ids WHERE i<100)
+    INSERT INTO places(dataset_id,id,name,county_fips,lat,lon,attributes)
+      SELECT 'regional:gaps','x'||i,'Clinic','34007',0,0,'{}' FROM ids`);
+  const prepare = d1.prepare;
+  const reads: string[] = [];
+  d1.prepare = sql => { if (sql.includes("FROM places p")) reads.push(sql); return prepare(sql); };
+  const selection = "unit=service&county=Camden&show=gaps";
+  const initial = await lookup(selection);
+  assert.deepEqual(initial.summary, { county:"34007", total:103, found:100 });
+  assert.equal(initial.total, 3);
+  assert.deepEqual(initial.rows.map(r => r.id), ["regional:gaps/1", "regional:gaps/2", "regional:gaps/3"]);
+  const plan = (text: string, ...args: (string | number)[]) =>
+    db.prepare("EXPLAIN QUERY PLAN " + reads.find(sql => sql.includes(text))!)
+      .all('["regional:gaps"]', ...args).map(row => row.detail).join("\n");
+  assert.match(plan("ORDER BY p.dataset_id", "34007", 12, 0), /places_coordinate_gaps.*county_fips/);
+  assert.match(plan("SELECT count(*) AS n", "34007"), /places_coordinate_gaps.*county_fips/);
+  assert.doesNotMatch(plan("GROUP BY p.dataset_id"), /places_coordinate_gaps/);
+  assert.ok(reads.every(sql => !/INDEXED BY places_coordinate_gaps/i.test(sql)));
+  db.exec("DROP INDEX places_coordinate_gaps");
+  assert.deepEqual(await lookup(selection), initial);
+  db.exec(readFileSync("migrations-data/0022_place_coordinate_gaps.sql", "utf8"));
+  assert.deepEqual(await lookup(selection), initial);
+  db.exec("UPDATE places SET lat=0 WHERE id='1'");
+  assert.equal((await lookup(selection)).total, 2);
+  db.exec("UPDATE places SET lon=NULL WHERE id='x1'");
+  assert.equal((await lookup(selection)).total, 3);
+  db.exec("DELETE FROM places WHERE id='x1'");
+  assert.equal((await lookup(selection)).total, 2);
+});
+
 test("service lists use their own keys and retain gaps independently of text filters", async t => {
   const { db, lookup } = fixture(t);
   db.exec(`INSERT INTO datasets VALUES('regional:sites','Sites','P','https://example.org',NULL,'Citation','Notice','places','2026',NULL,2,'r1');
@@ -325,6 +363,32 @@ test("service lists use their own keys and retain gaps independently of text fil
   assert.match(data.rows[0].href!,/places/);
   assert.deepEqual(data.priorities, [{need:"Mapped coordinates",gaps:1,sole_gap:1}]);
   assert.deepEqual((await lookup("unit=service&page=2")).priorities, data.priorities);
+});
+
+test("service pages seek in list order and county coordinate gaps stay in their county", async t => {
+  const { db, d1, lookup } = fixture(t);
+  for (const id of ["regional:z", "regional:a"]) {
+    db.prepare("INSERT INTO datasets VALUES(?,?,'P','url',NULL,'Citation','Notice','places','2026',NULL,8,'r1')").run(id,id);
+    const add = db.prepare("INSERT INTO places(dataset_id,id,name,county_fips,attributes) VALUES(?,?,'Clinic',?,'{}')");
+    for (let i = 8; i > 0; i--) add.run(id,String(i),i % 2 ? "34007" : "42101");
+  }
+  const prepare = d1.prepare;
+  let pageSql = "";
+  d1.prepare = sql => {
+    if (sql.includes("ORDER BY p.dataset_id,p.name,p.id")) pageSql = sql;
+    return prepare(sql);
+  };
+  const plan = (...filters: string[]) => db.prepare("EXPLAIN QUERY PLAN " + pageSql)
+    .all('["regional:z","regional:a"]', ...filters, 12, 0).map(row => row.detail).join("\n");
+  const next = await lookup("unit=service&page=2");
+  assert.deepEqual(next.rows.map(r => r.id), ["regional:z/5", "regional:z/6", "regional:z/7", "regional:z/8"]);
+  assert.match(plan(), /places_name/);
+  assert.doesNotMatch(plan(), /SCAN d\b/);
+  assert.doesNotMatch(plan(), /TEMP B-TREE FOR ORDER BY/);
+  const gaps = await lookup("unit=service&county=Camden&show=gaps");
+  assert.equal(gaps.total, 8);
+  assert.ok(gaps.rows.every(r => r.county === "34007"));
+  assert.doesNotMatch(plan("34007"), /SCAN p\b/);
 });
 
 test("service coverage separates site lists from environmental records without hiding either", async t => {
@@ -364,6 +428,14 @@ test("exact return history does not expand a campus relationship to every year u
   assert.equal(h[0].total,1);
   assert.equal(h[0].last,"2010-12-31");
   assert.match(h[0].href,/201113149349300141/);
+  // A direct link and an exact return can share a source and geography.
+  const exact = { subject: "irs-return:201113149349300141", scope: "organization", source };
+  const direct = { subject: "filing-organization:210634462", scope: "direct", source };
+  const links = [direct, exact, exact, { ...exact, scope: "system" }];
+  const mixed = await history(d1, links);
+  assert.deepEqual(mixed.map(r => [r.scope, r.total]).sort(), [["direct", 2], ["organization", 1], ["system", 1]]);
+  assert.deepEqual(await history(d1, links, "34007"), []);
+  assert.deepEqual(await history(d1, links.map(link => ({ ...link, track: "none" }))), []);
 });
 
 test("coverage routes validate filters, escape input, export and respect the API rate limit", async t => {

@@ -1311,7 +1311,8 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
     const requested = pageNumber(params);
     const pageOf = (counts: KindCount[]) => {
       const counted = counts.reduce((sum, row) => sum + row.n, 0), total = Math.min(counted, cap);
-      return { counts, page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), total, more: counted > cap };
+      // SQLite returns null-prototype rows. Match the plain records in a public JSON projection.
+      return { counts: counts.map(row => ({ ...row })), page: Math.min(requested, Math.max(1, Math.ceil(total / 24))), total, more: counted > cap };
     };
     // Ranking one page ranks every match. Past page one, keep the order of every page a search can
     // show. The last one is full, so it can run past the count cap.

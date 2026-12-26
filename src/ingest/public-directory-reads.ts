@@ -26,9 +26,9 @@ const empty = (): Totals => ({ queries: 0, rows: 0, dbMs: 0, missing: 0 });
 /** Preserve a failed result's category across the read helper without propagating the SQL or binds. */
 export class DirectoryQueryError extends Error {
   readonly fault: DataFault;
-  constructor(detail: unknown) {
+  constructor(detail: unknown, fault = dataFault(detail)) {
     super("Directory query unavailable");
-    this.fault = dataFault(detail);
+    this.fault = fault;
   }
 }
 
@@ -139,7 +139,7 @@ export class DirectoryReads {
     const cache = response?.headers.get("x-directory-cache");
     if (this.terminal) console.error("directory_unavailable", this.terminal.stage, this.terminal.fault);
     const always = this.pending > 0 || this.importRetries > 0 || this.total.rows >= 5000
-      || this.failures > 0 || status === 0 || status >= 500 || elapsedMs >= 5000;
+      || this.failures > 0 || status === 0 || status === 410 || status >= 500 || elapsedMs >= 5000;
     if (!always && Math.random() >= 0.01) return;
     console.log({
       event: "directory_reads", route, status, elapsedMs: Math.round(elapsedMs),
@@ -149,7 +149,7 @@ export class DirectoryReads {
       calls: this.calls, submitted: this.submitted, pendingCalls: this.pending,
       faults: this.faults, importRetries: this.importRetries,
       terminalFault: this.terminal?.fault, terminalStage: this.terminal?.stage,
-      httpFailure: status >= 500, overloaded: Boolean(this.blocked),
+      httpFailure: status >= 500, overloaded: Boolean(this.blocked || (this.terminal && databaseOverloaded(this.terminal.fault))),
       ...this.total, failures: this.failures, operations: this.operations,
     });
   }

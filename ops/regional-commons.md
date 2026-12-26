@@ -75,6 +75,10 @@ Use the optional `hold` array for included dataset IDs to skip. The configuratio
 
 Omitting CLI IDs selects every included dataset. In Python, `refresh(..., ids=None)` selects all and `refresh(..., ids=[])` selects none. Use `--allow-pending` only for local staging. A forced reload of a withdrawn dataset requires naming that single dataset explicitly.
 
+## Service lists and missing coordinates
+
+Migration `0022_place_coordinate_gaps.sql` adds an optional index for county pages that show missing coordinates. A record qualifies when either latitude or longitude is null. The county totals still include every record. Preserve the SQL predicate in `serviceFrame` when changing the query, and check the page and count plans after any change. The reader also runs without the index. For a rollback, record `DROP INDEX IF EXISTS places_coordinate_gaps` in a subsequent migration and retain the applied migration history.
+
 ## Release
 
 1. Create the database: `wrangler d1 create valley-desk-data`, then add its binding (`VALLEY_DATA_DB`, `migrations_dir: "migrations-data"`) to `wrangler.jsonc`.

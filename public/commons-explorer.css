@@ -25,6 +25,10 @@
 .cx-live .cx-fallback, .cx:not(.cx-live) :is(.cx-panel,.cx-maps,.cx-pairs) { display: none; }
 .cx-fallback { grid-column: 1 / -1; padding: 1rem 0; }
 .cx-fallback .cx-request { min-height: 1.55em; }
+.cx .cx-retry { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; font-weight: 600; min-height: 44px; }
+.cx-fallback p + p { margin-top: .75rem; }
+/* Only a loaded catalog can offer a jump to the measure picker. */
+.cx:not(.cx-live) :is(.cx-other,.cx-index,.cx-grid,.cx-subjects + .sr-only) { display: none; }
 /* Keep controls and the measure index near their final position during the catalog fetch. */
 @media (scripting: enabled) {
   .cx:not(.cx-live):not(:has(.cx-retry)) .cx-stage { min-height: max(43rem, 100svh - 12rem); position: relative; }

@@ -1,5 +1,5 @@
 import { publicStudy, rows, type ClinicalStudy, type ResearchDb } from "../ingest/public-directory-research";
-import { cachedProjection } from "../ingest/public-projection-cache";
+import { cachedStudiesJSON } from "../ingest/public-projection-cache";
 
 export const studiesRoute = "/api/directory/drawings/studies";
 
@@ -7,10 +7,10 @@ export const studiesRoute = "/api/directory/drawings/studies";
 // The listings and visibility/removal triggers invalidate the generation even between refreshes.
 export async function studiesDrawing(db: ResearchDb, path: string[]) {
   if (path.length > 1 || (path.length && path[0] !== "cohorts")) return;
-  const key = path[0] ?? "recruitment";
-  return cachedProjection(db.projections, "drawing-studies", key,
+  const key = path[0] === "cohorts" ? "cohorts" : "recruitment";
+  return cachedStudiesJSON(db.projections, key,
     async () => (await rows<{ generation: string }>(db, "SELECT generation FROM research_current_snapshot"))[0]?.generation,
-    async () => key === "cohorts" ? cohorts(db) : recruitment(db), 86400);
+    async () => key === "cohorts" ? cohorts(db) : recruitment(db));
 }
 
 async function recruitment(db: ResearchDb) {
