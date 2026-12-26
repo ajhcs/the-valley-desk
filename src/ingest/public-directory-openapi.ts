@@ -306,6 +306,16 @@ const schemas = {
 const json = (schema: unknown) => ({ "application/json": { schema } });
 const corsHeader = { "Access-Control-Allow-Origin": { description: "Always *.", schema: { type: "string", const: "*" } } };
 const failure = (description: string) => ({ description, headers: corsHeader, content: json(ref("Error")) });
+const directoryUnavailable = (description: string) => ({
+  ...failure(description),
+  headers: {
+    ...corsHeader,
+    "Retry-After": {
+      description: "When present, wait at least this many seconds before retrying the same request.",
+      schema: { type: "integer", minimum: 1 },
+    },
+  },
+});
 
 function operation(route: Route) {
   const parameters = [
@@ -341,7 +351,7 @@ function operation(route: Route) {
         200: { description: "The records.", headers: corsHeader, content: json(body) },
         ...(route.list ? {} : { 404: failure("No visible record has this id."), 410: failure("The record was removed from the directory.") }),
         ...(route.kind && route.list ? { 404: failure("This kind is not published.") } : {}),
-        503: failure("Removal records or the index could not be read, so no records are returned."),
+        503: directoryUnavailable("Removal records or the index could not be read, so no records are returned."),
       },
     },
   };
@@ -597,7 +607,7 @@ function comparison(operationId: string, summary: string, schema: keyof typeof c
       headers: corsHeader, content: { ...json(ref(schema)), ...(journal && { "text/csv": { schema: textField } }) } },
     ...(dynamic ? {
       404: failure("This directory collection is not published."),
-      503: failure(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
+      503: directoryUnavailable(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
     } : {
       ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" || schema === "AnswerEdition" ? { 400: failure("Invalid selection.") } : {}),
       ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" ? {} : { 404: failure("No matching publication or edition.") }),

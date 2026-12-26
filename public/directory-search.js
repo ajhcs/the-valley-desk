@@ -233,6 +233,30 @@
     }
   }
 
+  function showRetry(url, mode) {
+    // A full navigation here would submit the same search again during the refresh.
+    const box = region();
+    const results = box.querySelector('.results-content');
+    const sort = results.querySelector('.sort-control');
+    const form = box.querySelector('form');
+    const matched = mode !== 'pop' && formUrl(form).href === url.href;
+    const typing = matched && document.activeElement?.id === searchId;
+    displayedUrl = '';
+    results.innerHTML = '<div class="message-page"><h2 id="results-heading" tabindex="-1">The directory is busy</h2>' +
+      '<p>Please wait about a minute, then try your search again.</p>' +
+      '<a class="button primary" data-directory-retry>Try this search again</a></div>';
+    const retry = results.querySelector('a');
+    retry.href = url.href;
+    if (!matched) {
+      // History and filter links may target a different query than the controls.
+      form.hidden = true;
+      box.querySelector('.filters-aside').hidden = true;
+    } else if (sort) results.append(sort);
+    for (const count of box.querySelectorAll('.option-count, .selected-count, .filter-sheet-toolbar span')) count.hidden = true;
+    document.getElementById('directory-live').textContent = 'The directory is busy. Try again in about a minute.';
+    if (!typing) results.querySelector('h2').focus();
+  }
+
   async function refresh(url, { mode = 'push', focus, layoutTop, message = updateMessage } = {}) {
     cancelPending();
     if (url.href === displayedUrl && mode !== 'pop') return;
@@ -246,6 +270,11 @@
         signal: controller.signal,
         headers: { 'X-Valley-Desk-Fragment': 'results' },
       });
+      if (controller.signal.aborted) return;
+      if (response.status === 503 && response.headers.has('Retry-After')) {
+        showRetry(url, mode);
+        return;
+      }
       if (!response.ok) throw new Error('Directory results unavailable');
       const fragment = document.createElement('template');
       fragment.innerHTML = await response.text();
@@ -307,6 +336,13 @@
     if (event.target.id !== searchId || event.isComposing) return;
     cancelPending();
     region()?.removeAttribute('aria-busy');
+    const retry = region()?.querySelector('[data-directory-retry]');
+    if (retry) {
+      // Keep edits without sending another request until the reader asks.
+      retry.href = formUrl(event.target.form).href;
+      retry.textContent = 'Search with these changes';
+      return;
+    }
     const input = event.target;
     timer = setTimeout(() => refresh(formUrl(input.form), { message: searchMessage }), 220);
   }

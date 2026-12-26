@@ -36,7 +36,8 @@ export type DirectoryView =
   | { kind: "project"; linked?: {url:string;title:string}[]; mentions?: {url:string;title:string}[]; research?: Listing[]; project: DirectoryProject; related: ReturnType<DirectoryCatalog["related"]>; now: Date }
   | { kind: "methodology"; publications?: boolean; studies?: boolean; datasets?: boolean; regionalData?: boolean }
   | { kind: "retired"; section: RetiredEditorialSection }
-  | { kind: "listing-removed" | "study-removed" | "dataset-removed" | "regional-data-removed" | "removed" | "not-found" | "unavailable" };
+  | { kind: "listing-removed" | "study-removed" | "dataset-removed" | "regional-data-removed" | "removed" | "not-found" }
+  | { kind: "unavailable"; importing: boolean };
 
 const siteName = "The Valley Desk";
 const description = "Find and follow healthcare research connected to the nine-county Delaware Valley.";
@@ -321,6 +322,9 @@ const messages = {
 } as const;
 
 function pageMessage(view: Extract<DirectoryView, { kind: "retired" | keyof typeof messages }>): readonly [string, string] {
+  if (view.kind === "unavailable" && view.importing) {
+    return [messages.unavailable[0], "The directory is busy. Please wait about a minute before trying again."];
+  }
   return view.kind === "retired"
     ? [`${view.section} is retired`, "Find regional healthcare research or follow new listings in the directory."]
     : messages[view.kind];
@@ -526,7 +530,9 @@ export function renderDirectoryPage(view: DirectoryView, catalog: DirectoryCatal
     default: {
       const [title, message] = pageMessage(view);
       content = `<section class="frame page message-page"><h1>${html(title)}</h1><p>${html(message)}</p>
-        <a class="button primary" href="${browsePath}">Browse research</a></section>`;
+        ${view.kind === "unavailable"
+          ? '<a class="button primary" href="">Try this page again</a>'
+          : `<a class="button primary" href="${browsePath}">Browse research</a>`}</section>`;
     }
   }
   const head = pageHead(view, origin, catalog, !!nav.commons);

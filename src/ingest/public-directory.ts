@@ -627,8 +627,13 @@ export async function servePublicDirectory(
       // Imports can change both the record and its visibility. Repeat all checks
       // without using an earlier revision, cached opening reads or cache writes.
       if (await reads.retryImport(request.signal)) response = await (apiDetail ?? fresh)();
-      const delay = reads.retryAfter();
-      if (response.status === 503 && delay) response.headers.set("Retry-After", delay);
+    }
+    if (response.status === 503) {
+      const delay = reads.retryAfter(Boolean(regional));
+      if (delay) {
+        response.headers.set("Retry-After", delay);
+        if (isDirectoryApi(path)) response.headers.append("Access-Control-Expose-Headers", "Retry-After");
+      }
     }
     return timings.finish(response);
   } finally {
@@ -783,7 +788,7 @@ async function renderPublicDirectory(
     }
   } catch (error) {
     reads.unavailable("removals", error);
-    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
+    return api ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable", importing: reads.importing() }, 503);
   }
 
   const preflight = await batch;
@@ -827,7 +832,7 @@ async function renderPublicDirectory(
   const xml = (value: string, type = "application/xml") =>
     new Response(head ? null : value, { headers: { ...noStore, ...projectSource(), "content-type": type + "; charset=utf-8" } });
   const unavailable = () =>
-    api || pubApi ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable" }, 503);
+    api || pubApi ? json(() => ({ error: "directory_unavailable" }), 503) : page({ kind: "unavailable", importing: reads.importing() }, 503);
   let linked: { title: string; url: string }[] = [];
   let mentions: { title: string; url: string }[] = [];
   let research: Listing[] = [];
