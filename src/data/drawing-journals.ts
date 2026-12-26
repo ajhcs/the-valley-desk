@@ -17,6 +17,7 @@ type Mark = { name: string; a: number; b?: number; text: string; url?: string; k
 type Input = { key: string; label: string; options?: Pickers };
 const yearFirst = 2023;
 const pageSize = 20;
+const bridgeDefaults = { a: "doi:10.1080/15563650.2025.2500601", b: "doi:10.1001/jamadermatol.2024.4253" };
 const works = "research_journal_works";
 const inFamily = "EXISTS (SELECT 1 FROM json_each(j.roots) f WHERE f.value=?)";
 const venues = "j.venue IN (?,?) AND j.type<>'preprint'";
@@ -60,8 +61,9 @@ function median(sizes: Size[], n: number) {
   };
   return (at(Math.floor(n / 2)) + at(Math.floor((n - 1) / 2))) / 2;
 }
-const current = async (db: ResearchDb) => (await rows<{ generation: string; day: string }>(db,
-  "SELECT generation,other day FROM research_current_snapshot JOIN research_summary_publications ON field='journal-index' AND value=generation"))[0];
+type JournalEdition = { generation: string; day: string; version: number };
+const current = async (db: ResearchDb) => (await rows<JournalEdition>(db,
+  "SELECT generation,other day,n version FROM research_current_snapshot JOIN research_summary_publications ON field='journal-index' AND value=generation"))[0];
 const generic = new Set("humans|female|male|adult|middle aged|animals|aged|child|adolescent|child, preschool|infant|young adult|aged, 80 and over|infant, newborn|mice|rats|pregnancy|dogs|swine|rabbits|united states|treatment outcome|retrospective studies|prospective studies|cross-sectional studies|cohort studies|follow-up studies|longitudinal studies|case-control studies|pilot projects|qualitative research|registries|risk factors|time factors|age factors|sex factors|risk assessment|incidence|prevalence|prognosis|severity of illness index|reproducibility of results|surveys and questionnaires|databases, factual|randomized controlled trials as topic|double-blind method|single-blind method|cross-over studies|research design|odds ratio|disease models, animal|mice, inbred c57bl|mice, knockout|mice, transgenic|rats, sprague-dawley|cell line, tumor".split("|"));
 
 /** One validated release for counts, paper IDs, HTML and downloads. An older refresh drops the marker. */
@@ -75,7 +77,8 @@ export async function journalData(db: ResearchDb, params: URLSearchParams) {
   }
   if (!snap) return;
   const page = Math.max(1, Math.min(5000, Math.floor(Number(params.get("page"))) || 1));
-  const query: Pickers = { mode };
+  // A link with one endpoint and the completed form select the same pair.
+  const query: Pickers = mode === "between" ? { mode, ...bridgeDefaults } : { mode };
   for (const key of controls[mode as Mode]) {
     const v = params.get(key)?.trim();
     if (v && v.length <= 256) query[key] = v;
@@ -86,13 +89,15 @@ export async function journalData(db: ResearchDb, params: URLSearchParams) {
   const generation = async () => edition.generation;
   const result = await cachedProjection(db.projections, "journal-drawing", [query, page], generation, async () => {
     const summary = await cachedProjection(db.projections, "journal-summary", query, generation,
-      () => summarize(db, mode as Mode, query, edition.day), 3600);
+      () => summarize(db, mode as Mode, query, edition), 3600);
     return evidence(db, summary, page);
   });
   if ((await current(db))?.generation === edition.generation) return result;
 }
 
-async function summarize(db: ResearchDb, mode: Mode, params: Pickers, day: string) {
+async function summarize(db: ResearchDb, mode: Mode, params: Pickers, edition: JournalEdition) {
+  const { day } = edition;
+  const indexed = edition.version === 2;
   const names = Object.fromEntries((await rows<{ id: string; name: string }>(db,
     "SELECT id,json_extract(record,'$.name') name FROM research_institutions WHERE json_extract(record,'$.parent') IS NULL AND id NOT IN ('saint-mary-langhorne','university-of-the-sciences') ORDER BY name")).map(r => [r.id, r.name])) as Pickers;
   const name = (id: string) => Object.hasOwn(names, id) ? names[id] : id;
@@ -137,11 +142,19 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, day: strin
     }
   } else if (mode === "shelves") {
     const search = input("search", "Find a journal by title", "");
-    const data = await rows<{ venue: string; n: number; root: string; papers: number }>(db, `
-      WITH top AS MATERIALIZED (SELECT venue,count(*) n FROM ${works} WHERE venue IS NOT NULL
-        AND type<>'preprint' AND instr(lower(venue),lower(?))>0 GROUP BY venue ORDER BY n DESC,venue LIMIT 40)
-      SELECT t.venue,t.n,f.value root,count(*) papers FROM top t JOIN ${works} j ON j.venue=t.venue
-        JOIN json_each(j.roots) f WHERE j.type<>'preprint' GROUP BY t.venue,f.value ORDER BY t.n DESC,t.venue,papers DESC,root`, search);
+    // The selected journal changes the evidence list, but the same search always
+    // has the same leaders. Preserve the NOCASE ordering of the venue index.
+    const top = indexed
+      ? `SELECT value COLLATE NOCASE venue,n FROM research_summary_publications
+         WHERE field='journal-shelf' AND instr(lower(value),lower(?))>0`
+      : `SELECT venue,count(*) n FROM ${works} WHERE venue IS NOT NULL
+         AND type<>'preprint' AND instr(lower(venue),lower(?))>0 GROUP BY venue`;
+    const data = await cachedProjection(db.projections, "journal-shelves", search, async () => edition.generation,
+      () => rows<{ venue: string; n: number; root: string; papers: number }>(db, `
+        WITH top AS MATERIALIZED (${top} ORDER BY n DESC,venue LIMIT 40)
+        SELECT t.venue,t.n,f.value root,count(*) papers FROM top t CROSS JOIN ${works} j ON j.venue=t.venue
+          CROSS JOIN json_each(j.roots) f WHERE j.type<>'preprint'
+        GROUP BY t.venue,f.value ORDER BY t.n DESC,t.venue,papers DESC,root`, search), 3600);
     const leaders = new Map<string, {n: number; top: number; who: string[]}>();
     for (const r of data) {
       const entry = leaders.get(r.venue) ?? { n:r.n,top:r.papers,who:[] as string[] };
@@ -151,13 +164,25 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, day: strin
     for (const [key,r] of leaders) marks.push({ key, name:key, a:r.top, b:r.n-r.top, text:`${r.who.join(" and ")} · ${count(r.top)} of ${label(r.n)} (${pct(r.top,r.n)})` });
     lead = "Which institutions appear most often in each journal?";
     note = "Up to 40 matching titles, ordered by papers. Blue shows the leading institution’s share. Each institution gets full credit, so shares can sum above 100%. Ties share the lead. Preprints are excluded.";
-    values = [leaders.has(pick) ? pick : marks[0]?.name ?? ""];
+    const selectedVenue = leaders.has(pick) ? pick : marks[0]?.name ?? "";
+    values = [selectedVenue];
+    matched = leaders.get(selectedVenue)?.n;
   } else if (mode === "topics") {
     const topic = input("topic", "Desk topic", "Neuroscience", topicOptions);
     const until = Number(day.slice(0,4));
     scope = `Complete calendar years ${yearFirst}–${until - 1}`;
-    const stats = await rows<{ id:string; n:number; total:number }>(db, `SELECT f.value id,count(*) total,sum(topic=?) n FROM ${works} j, json_each(j.roots) f
+    // The total row also includes papers without an institution. Each root's
+    // denominator spans all topics. Counting those rows together would double count.
+    type TopicRank = { id: string; n: number; total: number; papers?: number };
+    const [all, ...ranked] = indexed ? await rows<TopicRank & { whole: number }>(db, `
+      SELECT other='' AS whole, json_extract(nullif(other,''),'$[0]') id,
+        json_extract(nullif(other,''),'$[1]') total, json_extract(nullif(other,''),'$[2]') papers,n
+      FROM research_summary_publications WHERE field='journal-topic' AND value=?
+      ORDER BY whole DESC,n DESC,id`, topic) : [];
+    const stats = all?.whole ? ranked : await rows<TopicRank>(db, `
+      SELECT f.value id,count(*) total,sum(topic=?) n FROM ${works} j, json_each(j.roots) f
       WHERE j.published<? GROUP BY f.value HAVING n>0 ORDER BY n DESC,id`, topic, String(until));
+    if (all?.whole) matched = ranked.find(r => r.id === pick)?.papers ?? all.n;
     const best = stats.filter(r => r.total >= 100 && r.n >= 10).sort((a,b) => b.n/b.total - a.n/a.total)[0];
     for (const r of stats) marks.push({key:r.id,name:name(r.id),a:r.n,b:r.total-r.n,text:`${count(r.n)} of ${label(r.total)} · ${pct(r.n,r.total)}`});
     const share = marks.find(r => r.key === best?.id);
@@ -188,22 +213,32 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, day: strin
     note = "Denominator includes fully dated titles containing at least one phrase shown. Punctuation becomes spaces. LLM and LLMs count as large language model. Phrases can overlap. This is a title search, not a classification of the field.";
     select(normalized.filter(r=>!series.includes(pick) || r.words.includes(pick)).map(r=>r.id));
   } else if (mode === "between") {
-    const a = input("a","First work ID","doi:10.1080/15563650.2025.2500601"), b = input("b","Second work ID","doi:10.1001/jamadermatol.2024.4253");
+    const a = input("a","First work ID",bridgeDefaults.a), b = input("b","Second work ID",bridgeDefaults.b);
     const ends = await rows<Paper & { terms:string }>(db,`SELECT * FROM ${works} WHERE id IN (?,?) ORDER BY id=? DESC`,a,b,a);
     endpoints = ends;
     const [left,right] = ends.map(p=>subjects(p.terms).filter(w=>!generic.has(w)));
     const sides = [left?.filter(w=>!right?.includes(w)) ?? [],right?.filter(w=>!left?.includes(w)) ?? []];
     if (sides.every(s=>s.length)) {
-      const records = await rows<{id:string; l:string; r:string}>(db,`WITH side AS MATERIALIZED (SELECT value term FROM json_each(?))
+      // The index narrows the IDs. Read the original terms again for the same
+      // spelling, order, title exclusions and evidence as older snapshots.
+      const candidates = indexed ? `j.id IN (
+        SELECT x.value FROM research_journal_terms i CROSS JOIN json_each(i.ids) x WHERE i.term IN side
+        INTERSECT
+        SELECT x.value FROM research_journal_terms i CROSS JOIN json_each(i.ids) x
+        WHERE i.term IN (SELECT term FROM both_sides EXCEPT SELECT term FROM side)
+      ) AND ` : "";
+      const records = await rows<{id:string; l:string; r:string}>(db,`WITH
+        side AS MATERIALIZED (SELECT value term FROM json_each(?)),
+        both_sides AS MATERIALIZED (SELECT value term FROM json_each(?))
         SELECT j.id,group_concat(DISTINCT CASE WHEN lower(trim(t.value)) IN side THEN t.value END) l,group_concat(DISTINCT CASE WHEN lower(trim(t.value)) NOT IN side THEN t.value END) r
         FROM ${works} j CROSS JOIN json_each(j.terms) t
-        WHERE t.key<12 AND lower(trim(t.value)) IN (SELECT value FROM json_each(?)) AND j.id NOT IN (?,?) AND lower(rtrim(j.title,'. ')) NOT IN (lower(rtrim(?,'. ')),lower(rtrim(?,'. ')))
+        WHERE ${candidates}t.key<12 AND lower(trim(t.value)) IN both_sides AND j.id NOT IN (?,?) AND lower(rtrim(j.title,'. ')) NOT IN (lower(rtrim(?,'. ')),lower(rtrim(?,'. ')))
         GROUP BY j.id HAVING l IS NOT NULL AND r IS NOT NULL ORDER BY j.published DESC,j.id`,
         JSON.stringify(sides[0]),JSON.stringify(sides.flat()),a,b,ends[0].title,ends[1].title);
       for (const row of records) detail.set(row.id, `${row.l} ↔ ${row.r}`);
     }
     lead = ends.length===2 ? `${label(detail.size)} ${detail.size===1?"bridges":"bridge"} the two records using up to 12 headings per work.` : "Choose two different, available work IDs.";
-    note = "Each bridge contains a distinct heading unique to each endpoint. Shared headings, common demographic and study labels, and duplicate titles are excluded. Only the first 12 stored headings are checked. More complete indexing could change the result.";
+    note = "Each bridge contains a distinct heading unique to each endpoint. Shared headings, common demographic and study labels, and titles matching either endpoint are excluded. Only the first 12 stored headings are checked. More complete indexing could change the result.";
     select([...detail.keys()]);
   } else if (mode === "groups") {
     const a = input("a","First title fragment","readmission"), b = input("b","Second title fragment","staffing");

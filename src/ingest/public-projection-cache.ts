@@ -11,7 +11,7 @@ export type ProjectionCache = {
 // Share only immutable projections on the same database binding. The key
 // includes build, resolved filters, scope and current generation. Hydration
 // and the visibility checks preceding lookup still belong to each reader.
-const shareable = new Set(["directory-facet-ids", "directory-list", "directory-search", "organization", "journal-summary", "journal-drawing"]);
+const shareable = new Set(["directory-facet-ids", "directory-union-counts", "directory-list", "directory-search", "organization", "journal-summary", "journal-shelves", "journal-drawing"]);
 const pendingBlocks = new WeakMap<object, Map<string, Promise<unknown>>>();
 
 /** Only for public data. The caller supplies all selection inputs and reads

@@ -612,11 +612,17 @@ async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSour
     // Fetch the current generation alongside the planner's size estimates. Only a
     // complete, still-visible snapshot permits reusing exact counts across pages.
     const stamp = checkSnapshot ? ",(SELECT generation FROM research_current_snapshot) generation" : "";
-    const sizes = await rows<{ scope_field: string; scope_value: string; kind: string; n: number; generation?: string | null }>(
+    // Label totals do not supply cursor positions or stored pages. Only the
+    // unmodified query for a single label and kind can use them as exact counts.
+    const facet = source.orderedFacet;
+    const label = checkSnapshot && facet?.kind && facet.args.length === 2 && facet.args[0] === "label"
+      ? facet.args[1] : undefined;
+    const requested = label ? [{ field: "label", value: label }] : scopes;
+    const sizes = await rows<KindCount & { scope_field: string; scope_value: string; generation?: string | null }>(
       db,
-      `SELECT scope_field,scope_value,kind,n${stamp} FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')` +
-        scopes.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
-      ...scopes.flatMap((s) => [s.field, s.value]),
+      `SELECT scope_field,scope_value,kind,n,works${stamp} FROM research_summary_kinds WHERE (scope_field='' AND scope_value='')` +
+        requested.map(() => " OR (scope_field=? AND scope_value=?)").join(""),
+      ...requested.flatMap((s) => [s.field, s.value]),
     );
     const size = (field: string, value: string, only?: string[]) =>
       sizes
@@ -624,11 +630,16 @@ async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSour
         .reduce((sum, row) => sum + row.n, 0);
     const everything = size("", "");
     const generation = sizes[0]?.generation;
+    const labels = generation && label && facet ? sizes
+      .filter(row => row.scope_field === "label" && row.scope_value === label && row.kind === facet.kind)
+      .map(({ kind, n, works }) => ({ kind, n, works })) : [];
+    // Old writers published no label rows. An absent row is not proof of zero matches.
+    const exactCounts = labels.length ? labels : undefined;
     const ofKind = size("", "", byKind?.kinds);
     const smaller = scopes.length
       ? ofKind < Math.min(...scopes.map((s) => size(s.field, s.value)))
       : ofKind * 20 <= everything;
-    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args, everything, generation };
+    if (byKind && everything && smaller) return { from: byKind.from, args: byKind.args, everything, generation, exactCounts };
     // Probe larger single-valued facets by their full (field,value,id) key.
     // Without a selective first facet, keep the multi-way INTERSECT.
     if (probe) {
@@ -645,7 +656,7 @@ async function filterSource(db: ResearchDb, source: ReturnType<typeof searchSour
         };
       }
     }
-    return { from, args, everything, generation };
+    return { from, args, everything, generation, exactCounts };
   } catch {
     return { from, args };
   }
@@ -1276,7 +1287,7 @@ export function researchQuery(db: ResearchDb, params: URLSearchParams, refs: Ins
   return withRecruitingIndex(params, (indexed) => researchQueryFrom(db, params, refs, cap, cursor, indexed));
 }
 
-async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean, tryTail = true): Promise<{
+async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: Institution[], cap: number, cursor: ListingCursor | undefined, indexed: boolean, canRetry = true): Promise<{
   items: Listing[];
   counts: KindCount[];
   page: number;
@@ -1374,8 +1385,9 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   }
   const known = stored ? await storedCounts(db, stored.scope, stored.kind) : undefined;
   // With stored counts the choice waits until the listing order is known to need it.
-  const union = source.orderedFacet && source.orderedFacet.args.length > 2;
-  const plan = known ? undefined : await filterSource(db, source, !!db.projections && union);
+  const checkCounts = canRetry && !!source.orderedFacet &&
+    (!!db.projections || (!!source.orderedFacet.kind && source.orderedFacet.args[0] === "label"));
+  const plan = known ? undefined : await filterSource(db, source, checkCounts);
   let { from, args } = plan ?? source;
   const countSql = "SELECT kind,count(*) n,count(DISTINCT group_id) works" + from + " GROUP BY kind";
   // The first page of a live search has a fixed offset. Unless its count can
@@ -1388,9 +1400,9 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
     return { items: items.map(readListing), counts, page: 1, total: counts.reduce((sum, row) => sum + row.n, 0) };
   }
   const countMatches = () => rows<KindCount>(db, countSql, ...args);
-  // A listing can belong to both counties. Count the union once, including
-  // distinct works, and reuse it across sorts and pages of the resolved filter.
-  const counts = known?.counts ?? (plan?.generation
+  // Reuse the exact listing and distinct-work counts across sorts and pages.
+  // Multi-value filters count the union once even when a listing matches twice.
+  const counts = known?.counts ?? plan?.exactCounts ?? (plan?.generation
     ? await cachedProjection(db.projections, "directory-union-counts", [source.from, source.args],
         async () => plan.generation, countMatches)
     : await countMatches());
@@ -1421,7 +1433,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   const read = backward ? `${sortColumn} ASC,id DESC` : order;
   const scan = known && orderedScan(stored!, known, total, read, keyed ? 24 : page * 24, beyond(""));
   const offset = (page - 1) * 24;
-  const tail = tryTail && known && !keyed && dated && page === pages && shortTail(stored!, known, total, offset, sortColumn, 24);
+  const tail = canRetry && known && !keyed && dated && page === pages && shortTail(stored!, known, total, offset, sortColumn, 24);
   if (tail) {
     const result = await rows<{ kind: ListingKind; record: string; id: string; at: string }>(
       db, pageByIds(`kind,record,id,${sortColumn} at`, tail.sql, order), ...tail.args);
@@ -1442,6 +1454,13 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
     return { items: result.map(readListing), counts, page, total, ...cursors(result.map((row) => ({ id: row.id, at: row[sortColumn as "activity" | "added"] }))) };
   }
   if (known?.kindFirst && !scan && source.byKind) ({ from, args } = source.byKind);
+  // A withdrawal can invalidate the count between planning and reading the page.
+  // Retry once without stored or cached facet counts if the snapshot changed.
+  const checkedPage = async (result: Results) => {
+    if (plan?.generation && await currentGeneration(db) !== plan.generation)
+      return researchQueryFrom(db, params, refs, cap, cursor, indexed, false);
+    return result;
+  };
   const ordered = source.orderedFacet;
   // The exact live total is already available. For a broad union, use the index
   // near either end of the list. Rare values and deep middle pages still use the
@@ -1458,7 +1477,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
     const ids = orderedIds(sortColumn, indexOrder, ordered.filter, ordered.kind) + " LIMIT ? OFFSET ?";
     const result = await rows<PageRow>(db, pageByIds("kind,record", ids, order),
       ...ordered.args, ...(ordered.kind ? [ordered.kind] : []), size, nearer);
-    return { items: result.map(readListing), counts, page, total };
+    return checkedPage({ items: result.map(readListing), counts, page, total });
   }
   // The whole directory has nothing to collect first, so its cursor starts the index scan too.
   const collected = beyond(/ WHERE /.test(from) ? "+" : "");
@@ -1474,7 +1493,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   // A cursor whose listing has since left the list can run past either end; the page number still says where to read.
   if (keyed && !result.length && total) return researchQuery(db, params, refs, cap);
   if (backward) result.reverse();
-  return { items: result.map(readListing), counts, page, total, ...(known ? cursors(result) : {}) };
+  return checkedPage({ items: result.map(readListing), counts, page, total, ...(known ? cursors(result) : {}) });
 }
 export type Results = Awaited<ReturnType<typeof researchQuery>>;
 
