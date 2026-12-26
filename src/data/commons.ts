@@ -351,7 +351,8 @@ async function querySources(db: CommonsDb, request: QueryRequest, ids: string[])
   if (!named.datasets.length && !named.measures.length) return [[], new Map()];
   const datasets = sourceIds(named.datasets), measures = sourceIds(named.measures);
   const sources = await all<DatasetRow>(db, columns + [named.datasets.length ? `id IN (${datasets.sql})` : "", named.measures.length ? `id IN (SELECT dataset_id FROM measures WHERE id IN (${measures.sql}))` : ""].filter(Boolean).join(" OR ") + " ORDER BY id", ...datasets.args, ...measures.args);
-  return [sources, await currentReleases(db, sources.map((s) => s.id))];
+  // An empty page has no limits to label. Keep the release notice without re-reading dataset revisions.
+  return [sources, await currentReleases(db, sources.map((s) => s.id), false)];
 }
 
 const irsFilerByReturn = new Map(irsFilings.map((filing) => [filing.return_id, "filing-organization:" + filing.ein]));
@@ -449,13 +450,13 @@ function sourceRelease({ id, edition, loaded, recorded_by }: CurrentRelease): So
 }
 
 /** Each dataset's release in force, once migration 0007 is applied. */
-export async function currentReleases(db: CommonsDb, ids: string[]): Promise<Map<string, CurrentRelease>> {
+export async function currentReleases(db: CommonsDb, ids: string[], checkIntervals = true): Promise<Map<string, CurrentRelease>> {
   if (!ids.length) return new Map();
   try {
     const page = sourceIds(ids);
     // Only matched PLACES revisions can describe intervals. Keep the existing
     // release links for every dataset, even when the method is unknown.
-    const series = ids.some(isPlacesDataset)
+    const series = checkIntervals && ids.some(isPlacesDataset)
       ? "CASE WHEN r.revision=(SELECT d.revision FROM datasets d WHERE d.id=r.dataset_id) AND r.id=r.dataset_id || '@' || r.revision THEN r.series END"
       : "NULL";
     const found = await all<CurrentRelease & { dataset_id: string }>(db,
