@@ -445,6 +445,7 @@ class NightlyHold(unittest.TestCase):
     def asked(self, settings):
         with tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1'), \
                 patch.object(c, 'mappings', return_value={'regional:a': {}, 'regional:b': {}}), \
+                patch('stored_answers.after_load', return_value={'status': 'current'}), \
                 patch.object(c, 'refresh', return_value={'regional:a': {'status': 'current'}}) as refresh:
             state, receipt = Path(folder), {}
             (state / 'commons-config.json').write_text(json.dumps({'enabled': True, **settings}))
@@ -453,7 +454,95 @@ class NightlyHold(unittest.TestCase):
 
     def test_a_held_dataset_is_left_out_and_named_in_the_receipt(self):
         self.assertEqual(self.asked({'hold': ['regional:b']}), (['regional:a'], ['regional:b']))
-        self.assertEqual(self.asked({}), ((), None))
+        for settings in ({}, {'hold': []}):
+            self.assertEqual(self.asked(settings), (['regional:a', 'regional:b'], None))
+
+    def test_all_held_and_invalid_selections_stop_before_every_writer(self):
+        ids = sorted(c.mappings())
+        self.assertTrue(ids)
+        configs = [json.dumps({'enabled': True, 'waves_enabled': True, 'hold': hold})
+                   for hold in [ids, ['regional:misspelled'], [ids[0], 'regional:misspelled'], ids[0],
+                                None, 0, False, {}, {ids[0]: True}, [''], [None], [[]], [ids[0], ids[0]]]]
+        configs += ['{"enabled":true,"holds":[]}', '{"enabled":true,"hold":["bogus"],"hold":[]}',
+                    '{"enabled":true,"hold":', '[]']
+        for i, config in enumerate(configs):
+            with self.subTest(i=i), tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1') as d1, \
+                    patch.object(c, 'refresh') as refresh, patch('stored_answers.after_load') as stored, \
+                    patch('commons_wave_run.nightly') as waves:
+                state, receipt = Path(folder), {}
+                (state / 'commons-config.json').write_text(config)
+                c.nightly(state, state / 'run', '2026-12-25', receipt)
+                for operation in (d1, refresh, stored, waves):
+                    operation.assert_not_called()
+                self.assertFalse((state / 'run').exists())
+                result = receipt['regional_commons']
+                if i == 0:
+                    self.assertEqual(result['held'], ids)
+                    self.assertEqual((result['status'], result['loaded']), ('held', 0))
+                    self.assertNotIn('attempt_errors', receipt)
+                else:
+                    self.assertEqual(result['status'], 'failed')
+                    self.assertTrue(receipt['attempt_errors'])
+
+    def test_explicit_empty_and_unknown_ids_cannot_select_a_single_dataset(self):
+        with tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1') as d1, \
+                patch.object(c, 'mappings', return_value={'regional:a': {}}), \
+                patch.object(c.profiles, 'harvest') as harvest:
+            out = Path(folder) / 'fresh'
+            for empty in ([], (), set()):
+                self.assertEqual(c.refresh(d1, out, '2026-12-25', empty, force=True), {})
+            for invalid in (['regional:a', 'regional:typo'], ['regional:a'] * 2, 'regional:a', {'regional:a': True}):
+                with self.assertRaises(c.SelectionError):
+                    c.refresh(d1, out, '2026-12-25', invalid, force=True)
+            self.assertFalse(out.exists())
+            self.assertEqual(d1.mock_calls, [])
+            harvest.assert_not_called()
+
+    def test_omitted_ids_with_force_still_protect_a_withdrawn_single_mapping(self):
+        key = 'regional:cdc-swc5-untb'
+        with tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1') as d1, \
+                patch.object(c, 'mappings', return_value={key: {'kind': 'observations'}}):
+            d1.rows.side_effect = [[], [{'name': 'commons_releases'}], [{'status': 'withdrawn'}]]
+            self.assertEqual(c.refresh(d1, Path(folder), '2026-12-25', force=True), {key: {'status': 'withdrawn'}})
+            d1.execute.assert_not_called()
+
+    def test_cli_omission_selects_all_and_local_review_cannot_widen_a_later_load(self):
+        with tempfile.TemporaryDirectory() as folder, patch('daily_d1.D1') as d1, \
+                patch('stored_answers.after_load', return_value={'status': 'current'}) as stored, \
+                patch('sys.stdout'), patch('sys.stderr'):
+            out = Path(folder) / 'out'
+            def invoke(*args):
+                with patch('sys.argv', ['regional_commons.py', str(out), *args]):
+                    c.main()
+            original = c.mappings
+            with patch.object(c, 'refresh', return_value={'regional:a': {'status': 'current'}}) as refresh:
+                invoke('--allow-pending')
+                self.assertTrue(refresh.call_args.kwargs['allow_pending'])
+                self.assertIs(c.mappings, original)
+                invoke()
+                self.assertTrue(refresh.call_args.kwargs['plan'])
+                self.assertFalse(refresh.call_args.kwargs['allow_pending'])
+                self.assertIsNone(refresh.call_args.args[3])
+                invoke('--load')
+                self.assertIsNone(refresh.call_args.args[3])
+                stored.assert_called_once_with(d1.return_value)
+                invoke('--load', 'regional:a')
+                self.assertEqual(refresh.call_args.args[3], ['regional:a'])
+                refresh.return_value = {}
+                stored.reset_mock()
+                invoke('--load')
+                stored.assert_not_called()
+            stored.reset_mock()
+            d1.reset_mock()
+            with patch.object(c, 'mappings', return_value={'regional:a': {}}):
+                for args in [('--load', '--allow-pending'), ('regional:a', 'regional:typo'),
+                             ('regional:a', 'regional:typo', '--load'), ('--load', '--reviewed-change', '')]:
+                    with self.assertRaises(SystemExit) as error:
+                        invoke(*args)
+                    self.assertEqual(error.exception.code, 2)
+            self.assertFalse(out.exists())
+            self.assertEqual(d1.return_value.mock_calls, [])
+            stored.assert_not_called()
 
 
 class Loading(unittest.TestCase):

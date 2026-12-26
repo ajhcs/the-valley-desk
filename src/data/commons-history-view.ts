@@ -105,9 +105,10 @@ async function listView(db: CommonsDb, params: URLSearchParams, origin: string) 
     f.service ? serviceLabels[f.service] : "", f.category ? categoryLabels[f.category] : "", f.stage ? stageLabels[f.stage] : "",
     f.date_from || f.date_to ? [f.date_from ? when(f.date_from) : "", f.date_to ? when(f.date_to) : ""].join(" – ") : "",
     f.as_of ? "As of " + when(f.as_of) : ""].filter(Boolean);
-  const fields = filterFields(f);
-  const filtered = Object.values(fields).some(Boolean);
-  const hidden = (["site", "research", "stage", "date_from", "date_to"] as const).map((k) => fields[k] ? `<input type="hidden" name="${k}" value="${html(fields[k]!)}">` : "").join("");
+  const filters = filterFields(f);
+  const filtered = Object.values(filters).some(Boolean);
+  const fields = { ...filters, size: params.get("size") ? String(f.size) : undefined };
+  const hidden = (["site", "research", "stage", "date_from", "date_to", "size"] as const).map((k) => fields[k] ? `<input type="hidden" name="${k}" value="${html(fields[k]!)}">` : "").join("");
   const form = `<form class="rr-form history-form" action="${base}" method="get"><input type="hidden" name="view" value="history">${hidden}
     <label>County<select name="county">${selectOptions(countyNames, f.county, "All counties")}</select></label>
     <label>Service<select name="service">${selectOptions(serviceLabels, f.service, "Any service")}</select></label>

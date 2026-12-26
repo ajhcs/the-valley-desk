@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { recordsView } from "../src/data/commons-records-view";
 import { program340bView } from "../src/data/commons-340b-view";
 
 const origin = "https://thevalleydesk.org";
@@ -185,7 +186,8 @@ function database(sql: DatabaseSync, auditSupplementUnavailable = false) {
     const mine = reads.filter((r) => /code_meaning|drug_price/.test(r.text));
     return { statements: mine.length, rows: mine.reduce((s, r) => s + r.rows, 0) };
   };
-  return { view, statements, reads, drugReads };
+  const records = (params: URLSearchParams) => recordsView(db as never, params);
+  return { view, statements, reads, drugReads, sql, records };
 }
 
 const sectionOf = (content: string, id: string) => {
@@ -273,7 +275,9 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.match(disclosed, /Kensington Hospital/); // publisher capitals are title-cased
   assert.match(disclosed, /Reported 340B program service revenue/);
   assert.match(disclosed, /\$3,725/);
-  assert.doesNotMatch(disclosed, /University of Pennsylvania Health System/); // no amount: counted, not listed
+  assert.match(disclosed, /University of Pennsylvania Health System/);
+  assert.match(disclosed, /No amount stated · 1/);
+  assert.equal(occurrences(disclosed, "period end"), 1);
   // Every caution in the data shows exactly once, including one with no section of its own. The data's
   // ceiling-price line is restated by B4's own caution, so it gives way there.
   for (const caution of [...overview.caution, ...dsh.caution]) {
@@ -290,6 +294,59 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   for (const table of ["commons_unified_release", "code_meaning_release"]) {
     assert.equal(statements.filter(s => s.includes(table)).length, 1, table);
   }
+});
+
+test("linked disclosures retain scope, date precision and matching county and hospital through the records view", async t => {
+  const { sql, view, records } = fixture(t);
+  const track = "drug-pricing-340b-disclosures";
+  sql.prepare("INSERT INTO commons_sources(track,source_id,publisher,title,url,reuse_evidence_url,loaded,revision,row_count) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run(track, "issuer", "Issuer", "Statements", "https://example.org/", "https://example.org/", "2026-12-16", "a", 3);
+  const links = [{ county_fips: "42091", facility_id: "facility:390329" }, { county_fips: "42101", facility_id: entity.id }];
+  for (const [label, date, amount] of [["Shared", "2022", null], ["Project", "2026-06-12", null], ["System", null, 125000]] as const) {
+    const id = track + ":issuer:" + label;
+    const fields = { name_as_reported: label, hospital_links: links, document_date: date, amount_usd: amount,
+      reporting_scope: "consolidated_health_system", disclosure_kind: "reported_program_use" };
+    sql.prepare(`INSERT INTO commons_records(id,track,source_id,subject_id,subject_type,record_type,status,source_record_id,source_url,source_locator,fields)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(id, track, "issuer", "organization:test", "organization", "340b-hospital-disclosure", "reported", label, "https://example.org/", "p. 1", body(fields));
+    const event = { kind: "disclosure", date, period_end: null, period_start: null, record_id: id, subject_id: "organization:test", entity: label,
+      counties: ["42091", "42101"], entity_ids: links.map(l => l.facility_id), scope: fields.reporting_scope, amount_usd: amount,
+      disclosure_kind: fields.disclosure_kind, title: "Narrative <statement>" };
+    sql.prepare("INSERT INTO commons_entity_items(generation,kind,id,collection,key,body) VALUES(2,'340b','','events',?,?)")
+      .run("disclosure:" + (date ?? "") + ":" + id, body(event));
+  }
+  const panel = async (query: string) => sectionOf((await view(query)).content, "disclosures");
+  const county = await panel("county=42091");
+  assert.match(county, /Linked counties · Montgomery, Philadelphia/);
+  assert.equal(occurrences(county, "$125,000"), 1);
+  assert.match(county, /consolidated health system/);
+  assert.match(county, /No amount stated · 2/);
+  assert.match(county, /Narrative &lt;statement&gt;/);
+  assert.match(county, /2022<\/a><\/strong><span>document year/);
+  assert.match(county, /Jun 12, 2026<\/a><\/strong><span>document date/);
+  assert.match(county, /Undated<\/a><\/strong><\/p>/);
+  assert.doesNotMatch(county, /period end|\$0\b|Kensington/);
+  const href = (text: string, label: string) => {
+    const link = [...text.matchAll(/href="([^"]+)">([^<]+)<\/a>/g)].find(m => m[2]!.startsWith(label));
+    assert.ok(link, label);
+    return new URL(link[1]!.replaceAll("&amp;", "&"), origin).searchParams;
+  };
+  const query = href(county, "All disclosures for Montgomery");
+  assert.equal(query.get("hospital_links"), "1");
+  const list = (await records(query)).content;
+  assert.match(list, /<strong>3<\/strong> reviewed records/);
+  assert.match(list, /name="hospital_links" value="1"/);
+  assert.match(list, /hospital_links=1&amp;size=20&amp;format=csv/);
+  assert.match(list, /Document year 2022/);
+  assert.match(list, /Document date 2026-06-12/);
+  const detail = (await records(href(county, "Undated"))).content;
+  assert.match(detail, /Undated/);
+  assert.equal(href(detail, "Back to records").get("hospital_links"), "1");
+  assert.match(await panel("county=42091&subject=390174"), /No hospital disclosures/);
+  const match = await panel("county=42101&subject=390174");
+  assert.equal(occurrences(match, "$125,000"), 1);
+  assert.equal(href(match, "CSV").get("subject_id"), entity.id);
+  assert.equal(href(match, "All disclosures").has("subject_id"), false);
+  assert.match((await records(href(match, "Selected records"))).content, /<strong>3<\/strong> reviewed records/);
 });
 
 test("audit drill-down keeps fiscal year, closure, findings and source scope separate", async t => {

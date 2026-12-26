@@ -13,6 +13,7 @@ function operation(sql: string) {
   if (sql.startsWith("SELECT count(*) n FROM research_visible WHERE kind=")) return "kindCount";
   if (sql.includes("research_summary_")) return "summary";
   if (sql.includes("directory_project_revision") || sql.includes("research_current_snapshot")) return "revision";
+  if (sql.includes("FROM regional_data_visibility gate")) return "regionalDetail";
   if (sql.includes("_removals")) return "removals";
   if (sql.includes("research_visible")) return "records";
   if (sql.includes("research_listings")) return "catalog";

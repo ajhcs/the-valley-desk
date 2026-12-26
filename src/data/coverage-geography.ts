@@ -1,3 +1,4 @@
+import { injuryCounty, injuryMetadata } from "./cdc-injury";
 import type { CommonsDb } from "./commons";
 import { countyNames, QueryError } from "./commons-query";
 import { displayUnit, observationPeriod, observationValue } from "./commons-units";
@@ -23,7 +24,7 @@ function locations(unit: string) {
 }
 
 type Input = Choice & { period: string };
-type Observed = { geo_id: string; county_fips: string; measure_id: string; period: string; value: number | null; stratified: number;
+type Observed = { geo_id: string; county_fips: string; measure_id: string; period: string; value: number | null; stratified: number; other?: string;
   low: number | null; high: number | null; suppressed: number; n: number };
 type Point = Observed & { unit: string; dataset_id: string };
 // Every loaded measure has under 5,000 observations. A far larger one lists its periods first.
@@ -32,8 +33,10 @@ const onePass = 20_000;
 /** The leading primary key columns restrict this scan to the selected series and geography.
  * Only singleton groups may contribute a point. Do not pick one of several strata. */
 function observed(db: CommonsDb, ids: string[], unit: string, periods?: string[], selected?: string) {
+  const injury = unit === "county" && ids.some(id => id.startsWith("cdc-psx4-wq38/"));
   return all<Observed>(db, `SELECT o.geo_id,o.county_fips,o.measure_id,o.period,o.value,o.low,o.high,o.suppressed,
-    (o.age<>'' OR o.race<>'' OR o.sex<>'' OR o.other<>'') AS stratified,count(*) AS n FROM observations o
+    (o.age<>'' OR o.race<>'' OR o.sex<>'' ${injury ? "" : "OR o.other<>''"}) AS stratified,
+    ${injury ? "o.other," : ""}count(*) AS n FROM observations o
     WHERE o.measure_id IN (SELECT value FROM json_each(?)) AND o.geo_id>=? AND o.geo_id<?
     ${periods ? "AND o.period IN (SELECT value FROM json_each(?))" : ""}
     ${selected ? "AND o.geo_id=?" : ""}
@@ -75,9 +78,11 @@ function usable(point: Point | undefined) {
 function evidence(input: Input, point: Point | undefined, geo: string, sources: Source[]): Evidence {
   const source = point?.dataset_id ?? "regional:" + input.id.split("/")[0];
   const loaded = sources.some(d => d.id === source);
-  const fields = { measure: input.id, geo_id: geo, period: input.period };
+  const metadata = point?.n === 1 && !point.stratified ? point.other || undefined : undefined;
+  const fields = { measure: input.id, geo_id: geo, period: input.period, ...(metadata && { other: metadata }) };
   const scope = source.startsWith("regional:acs-") ? "ACS five-year estimate" :
-    /^regional:cdc-(ai6z-tcin|fu4u-a9bh|cwsq-ngmh|swc5-untb)$/.test(source) ? "CDC PLACES model estimate" : undefined;
+    /^regional:cdc-(ai6z-tcin|fu4u-a9bh|cwsq-ngmh|swc5-untb)$/.test(source) ? "CDC PLACES model estimate" :
+    metadata && input.period.includes("/") ? metadata + " · Preliminary" : metadata;
   const ref = { label: input.label, period: observationPeriod(source, input.period, input.id), source, scope,
     href: loaded ? commonsLink(fields) : undefined };
   if (!point) {
@@ -87,7 +92,13 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
     return { ...ref, result: "No observation", reason: "We have no row for this place and period. Check source coverage and collection dates." };
   }
   if (point.n !== 1) return { ...ref, result: "Multiple rows · choose a stratum" };
-  if (point.suppressed !== 0) return { ...ref, result: "Suppressed", reason: "The publisher withheld this value. It is excluded from calculations." };
+  if (point.suppressed !== 0) {
+    // CDC publishes only a 1–9 band for masked counts. No midpoint or
+    // estimate belongs in a comparison, even when the band is known.
+    const band = metadata?.endsWith(" · Suppressed count") && point.low === 1 && point.high === 9
+      ? { low: point.low, high: point.high, unit: point.unit, interval: "Published range 1–9 deaths" } : {};
+    return { ...ref, ...band, result: "Suppressed", reason: "The publisher withheld this value. It is excluded from calculations." };
+  }
   if (point.stratified) return { ...ref, result: "Subgroup only · check the source" };
   if (point.value === null || !usable(point)) {
     return point.low != null || point.high != null
@@ -154,7 +165,11 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
   const active = new Map(measures.map(m => [m.id, m]));
   const points = found.flatMap((o): Point[] => {
     const m = active.get(o.measure_id);
-    return m && inputs.some(i => i.period === o.period) ? [{ ...o, unit: m.unit, dataset_id: m.dataset_id }] : [];
+    if (!m || !inputs.some(i => i.period === o.period)) return [];
+    const split = m.dataset_id === injuryCounty
+      ? !injuryMetadata(o.measure_id, o.other ?? "", o.suppressed)
+      : !!o.other;
+    return [{ ...o, stratified: split ? 1 : o.stratified, unit: m.unit, dataset_id: m.dataset_id }];
   });
   const byKey = new Map(points.map(p => [JSON.stringify([p.geo_id, p.county_fips, p.measure_id, p.period]), p]));
   const available = coverage && new Map(inputs.map(i => {

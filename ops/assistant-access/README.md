@@ -12,14 +12,16 @@ The server adds no logging and no database writes.
 
 | Limit | Value | Where |
 | --- | --- | --- |
-| Page size | 24 records, fixed by the directory API | `limits.pageSize` |
+| Directory search page size | 24 records, fixed by the directory API | `limits.pageSize` |
 | Deepest page | 1,000 | `limits.maxPage` |
-| Tool result | about 60 kB of JSON, records dropped from the end and `truncated: true` set | `limits.resultBytes` |
+| Bounded tool results | 60,000 bytes of JSON. Follow `next_after`, `next_offset` or the supplied REST link for additional records. | `limits.resultBytes` |
 | Request body | 16 kB, HTTP 413 beyond | `maxRequestBytes` |
 | Search words, other text filters | 200 and 180 characters | `limits` |
 | Byline in `fetch` | first 25 names, with `author_count` | `limits.bylineNames` |
 | Institution and topic lists | 300 entries | `limits.listEntries` |
 | Listing counts | memoized per isolate for 5 minutes | `limits.facetMemoMs` |
+
+The byte limit applies to tools that use the bounded response helpers. Unified cards and program overviews can be larger. Each tool describes its own page size in `tools/list`. Read the returned cursor exactly as given and keep the same filters. For 340B event pages, a change of generation requires restarting on the first page. Read `scope`, `date_precision` and `date_basis` before comparing filings. A filing that covers several counties still reports one amount.
 
 Responses are `Cache-Control: no-store`, like the pages, so a removal applies on the next call. The one exception is the listing counts in `list_institutions` and `list_topics_and_counties`, which can lag a removal by up to five minutes. They are numbers only. Each call still reads the removal table and the visibility view first, so unreadable removal state fails closed even on a memo hit.
 

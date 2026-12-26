@@ -72,10 +72,32 @@ test("the drawing of shared papers counts a preprint and its article once, befor
 
     // A removed study leaves the counts and the list of the pair.
     const today = new Date().toISOString().slice(0, 10), study = sqlite.prepare("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) VALUES(?1,'study',?2,?3,?3,'',?1,'',?4,'[]')");
-    for (const id of ["NCT05000001", "NCT05000002"]) study.run(id, "Study " + id, today, JSON.stringify({ status: "RECRUITING", type: "OBSERVATIONAL", phases: null, url: "https://example.org", first_posted: today, sites: [{ facility: "Cooper University Hospital" }, { facility: "Temple University Hospital" }] }));
+    const studyFields = { status: "RECRUITING", type: "OBSERVATIONAL", phases: null, url: "https://example.org", first_posted: today };
+    const named = [{ facility: "Cooper University Hospital" }, { facility: "Temple University Hospital" }];
+    study.run("NCT05000001", "First study", today, JSON.stringify({
+      ...studyFields, site_labels_version: 1, sites: [...named,
+        { kind: "person", facility: "Private clinician", display_name: "Private display" },
+        { kind: "placeholder", facility: "Private placeholder" }, { facility: "Private spelling", display_name: "Reviewed clinic" }],
+    }));
+    study.run("NCT05000002", "Older study", today, JSON.stringify({
+      ...studyFields, sites: [...named.map(site => ({ display_name: site.facility })), { facility: "Private unversioned label" }],
+    }));
     sqlite.exec("UPDATE study_visibility SET enabled=1"); refresh();
     const both = "cooper-health~temple-health"; assert.equal((await ask("trials")).asked, 2); assert.equal((await ask("trials", both)).studies.length, 2);
-    sqlite.exec("INSERT INTO study_removals(id) VALUES('NCT05000001')"); refresh();
+    const linked = await ask("trials", both);
+    assert.doesNotMatch(JSON.stringify(linked), /Private/);
+    const labels = linked.studies.map((s: any[]) => s[6].map(([name]: string[]) => name));
+    assert.deepEqual(labels, [
+      ["Cooper University Hospital", "Temple University Hospital", "Site not named", "Site name not published", "Reviewed clinic"],
+      ["Cooper University Hospital", "Temple University Hospital", "Site not named"],
+    ]);
+    // A raw name below a withheld label must not create a spurious pair.
+    study.run("NCT05000003", "Placeholder study", today, JSON.stringify({
+      ...studyFields, site_labels_version: 1, sites: [named[0], { ...named[1], kind: "placeholder" }],
+    }));
+    refresh();
+    assert.equal((await ask("trials", both)).studies.length, 2);
+    sqlite.exec("INSERT INTO study_removals(id) VALUES('NCT05000001'),('NCT05000003')"); refresh();
     assert.equal((await ask("trials")).asked, 1); assert.deepEqual((await ask("trials", both)).studies.map((s: string[]) => s[0]), ["NCT05000002"]);
 
     // Neither historical records nor advance-dated publications enter the default pair.

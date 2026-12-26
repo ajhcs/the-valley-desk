@@ -1184,13 +1184,38 @@ def check_hospital_history(d1, mapping, dataset, records, report):
         report['review_token'] = source_changes.digest([CMS_HISTORY, previous, candidate, report['changes']])
 
 
-def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, verify_loads=False,
-            monitor_state=None, reviewed_change=None):
+class SelectionError(CommonsError):
+    """The requested set of datasets cannot be determined safely."""
+
+
+def _checked_ids(ids, available):
+    if not isinstance(ids, (list, tuple, set, frozenset)) or not all(isinstance(key, str) for key in ids):
+        raise SelectionError('Expected a collection of regional dataset IDs')
+    selected = set(ids)
+    if len(selected) != len(ids):
+        raise SelectionError('Repeated regional dataset ID')
+    unknown = selected.difference(available)
+    if unknown:
+        raise SelectionError('Unknown or excluded regional dataset ID: ' + ', '.join(sorted(unknown)))
+    return selected
+
+
+def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, verify_loads=False,
+            monitor_state=None, reviewed_change=None, allow_pending=False):
     """Stage and, unless planning, load each included dataset that is due.
 
+    Omit ids for every included dataset. An explicit empty collection does no work.
     A dataset is due when it is not yet loaded, its publisher update date differs from the one
     it was loaded with, its last full check was seven or more days ago, or `force` is set.
     """
+    if allow_pending and (not plan or d1 is not None):
+        raise SelectionError('Pending datasets may only be staged offline')
+    available = mappings(allow_pending=allow_pending)
+    # Only omission means every included dataset. Validate the whole selection before
+    # consulting D1, preparing output or processing the first valid ID in a mixed list.
+    selected = set(available) if ids is None else _checked_ids(ids, available)
+    if not selected:
+        return {}
     seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
     sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
     catalogue = f"SELECT id,row_count,loaded,revision,{','.join(DATASET_METADATA)} FROM datasets"
@@ -1199,9 +1224,10 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
     recorded = d1 is None or bool(d1.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='commons_releases'", 'commons provenance'))
     out.mkdir(parents=True, exist_ok=True)
     receipt = {}
+    explicit_reload = force and ids is not None and len(selected) == 1
     staged, reports, uncertain = {}, {}, {}
-    for identifier, mapping in mappings().items():
-        if ids and identifier not in ids:
+    for identifier, mapping in available.items():
+        if identifier not in selected:
             continue
         if mapping.get('reviewed_table'):  # Read from this repository; its publisher files are named in its builder.
             sources.setdefault(identifier, {'platform': 'document', 'url': seed.get(identifier, {}).get('url', '')})
@@ -1211,7 +1237,7 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
         baseline_path = monitor_state / f'{slug}.json' if monitor_state is not None else None
         previous, metadata = None, {}
         try:
-            protect_withdrawal = recorded and d1 is not None and prior is None and not (force and len(ids) == 1)
+            protect_withdrawal = recorded and d1 is not None and prior is None and not explicit_reload
             latest_status = (f'SELECT status FROM commons_releases WHERE dataset_id={quote(identifier)} '
                              'ORDER BY seq DESC LIMIT 1')
             if protect_withdrawal and d1.rows(latest_status, 'commons withdrawal status') == [{'status': 'withdrawn'}]:
@@ -1411,22 +1437,44 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
     return receipt
 
 
+def _config_object(pairs):
+    settings = dict(pairs)
+    if len(settings) != len(pairs):
+        raise SelectionError('Repeated Commons configuration key')
+    return settings
+
+
 def nightly(state, run_dir, today, receipt):
     """The daily job's opt-in step: `commons-config.json` with {"enabled": true} in its state.
 
     `"hold": ["regional:..."]` there leaves those datasets as they are, for one that waits on a site release.
     """
     config = state / 'commons-config.json'
-    settings = json.loads(config.read_text()) if config.is_file() else {}
-    if settings.get('enabled') is not True:
+    try:
+        settings = json.loads(config.read_text(), object_pairs_hook=_config_object) if config.is_file() else {}
+        if not isinstance(settings, dict):
+            raise SelectionError('Expected a Commons configuration object')
+        if settings.get('enabled') is not True:
+            return
+        if set(settings) - {'enabled', 'hold', 'waves_enabled', 'waves_auto_sources'}:
+            raise SelectionError('Unknown Commons configuration key')
+        available = mappings()
+        held = _checked_ids(settings.get('hold', []), available)
+        due = sorted(set(available) - held)
+        if not due:
+            receipt['regional_commons'] = {'status': 'held', 'loaded': 0, 'failed': [], 'source_reviews': [],
+                                          'held': sorted(held)}
+            return
+    except (OSError, ValueError) as error:
+        receipt['regional_commons'] = {'status': 'failed', 'error': type(error).__name__}
+        receipt.setdefault('attempt_errors', []).append('Regional data commons selection failed')
         return
+
     from daily_d1 import D1
     data = None
     try:
         data = D1(ROOT, DATA_BINDING, DATA_DATABASE)
         data.read_events = receipt.setdefault('read_events', [])
-        held = set(settings.get('hold', []))
-        due = sorted(set(mappings()) - held) if held else ()
         result = refresh(data, run_dir / 'commons', today, due, verify_loads=True,
                          monitor_state=state / 'commons-source-baselines')
         failed = sorted(k for k, v in result.items() if v['status'] in {'failed', 'uncertain'})
@@ -1439,6 +1487,8 @@ def nightly(state, run_dir, today, receipt):
     except Exception as error:
         receipt['regional_commons'] = {'status': 'failed', 'error': type(error).__name__}
         receipt.setdefault('attempt_errors', []).append('Regional data commons failed')
+        if isinstance(error, SelectionError):
+            return
     if settings.get('waves_enabled') is True:
         import commons_wave_run
         commons_wave_run.nightly(state, run_dir / 'commons-waves', today, settings, receipt, data)
@@ -1459,25 +1509,28 @@ def main():
     parser.add_argument('--allow-pending', action='store_true', help='Also stage datasets not yet cleared to load (local review only)')
     parser.add_argument('--monitor-state', type=Path, help='Directory holding last verified source baselines')
     parser.add_argument('--reviewed-change', help='Exact review token from source-changes.json for the single selected dataset')
-    args = parser.parse_args()
-    if args.reviewed_change and (len(args.ids) != 1 or not args.load or not re.fullmatch('[a-f0-9]{64}', args.reviewed_change)):
+    args = parser.parse_intermixed_args()
+    if args.reviewed_change is not None and (len(args.ids) != 1 or not args.load or not re.fullmatch('[a-f0-9]{64}', args.reviewed_change)):
         parser.error('--reviewed-change requires --load, one dataset ID and its source change token')
+    if args.allow_pending and args.load:
+        parser.error('--allow-pending is only available for local staging')
     today = date.today().isoformat()
-    if args.load:
-        from daily_d1 import D1
-        d1 = D1(ROOT, DATA_BINDING, DATA_DATABASE)
-        print(json.dumps(refresh(d1, args.out, today, args.ids, force=args.force or bool(args.reviewed_change),
-                                 monitor_state=args.monitor_state or args.out / 'source-baselines',
-                                 reviewed_change=args.reviewed_change), indent=2))
+    ids = args.ids or None  # argparse returns [] when the optional positional IDs were omitted.
+    try:
+        if args.load:
+            from daily_d1 import D1
+            d1 = D1(ROOT, DATA_BINDING, DATA_DATABASE)
+            result = refresh(d1, args.out, today, ids, force=args.force or bool(args.reviewed_change),
+                             monitor_state=args.monitor_state or args.out / 'source-baselines',
+                             reviewed_change=args.reviewed_change)
+        else:
+            result = refresh(None, args.out, today, ids, plan=True, force=True, allow_pending=args.allow_pending)
+    except SelectionError as error:
+        parser.error(str(error))
+    print(json.dumps(result, indent=2))
+    if args.load and result:
         import stored_answers
         print('stored answers', json.dumps(stored_answers.after_load(d1)), file=sys.stderr)
-        return
-    # Staging needs no database; previous counts and dates are unknown, so everything is due.
-    global mappings
-    if args.allow_pending:
-        include_all = mappings
-        mappings = lambda: include_all(True)  # noqa: E731
-    print(json.dumps(refresh(None, args.out, today, args.ids, plan=True, force=True), indent=2))
 
 
 if __name__ == '__main__':

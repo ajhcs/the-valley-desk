@@ -378,8 +378,16 @@ def _disclosure_row(d, kinds=None):
     }
 
 
+def _disclosure_time(d):
+    for value, basis in ((d["period_end"], "period end"), (d["fields"].get("document_date"), "document date"),
+                         (d["period_start"], "period start")):
+        if value:
+            return value, basis
+    return "", None
+
+
 def _disclosure_date(d):
-    return d["period_end"] or d["fields"].get("document_date") or d["period_start"] or ""
+    return _disclosure_time(d)[0]
 
 
 def _dsh_latest(rows):
@@ -734,9 +742,10 @@ def build(root):
         f = d["fields"]
         links = f.get("hospital_links") or []
         counties = sorted({l["county_fips"] for l in links if l.get("county_fips")})
-        date = _disclosure_date(d)
+        date, date_basis = _disclosure_time(d)
         items.append(("340b", "", "events", f"disclosure:{date}:{d['id']}", {
-            "kind": "disclosure", "date": date or None, "period_start": d["period_start"], "period_end": d["period_end"],
+            "kind": "disclosure", "date": date or None, "date_basis": date_basis,
+            "period_start": d["period_start"], "period_end": d["period_end"],
             "title": f["summary"], "entity": f["name_as_reported"],
             "county_fips": d["county_fips"] or (counties[0] if len(counties) == 1 else None), "counties": counties,
             "subject_id": d["subject_id"], "entity_ids": sorted({l["facility_id"] for l in links if l.get("facility_id")}),
@@ -747,7 +756,9 @@ def build(root):
         f = x["fields"]
         date = f.get("final_rule_publication_date") or x["period_end"] or ""
         items.append(("340b", "", "events", f"remedy:{date}:{x['id']}", {
-            "kind": "remedy", "date": date or None, "period_start": x["period_start"], "period_end": x["period_end"],
+            "kind": "remedy", "date": date or None,
+            "date_basis": "final rule publication" if f.get("final_rule_publication_date") else "period end" if date else None,
+            "period_start": x["period_start"], "period_end": x["period_end"],
             "title": "Medicare 340B outpatient drug payment remedy (CMS-1793-F)", "entity": f["facility_name_as_reported"],
             "ccn": f["ccn"], "county_fips": x["county_fips"], "counties": [x["county_fips"]] if x["county_fips"] else [],
             "subject_id": x["subject_id"], "entity_ids": [x["subject_id"]],

@@ -1960,7 +1960,8 @@ export function similarSection(items: Listing[], catalog: DirectoryCatalog, head
 // The original extended import could keep a clinician name as a facility.
 // Only the revised loader marks records whose labels and FTS text were
 // checked together. Before that, never use raw text as a fallback.
-function publicSiteSql(row: string) {
+/** Select the same safe label as siteName for a json_each site aliased as s. */
+export function publicSiteSql(row: string) {
   return `CASE WHEN json_extract(s.value,'$.kind')='person' THEN 'Site not named'
     WHEN json_extract(s.value,'$.kind')='placeholder' THEN 'Site name not published'
     WHEN json_extract(s.value,'$.display_name') IS NOT NULL THEN json_extract(s.value,'$.display_name')

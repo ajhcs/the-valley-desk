@@ -766,35 +766,46 @@ async function auditSection(db: CommonsDb, overview: Row, events: { status: numb
 
 const disclosureKind = (kind: string) => { const t = kind.replaceAll("_", " ").replace(/340b/gi, "340B"); return t.charAt(0).toUpperCase() + t.slice(1); };
 
-/** Amounts hospitals state about 340B money, grouped by the kind of amount; amounts of different kinds are never ranked together (D192). */
-function disclosureSection(events: { status: number; body: Row } | undefined, state: State) {
-  const all = events?.status === 200 ? list(events.body.events) : [];
-  const withAmount = all.filter((e) => num(e.amount_usd) !== undefined);
+/** A filing can name several hospitals. Its amount belongs to its stated reporting scope. */
+function disclosureSection(events: { status: number; body: Row }, state: State, subject: string | undefined, query: string) {
+  const { county } = state;
+  const heading = "Hospital disclosures";
+  const track = `${base}?view=records&track=drug-pricing-340b-disclosures&hospital_links=1${county ? `&county_fips=${county}` : ""}`;
+  const selected = subject ? track + "&subject_id=" + encodeURIComponent(subject) : track;
+  const where = county ? countyFull(county) : "the nine counties";
+  const records = a(track, `All disclosures for ${where}`);
+  if (events.status !== 200) return section(heading, records, '<p class="p340b-empty">The disclosure list is temporarily unavailable.</p>', "disclosures");
+  const all = list(events.body.events);
   const kinds = new Map<string, Row[]>();
-  for (const e of withAmount) {
-    const kind = str(e.amount_kind) || disclosureKind(str(e.disclosure_kind));
+  for (const e of all) {
+    const kind = num(e.amount_usd) === undefined ? "No amount stated" : str(e.amount_kind) || disclosureKind(str(e.disclosure_kind));
     kinds.set(kind, [...(kinds.get(kind) ?? []), e]);
   }
-  const trackHref = `${base}?view=records&track=drug-pricing-340b-disclosures${state.county ? `&county_fips=${state.county}` : ""}`;
   const item = (e: Row) => {
     const ids = strings(e.entity_ids);
-    const covers = strings(e.covers_hospitals).map(display);
-    const profile = ids.length === 1 ? hospitalHref(ids[0]!, state) : undefined;
+    const hospitals = strings(e.covers_hospitals).map(display);
+    const counties = strings(e.counties);
     const name = display(str(e.entity));
-    const period = str(e.period_end) || str(e.date);
-    const record = str(e.record_id) ? recordHref(str(e.record_id)) : undefined;
-    const meta = [str(e.scope).replaceAll("_", " "), covers.length > 1 ? `covers ${covers.join(", ")}` : ""].filter(Boolean).join(" · ");
-    return `<li><div>${profile ? a(profile, name, ' class="rr-title"') : `<span class="rr-title">${html(name)}</span>`}<span class="rr-meta">${html(meta)}</span></div><p class="rr-highlight"><b>${wholeMoney(num(e.amount_usd)!)}</b></p><p class="rr-period"><strong>${record ? a(record, when(period) || "Undated") : html(when(period) || "Undated")}</strong><span>period end</span></p></li>`;
+    const amount = num(e.amount_usd);
+    const date = str(e.date) || str(e.period_end) || str(e.period_start);
+    const basis = str(e.date_basis) || (e.period_end === date ? "period end" : e.period_start === date ? "period start" : "");
+    const meaning = basis === "document date" && date.length === 4 ? "document year" : basis;
+    const record = str(e.record_id) ? `${selected}&id=${encodeURIComponent(str(e.record_id))}` : undefined;
+    const linked = hospitals.filter(h => h !== name);
+    const meta = [str(e.scope).replaceAll("_", " "), amount === undefined ? disclosureKind(str(e.disclosure_kind)) : "",
+      linked.length ? "Linked hospitals · " + linked.join(", ") : "",
+      counties.length > 1 ? "Linked counties · " + counties.map(c => countyNames[c] || c).join(", ") : ""].filter(Boolean).join(" · ");
+    const profile = ids.length === 1 ? hospitalHref(ids[0]!, state) : undefined;
+    const figure = amount === undefined ? html(str(e.title) || "No amount stated") : `<b>${wholeMoney(amount)}</b>`;
+    return `<li><div><span class="rr-title">${html(name)}</span><span class="rr-meta">${html(meta)}</span>${profile ? a(profile, "Hospital profile") : ""}</div><p class="rr-highlight">${figure}</p><p class="rr-period"><strong>${record ? a(record, when(date) || "Undated") : html(when(date) || "Undated")}</strong>${date && meaning ? `<span>${html(meaning)}</span>` : ""}</p></li>`;
   };
-  // Inside one kind the largest amount comes first; kinds are listed by name, so no figure is ranked against another kind.
+  // Within each amount kind sort by dollars. Narrative statements retain the event ledger's date order.
   const groups = [...kinds].sort(([p], [q]) => p.localeCompare(q)).map(([kind, rows]) =>
     `<h3 class="p340b-kind">${html(kind)} · ${count(rows.length)}</h3><ol class="rr-list is-ruled">${rows.sort((p, q) => (num(q.amount_usd) ?? 0) - (num(p.amount_usd) ?? 0)).map(item).join("")}</ol>`).join("");
-  const scope = `IRS returns and publisher statements · ${a(`${api}/340b/events?kind=disclosure&format=csv${state.county ? `&county=${state.county}` : ""}`, "CSV")}`;
-  const more = all.length > withAmount.length ? `<p class="p340b-more">${count(all.length - withAmount.length)} more statements name the program without an amount · ${a(trackHref, `All ${count(all.length)} disclosures`)}</p>` : "";
-  const body = groups ? `${groups}${more}` : `<p class="p340b-empty">No disclosed amount for this ${state.county ? "county" : "selection"}.</p>`;
-  return section("Amounts hospitals disclosed", scope, body, "disclosures");
+  const scope = [records, subject ? a(selected, "Selected records") : "", a(`${api}/340b/events?kind=disclosure&format=csv${query}`, "CSV")].filter(Boolean).join(" · ");
+  const intro = `<p class="p340b-line">IRS returns and issuer statements linked to ${html(where)}${subject ? " and the selected entity" : ""}. Each filing appears once. Amounts apply to the scope shown. A hospital link does not assign a share to that hospital or county.</p>`;
+  return section(heading, scope, groups ? intro + groups : '<p class="p340b-empty">No hospital disclosures in the Commons match this selection.</p>', "disclosures");
 }
-
 /** Each comparison of a Medicare remedy payment with a hospital's own statement, with what each side includes (D274). */
 function comparisons(overview: Row) {
   const rows = list(overview.remedy_comparisons);
@@ -989,17 +1000,24 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
   const overview = await read("/340b");
   // The release row is missing, or the 340B row is (mid-switch): a short message, never a partial page.
   if (overview.status !== 200) return notLoaded(503);
-  const countyQuery = state.county ? `&county=${state.county}` : "";
   const subjectPath = state.subject ? `/340b/entities/${encodeURIComponent(state.subject).replaceAll("%3A", ":")}` : "";
   const auditSize = state.auditAll || state.county || state.subject || state.auditYear || state.auditOutcome || state.entity !== "all" ? 100 : auditSummarySize;
   state.noProfile = new Set(list(overview.body.hospitals).filter((h) => h.registered_outside === true).map((h) => str(h.id)));
   state.earlier = new Map(list(overview.body.earlier_participants).map((p) => [str(p.ccn), p]));
   state.notInExport = str(overview.body.not_in_export);
+  // Resolve a bare CCN or registration alias just as the network and audit panels do.
+  const selected = subjectPath ? read(subjectPath) : undefined;
+  const loadDisclosures = async () => {
+    const entity = await selected;
+    const subject = str(entity?.body.id) || state.subject;
+    const query = (state.county ? `&county=${state.county}` : "") + (subject ? "&subject_id=" + encodeURIComponent(subject) : "");
+    return { subject, query, events: await read(`/340b/events?kind=disclosure&size=50${query}`) };
+  };
   const [dsh, audits, disclosures, entity, drugs, contracts] = await Promise.all([
     state.entity === "other" ? undefined : read("/340b/dsh"),
     read(`/340b/events?kind=audit&size=${auditSize}`),
-    read(`/340b/events?kind=disclosure&size=50${countyQuery}`),
-    subjectPath ? read(subjectPath) : undefined,
+    loadDisclosures(),
+    selected,
     loadDrugs(db, state, origin),
     // One indexed key range for the chosen entity: its first 50 contracts, active first.
     subjectPath ? read(`${subjectPath}/contract-pharmacies?size=50`) : undefined,
@@ -1026,7 +1044,7 @@ export async function program340bView(db: CommonsDb, params: URLSearchParams, or
     ["earlier", "Took part earlier", state.entity === "other" ? "" : earlierSection(body)],
     ["drug-prices", "Drug prices", drugPart],
     ["audits", "HRSA audits", auditPart],
-    ["disclosures", "Hospital disclosures", disclosureSection(disclosures, state)],
+    ["disclosures", "Hospital disclosures", disclosureSection(disclosures.events, state, disclosures.subject, disclosures.query)],
     ["notices", "Manufacturer notices", noticeSection(body)],
   ].filter(([, , content]) => content);
   const jump = parts.map(([id, label]) => a("#" + id, label)).join("");

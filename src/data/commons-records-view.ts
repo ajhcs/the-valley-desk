@@ -7,11 +7,11 @@ import { hospitalClosedLabel, hospitalDisplayName } from "./hospital-names";
 import { footnoteText, patientGroup, withFootnoteWords } from "./hospital-quality-words";
 
 type Row = Awaited<ReturnType<typeof reviewedRecords>>["records"][number];
-type Selection = Partial<Record<"track" | "source_id" | "county_fips" | "status" | "record_type" | "subject_id" | "after" | "id", string>>;
+type Selection = Partial<Record<"track" | "source_id" | "county_fips" | "status" | "record_type" | "subject_id" | "hospital_links" | "after" | "id", string>>;
 const base = "/discover/data";
 const endpoint = "/api/data/v1/records";
 const pageSize = 20;
-const selectionKeys = ["track", "source_id", "county_fips", "status", "record_type", "subject_id", "after", "id"] as const;
+const selectionKeys = ["track", "source_id", "county_fips", "status", "record_type", "subject_id", "hospital_links", "after", "id"] as const;
 const statuses = ["reported", "suppressed", "unavailable"];
 const herdSource = "nsf-ncses-herd";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 10 });
@@ -157,6 +157,10 @@ function period(row: Row) {
   if (row.fields.compensation_calendar_year) return "Compensation year " + row.fields.compensation_calendar_year;
   const start = row.period_start, end = row.period_end;
   if (!start && !end) {
+    if (row.record_type === "340b-hospital-disclosure") {
+      const date = field(row, "document_date");
+      return date ? (date.length === 4 ? "Document year " : "Document date ") + date : "Undated";
+    }
     const release = field(row, "publisher_release");
     return release ? "Publisher release " + release : "Period not stated";
   }
@@ -452,7 +456,7 @@ function filterForm(selection: Selection, sources: SourceRow[]) {
     names.add(sourceLabel(source));
     titles.set(source.source_id, names);
   }
-  const hidden = (["track", "record_type", "subject_id"] as const).filter((key) => selection[key]).map((key) => `<input type="hidden" name="${key}" value="${html(selection[key]!)}">`).join("");
+  const hidden = (["track", "record_type", "subject_id", "hospital_links"] as const).filter((key) => selection[key]).map((key) => `<input type="hidden" name="${key}" value="${html(selection[key]!)}">`).join("");
   const counties = Object.entries(countyNames).sort((a, b) => a[1].localeCompare(b[1]));
   return `<form class="rr-form" action="${base}" method="get"><input type="hidden" name="view" value="records">${hidden}
   <label><span id="rr-source_id-label">Source</span><select name="source_id" aria-labelledby="rr-source_id-label">${option("", "All sources", selection.source_id)}${[...titles].map(([id, names]) => option(id, [...names].join(" / "), selection.source_id)).join("")}</select></label>
@@ -544,6 +548,7 @@ export async function recordsView(db: CommonsDb, params: URLSearchParams) {
   const topics = tracks.length > 1 && (!groupChart || dimension !== "track") ? `<details class="rr-change"><summary>Change topic</summary><nav aria-label="Record topics" class="rr-topics">${tracks.map((t) => `<a href="${html(pageUrl({ track: t }))}"${selectedTrack === t ? ' aria-current="page"' : ""}>${html(recordTrackLabel(t))}</a>`).join("")}</nav></details>` : "";
   return { status: 200, title, content: `<div class="rr-view">${top}<h1>${html(title)}</h1>
     <p class="rr-summary"><strong>${total}</strong> reviewed ${distribution.count === 1 ? "record" : "records"}${!selectedTrack && !tags.length ? ` · ${sources.length} sources · ${tracks.length} topics` : ""}${tags.length ? " · " + tags.map(html).join(" · ") : ""}</p>
+    ${selection.hospital_links && selectedTrack === "drug-pricing-340b-disclosures" ? "<p>County and hospital filters include linked filings. Each disclosure appears once, with the amount for its stated reporting scope.</p>" : ""}
     ${groupChart || herd ? `<div class="rr-charts">${selectedTrack === "research-funding" ? herd + groupChart : groupChart + herd}</div>` : ""}
     ${relatedView(selectedTrack, linkedSource)}${topics}${filterForm(selection, sources)}
     <section class="rr-listing"><div class="rr-heading"><h2>${selection.after ? "More records" : "Records"}</h2>${page.records.length ? `<span><a href="${html(dataUrl(selection, true))}">Download this page as CSV</a> · <a href="${html(dataUrl(selection))}">Page JSON</a></span>` : ""}</div>

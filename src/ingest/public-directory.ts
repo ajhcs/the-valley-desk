@@ -1,4 +1,4 @@
-import { DirectoryReads } from "./public-directory-reads";
+import { DirectoryQueryError, DirectoryReads } from "./public-directory-reads";
 import { pageName } from "./public-directory-timings";
 import { regionalDataLlms, regionalDataSchema } from "./regional-data-surfaces";
 import type { CommonsDb } from "../data/commons";
@@ -6,7 +6,7 @@ import { studiesDrawing, studiesRoute } from "../data/drawing-studies";
 import { journalData, journalCsv, journalFormat, journalsPath, journalsRoute, renderJournals } from "../data/drawing-journals";
 import { papersDrawing, papersRoute } from "../data/drawing-papers";
 import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
-import { regionalDataRecord, regionalDataRecords } from "./regional-data-read";
+import { regionalDataRecord, regionalDataRecords, regionalDataSnapshot } from "./regional-data-read";
 import { decodedPublicPath } from "../lib/editorial-retirement";
 import { directoryApiCors, directoryPreflight } from "./public-directory-openapi";
 import { html } from "./public-directory-ui";
@@ -596,19 +596,39 @@ export async function servePublicDirectory(
   let response: Response | undefined;
   try {
     const observed = db && reads.observe(db);
-    response = await cachedDirectory(request, observed, origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
-    if (response.status === 503 && (request.method === "GET" || request.method === "HEAD")) {
-      const detail = /^\/(?:discover|api\/directory)\/regional-data\/([^/]+)\/?$/.exec(path);
-      if (detail && regionalDataId.test(decode(detail[1]))) {
-        // An import may have changed visibility or withdrawn the record. Redo the entire read
-        // without the old revision, cached opening reads, or a cache write under the old key.
-        if (await reads.retryImport(request.signal)) {
-          response = await renderPublicDirectory(request, observed, origin, nonce, catalog, publicationsEnabled,
-            undefined, undefined, cache.assetVersion, timings, reads, cache.commons === true, cache.commonsDb);
+    const detail = request.method === "GET" || request.method === "HEAD"
+      ? /^\/(discover|api\/directory)\/regional-data\/([^/]+)\/?$/.exec(path) : null;
+    const id = detail && decode(detail[2]);
+    const regional = id && regionalDataId.test(id);
+    const fresh = () => renderPublicDirectory(request, observed, origin, nonce, catalog, publicationsEnabled,
+      undefined, undefined, cache.assetVersion, timings, reads, cache.commons === true, cache.commonsDb);
+    // The JSON detail needs neither navigation nor a project catalog. A single
+    // live read also checks removal on every request, without a cached revision.
+    const snapshot = async (db: ResearchDb, key: string) => {
+      const json = (status: number, body: unknown) =>
+        new Response(request.method === "HEAD" ? null : JSON.stringify(body), { status, headers: jsonHeaders });
+      try {
+        const result = await regionalDataSnapshot(db, key, publicationsEnabled);
+        return json(result.status, result.body);
+      } catch (error) {
+        // Pre-0056 installations can lack the profile table. Let the existing
+        // compatibility path check the live gates and omit optional metadata.
+        if (error instanceof DirectoryQueryError ? error.fault === "missing_table" : /no such table:/i.test(String(error))) {
+          return fresh();
         }
-        const delay = reads.retryAfter();
-        if (response.status === 503 && delay) response.headers.set("Retry-After", delay);
+        reads.unavailable(pageName(path), error);
+        return json(503, { error: "directory_unavailable" });
       }
+    };
+    const apiDetail = regional && detail?.[1] === "api/directory" && observed ? () => snapshot(observed, id) : undefined;
+    response = apiDetail ? await apiDetail() :
+      await cachedDirectory(request, observed, origin, nonce, catalog, publicationsEnabled, cache, timings, reads);
+    if (response.status === 503 && regional) {
+      // Imports can change both the record and its visibility. Repeat all checks
+      // without using an earlier revision, cached opening reads or cache writes.
+      if (await reads.retryImport(request.signal)) response = await (apiDetail ?? fresh)();
+      const delay = reads.retryAfter();
+      if (response.status === 503 && delay) response.headers.set("Retry-After", delay);
     }
     return timings.finish(response);
   } finally {

@@ -458,6 +458,102 @@ async function guarded<T>(work: () => Promise<T>) {
   }
 }
 const sourceSchema = { type: "array", description: "Each dataset the values come from, with its citation and the publisher's required notice. Show the notice with the values.", items: { type: "object" } };
+// Keep the shared envelope explicit. Publishers can add fields to the records inside it.
+const stringField = { type: "string" };
+const nullableString = { type: ["string", "null"] };
+const countField = { type: "integer", minimum: 0 };
+const objectField = { type: "object" };
+const arrayOf = (items: object) => ({ type: "array", items });
+const objectOf = (properties: Record<string, unknown>, ...required: string[]) => ({ type: "object", properties, required });
+const cursorFields = {
+  next_after: { ...nullableString, description: "Pass this as after with the same filters. Null ends the list." },
+  next: { ...nullableString, description: "REST URL for the next page, or null." },
+};
+const ambiguous = objectOf({
+  error: { const: "ambiguous" }, message: stringField,
+  choices: arrayOf(objectOf({ kind: stringField, id: stringField, href: stringField }, "kind", "id", "href")),
+}, "error", "message", "choices");
+const collections = { type: "object", additionalProperties: countField };
+const contextItem = { description: "Section-specific JSON value. A split_into pointer names a child collection." };
+const codeContextSchema = {
+  type: "object", oneOf: [
+    objectOf({ sections: { type: "object", additionalProperties: objectOf({ collections }, "collections") } }, "sections"),
+    objectOf({ section: stringField, collection: false, collections, source_path: stringField }, "section"),
+    objectOf({ section: stringField, collection: stringField, key: stringField, item: contextItem }, "section", "collection", "key", "item"),
+    objectOf({ section: stringField, collection: stringField, ...cursorFields,
+      items: arrayOf(objectOf({ key: stringField, item: contextItem }, "key", "item")),
+    }, "section", "collection", "items", "next_after", "next"),
+  ],
+};
+const hospitalSchema = {
+  type: "object", oneOf: [
+    objectOf({
+      id: stringField, name: stringField, ccn: nullableString, county_fips: nullableString, counties: arrayOf(stringField),
+      status: stringField, sites: arrayOf(objectField), covers: { type: ["object", "null"] },
+      price_files: arrayOf(objectOf({ id: stringField, name: stringField, updated: nullableString }, "id")),
+      program_340b: { type: ["object", "null"] }, records: objectField, links: objectField,
+    }, "id", "name"),
+    objectOf({ id: stringField, ...cursorFields, contract_pharmacies: arrayOf(objectOf({
+      pharmacy: stringField, status: stringField, record_id: stringField, county_fips: nullableString,
+      begin: nullableString, end: nullableString,
+    }, "pharmacy", "status")) }, "id", "contract_pharmacies", "next_after", "next"),
+    ambiguous,
+  ],
+};
+const programSchema = {
+  type: "object", oneOf: [
+    objectOf({ id: false, as_of: stringField, region: objectField, band: objectField, audits: objectField,
+      counties: arrayOf(objectOf({ county_fips: stringField }, "county_fips")),
+    }, "counties"),
+    objectOf({ as_of: stringField, lanes: objectField, lane_counts: { type: "object", additionalProperties: countField },
+      near_threshold: arrayOf(objectField), basis: stringField, caution: arrayOf(stringField),
+    }, "lanes"),
+    objectOf({ ...cursorFields, events: arrayOf(objectOf({
+      kind: { enum: ["audit", "disclosure", "remedy", "policy"] },
+      date: { ...nullableString, description: "Source year or day at its published precision." },
+      date_precision: { enum: ["day", "year", "fiscal_year", "unknown"] }, date_basis: nullableString,
+      record_id: stringField, title: stringField, subject_id: nullableString, entity_ids: arrayOf(stringField),
+      county_fips: nullableString, counties: arrayOf(stringField), source_url: nullableString,
+      period_start: nullableString, period_end: nullableString, scope: nullableString, amount_kind: nullableString,
+      amount_usd: { type: ["number", "null"], description: "Amount for the reported scope. Null means no stated amount. A published zero is retained." },
+    }, "kind", "record_id", "date_precision")) }, "events", "next_after", "next"),
+    objectOf({ id: stringField, ccn: nullableString, name: stringField, status: stringField,
+      id_340b: arrayOf(stringField), registrations: arrayOf(objectField), contract_pharmacies: objectField,
+    }, "id"),
+    ambiguous,
+  ],
+};
+const priceFileSchema = objectOf({
+  id: { type: "string", pattern: "^[a-f0-9]{16}$" }, name: stringField, publisher: stringField,
+  counties: arrayOf(stringField), locations: arrayOf(objectField), updated: nullableString,
+  full_price_status: stringField, full_price_reason: nullableString, source_id: stringField, record_id: stringField,
+  mrf_url: nullableString, sha256: nullableString, links: objectField,
+}, "id", "name", "publisher", "full_price_status");
+const pair = (second: object) => ({ type: "array", minItems: 2, maxItems: 2, prefixItems: [stringField, second] });
+const priceMode = (mode: string, ...fields: string[]) => objectOf({
+  mode: { const: mode }, ...Object.fromEntries(fields.map(key => [key, {}])),
+}, "mode", ...fields);
+const priceSchema = {
+  ...objectOf({
+    mode: { enum: ["files", "file", "codes", "rows"] }, files: arrayOf(priceFileSchema), file: priceFileSchema,
+    next: { ...nullableString, description: "Site-relative REST path for the next page, or null. Preserve the file revision and row position." },
+    message: stringField, summary: objectOf({ sha256: stringField, layout: stringField, format: stringField, projection: stringField,
+      row_count: countField, code_count: countField, code_page_count: countField, rate_guidance: stringField,
+    }, "sha256"), metadata: { description: "Publisher file metadata." },
+    codes: { ...arrayOf(pair(countField)), description: "Each pair contains the billing code and matching row count." },
+    matches: countField, columns: { type: ["array", "null"], items: stringField }, shard: countField,
+    rows: arrayOf(objectOf({
+      n: { ...countField, description: "Source row number." }, shard: countField,
+      c: { ...arrayOf(pair(nullableString)), description: "Code and code type pairs." },
+      v: { type: ["array", "string"], items: nullableString, description: "Ordered source cells or a serialized source value. Use columns and summary.layout." },
+    }, "n", "c", "v")),
+  }, "mode", "next"),
+  oneOf: [
+    priceMode("files", "files"), priceMode("file", "file", "summary"), priceMode("file", "file", "message"),
+    priceMode("codes", "file", "summary", "codes"), priceMode("rows", "file", "summary", "matches", "rows"),
+  ],
+};
+
 const dataTools: Tool[] = [
   {
     name: "find_record_sources",
@@ -798,7 +894,7 @@ const dataTools: Tool[] = [
         size: { type: "integer", description: "Items per page, 1 to 20.", minimum: 1, maximum: 20 },
       },
     },
-    outputSchema: { type: "object" },
+    outputSchema: codeContextSchema,
     run: (args, context) => guarded(async () => {
       if (!args.section) only(args, []);
       else if (!args.collection) only(args, ["section"]);
@@ -850,7 +946,7 @@ const dataTools: Tool[] = [
         size: { type: "integer", description: "With list: rows per page, 1 to 20.", minimum: 1, maximum: 20 },
       },
     },
-    outputSchema: { type: "object" },
+    outputSchema: hospitalSchema,
     run: (args, context) => guarded(async () => {
       if (!args.list) only(args, ["id"]);
       const path = "/hospitals/" + encodeURIComponent(String(args.id)) + (args.list ? "/" + args.list : "");
@@ -865,19 +961,20 @@ const dataTools: Tool[] = [
   {
     name: "query_340b",
     title: "Read 340B drug pricing program data for the region",
-    description: "The 340B program in the nine-county region. view=overview: registrations, contract pharmacies, Medicaid carve-in and audits with trends, by county and by year. view=dsh: hospitals against the 11.75% DSH threshold. view=events: HRSA audits, hospital disclosures, Medicare remedy payments and policy items, newest first (kind, county). view=entity with id: one covered entity (hospital CCN or 340B id). 340B ceiling prices are confidential and never available.",
+    description: "The 340B program in the nine-county region. view=overview: registrations, contract pharmacies, Medicaid carve-in and audits with trends, by county and by year. view=dsh: hospitals against the 11.75% DSH threshold. view=events: HRSA audits, hospital disclosures, Medicare remedy payments and policy items, ordered by year with exact days first and undated items last (kind, county, subject_id). A multi-hospital disclosure appears once and retains its reported scope and amount. view=entity with id: one covered entity (hospital CCN or 340B id). 340B ceiling prices are confidential and never available.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["view"],
       properties: {
         view: { type: "string", description: "What to read.", enum: ["overview", "dsh", "events", "entity"] },
         id: text("With view=entity: a CCN, facility:<CCN>, a 340B id or hrsa-340b:<id>.", 120),
+        subject_id: text("With view=events, use a reporting subject ID or a disclosure's linked facility:<CCN>. County and hospital must match the same link.", 120),
         kind: { type: "string", description: "With view=events: one kind.", enum: ["audit", "disclosure", "remedy", "policy"] },
         county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
         after: text("next_after from the previous page.", 200),
         size: { type: "integer", description: "With view=events: rows per page, 1 to 20.", minimum: 1, maximum: 20 },
       },
     },
-    outputSchema: { type: "object" },
+    outputSchema: programSchema,
     run: (args, context) => guarded(async () => {
       const params = new URLSearchParams();
       if (args.county !== undefined) params.set("county", String(args.county));
@@ -887,9 +984,9 @@ const dataTools: Tool[] = [
         return unified(context, "/340b/entities/" + encodeURIComponent(String(args.id)));
       }
       if (args.view === "events") {
-        only(args, ["view", "kind", "county", "size", "after"]);
+        only(args, ["view", "kind", "county", "subject_id", "size", "after"]);
         params.set("size", String(args.size ?? 10));
-        for (const key of ["kind", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+        for (const key of ["kind", "subject_id", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
         return unified(context, "/340b/events?" + params);
       }
       only(args, args.view === "dsh" ? ["view"] : ["view", "county"]);
@@ -912,7 +1009,7 @@ const dataTools: Tool[] = [
         page: { type: "integer", description: "With browse=codes: 0-based page.", minimum: 0, maximum: 10000 },
       },
     },
-    outputSchema: { type: "object" },
+    outputSchema: priceSchema,
     run: (args, context) => guarded(async () => {
       const params = new URLSearchParams();
       if (!args.file) only(args, ["county"]);

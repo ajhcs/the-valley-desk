@@ -147,6 +147,38 @@ test("lists and CSV downloads flag every unresolved county", async (t) => {
   assert.equal(located.length, 2);
 });
 
+test("institution list downloads keep filters and exclude mixed reporters from resolved lists", async (t) => {
+  const { sql, api } = fixture();
+  t.after(() => sql.close());
+  const mixed = "reporter:cms-cost-report:399999";
+  sql.exec(`UPDATE institution_counties SET status='resolved' WHERE entity_id='${mixed}' AND use='located'`);
+  const exported = async (query: string) => {
+    const list = await (await api("/institutions?kind=financial_reporter&" + query)).json();
+    const url = new URL(list.csv, origin);
+    assert.equal(url.pathname, "/api/data/v1/institutions");
+    assert.equal(url.searchParams.get("kind"), "financial_reporter");
+    for (const [key, value] of new URLSearchParams(query)) assert.equal(url.searchParams.get(key), value);
+    const rows = (await (await api("/institutions" + url.search)).text()).trim().split(/\r?\n/).slice(1);
+    const ids = list.entities.map((e: { id: string }) => e.id);
+    for (const row of rows) assert.ok(ids.includes(row.split(",")[0]), row);
+    return rows;
+  };
+  const unresolved = await exported("county_status=unresolved");
+  assert.equal(unresolved.length, 3);
+  assert.ok(unresolved.every((row) => row.includes(",unresolved,UNRESOLVED,")));
+  assert.equal((await exported("county_status=unresolved&use=mailing")).length, 1);
+  const resolved = await exported("county_status=resolved");
+  assert.equal(resolved.length, 6);
+  assert.ok(resolved.every((row) => !row.startsWith(mixed)));
+  const direct = "/institutions?format=csv&kind=financial_reporter&county_status=resolved";
+  assert.ok((await (await api(direct)).text()).includes(mixed), "direct CSV still filters individual decisions");
+  const mixedRows = (await (await api(direct + "&entity_status=unresolved")).text()).trim().split(/\r?\n/).slice(1);
+  assert.equal(mixedRows.length, 1);
+  assert.ok(mixedRows[0]!.startsWith(mixed));
+  assert.equal((await api(direct + "&entity_status=unknown")).status, 400);
+  assert.equal((await api("/institutions?entity_status=resolved")).status, 400);
+});
+
 test("the finance comparison and its export flag unresolved and unreviewed counties", async (t) => {
   const { sql, api, page } = fixture();
   t.after(() => sql.close());
