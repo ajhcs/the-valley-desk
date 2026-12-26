@@ -202,6 +202,7 @@ function reviewOf(marks: string): CostReportReview | undefined {
     else if (mark === excludedIncome || mark === blankIncome) found.notes.push(mark);
     else if (mark === "negative total assets as filed") found.notes.push("Negative as filed");
     else if (mark.startsWith("review: net patient revenue changed more than threefold")) { found.check = true; found.notes.push("Check: patient revenue changed more than threefold in a year"); }
+    else if (mark === "review: negative net patient revenue as filed") { found.check = true; found.notes.push("Check: net patient revenue is negative as filed"); }
     else if (mark.startsWith("review: ")) {
       found.check = true;
       const state = mark.match(/PHC4[^:]*: (\d+)\)$/)?.[1];

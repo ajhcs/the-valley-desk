@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serveCommonsApi, serveCommonsPage } from "../src/data/commons";
-import { cmsMetrics } from "../src/data/commons-finance";
+import { cmsMetrics, costReportReviews } from "../src/data/commons-finance";
 import { measureProfile, measureRules } from "../src/data/commons-validity";
 
 function fixture() {
@@ -315,4 +315,14 @@ test("amounts the reviewed history questions are marked, left out of the ranking
   assert.match(row("4"), /Short period \(273 days\)/);
   // Hospital 1 has the only full-year amount with nothing to check, so it leads.
   assert.equal(matrix.match(/<th scope="row">Hospital (\d)/)![1], "1");
+});
+
+test("a negative revenue flag never claims a state report disagrees", async () => {
+  const rows = (marks: string) => async () => [{ geo_id: "facility:390258", period: "2019-07-01/2020-06-30", other: "report 814836", marks }];
+  const read = async (marks: string) => (await costReportReviews({}, rows(marks) as never, "net-patient-revenue"))(
+    { geo_id: "facility:390258", period: "2019-07-01/2020-06-30", other: "814836" } as never);
+  const flagged = await read('review: negative net patient revenue as filed');
+  assert.deepEqual(flagged, { notes: ["Check: net patient revenue is negative as filed"], check: true, withheld: false });
+  // A county spelling is a location note. It must not take a report out of rankings.
+  assert.equal(await read('county filed as "DELAWARE COUNTY"'), undefined);
 });

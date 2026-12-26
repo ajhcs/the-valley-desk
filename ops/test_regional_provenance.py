@@ -408,6 +408,34 @@ class HospitalHistory(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Net Income'):
             builder['income_amount']({'rpt_rec_num': '2', 'Net Income': None}, 'Net Income')
 
+    def test_only_reviewed_county_spellings_enter_the_region(self):
+        builder = runpy.run_path(str(c.TABLES / 'cms-hospital-cost-report-history.py'))
+        fields = {column: '' for *_, column in builder['MEASURES']}
+        fields.update({'Hospital Name': 'Example', 'City': 'Example', 'Street Address': '', 'Zip Code': '',
+                       'Fiscal Year Begin Date': '07/01/2023', 'Fiscal Year End Date': '06/30/2024',
+                       'Net Patient Revenue': '100', 'Net Income': '5', 'Net Income from Service to Patients': '5'})
+        cases = [  # CCN, filed county, state, expected county
+            ('390001', 'DELAWARE COUNTY', 'PA', '42045'), ('390002', 'CHESTER COUNTY', 'PA', '42029'),
+            ('390003', 'MONTGOMER', 'PA', '42091'), ('390004', 'PHILADELPHIA`', 'PA', '42101'),
+            ('390005', 'PHILADELPIHA', 'PA', '42101'), ('390006', 'PHILDELPHIA', 'PA', '42101'),
+            ('390302', 'BAY', 'PA', '42017'),
+            # An unreviewed spelling, the same text in another state, and BAY at another provider all stay outside.
+            ('390007', 'PHILADELFIA', 'PA', None), ('310001', 'DELAWARE COUNTY', 'NJ', None), ('390008', 'BAY', 'PA', None),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            with (Path(directory) / 'CostReport_2024_Final.csv').open('w', newline='') as f:
+                rows = [{**fields, 'Provider CCN': ccn, 'County': county, 'State Code': state, 'City': 'City ' + ccn, 'rpt_rec_num': str(i)}
+                        for i, (ccn, county, state, _) in enumerate(cases)]
+                writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+            built = [dict(zip(builder['COLS'], r)) for r in builder['build'](directory)]
+        revenue = {r['geo_code']: r for r in built if r['measure'] == 'net-patient-revenue'}
+        self.assertEqual({k: v['county_fips'] for k, v in revenue.items()}, {ccn: fips for ccn, _, _, fips in cases if fips})
+        for ccn, county, _, fips in cases:
+            if fips:
+                self.assertIn('county filed as "%s"' % county, revenue[ccn]['other'])
+
     def test_historical_income_notes_change_no_amount_or_key(self):
         db = database()
         self.addCleanup(db.close)
@@ -415,13 +443,19 @@ class HospitalHistory(unittest.TestCase):
         ident = c.CMS_HISTORY
         mapping = c.mappings()[ident]
         notes = {
-            'CMS left other income blank. The Desk used net patient revenue alone as the denominator.': 40,
+            'CMS left other income blank. The Desk used net patient revenue alone as the denominator.': 41,
             'The Desk excluded a filed amount': 72,
-            'CMS left this income field blank': 54,
+            'CMS left this income field blank': 56,
         }
-        previous = c.reviewed_table_rows(mapping)
+        # The release before this one lacked the notes, 37 reports with an unusual county name and one revenue flag.
+        negative = 'review: negative net patient revenue as filed'
+        found = c.reviewed_table_rows(mapping)
+        # Three of the 37 left the county blank and follow the same hospital's other years.
+        followed = {'report 613457', 'report 694392', 'report 784130'}
+        previous = [row for row in found if 'county filed as' not in row['marks'] and row['other'] not in followed]
+        self.assertEqual(len(found) - len(previous), 37 * 20)
         for row in previous:
-            row['marks'] = ' · '.join(m for m in row['marks'].split(' · ') if m not in notes)
+            row['marks'] = ' · '.join(m for m in row['marks'].split(' · ') if m not in notes and m != negative)
         query = 'SELECT measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations ORDER BY 1,2,3,4,5,6,7'
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -436,9 +470,15 @@ class HospitalHistory(unittest.TestCase):
             self.assertEqual(len(original), 22160)
             self.assertEqual(load('2026-12-27'), 'loaded')
             self.assertEqual(load('2026-12-27'), 'current')
-            self.assertEqual(db.execute(query).fetchall(), original)
-            self.assertEqual(db.execute('SELECT release_id,count(*) FROM commons_value_versions GROUP BY release_id').fetchall(),
-                             [(prior, 166)])
+            after = db.execute(query).fetchall()
+            self.assertEqual(len(after), 22900)
+            self.assertFalse(set(original) - set(after))
+            # 740 added rows, then 166 income notes and 4 marks on one report with negative revenue.
+            self.assertEqual(db.execute('SELECT release_id,absent,count(*) FROM commons_value_versions GROUP BY 1,2 ORDER BY 2').fetchall(),
+                             [(prior, 0, 170), (prior, 1, 740)])
+            self.assertEqual(db.execute("SELECT count(*),count(DISTINCT other) FROM observations WHERE instr(marks,?)>0", (negative,)).fetchone(), (4, 1))
+            self.assertIn('No amount in the earlier 1,108 reports changed', db.execute(
+                "SELECT note FROM commons_releases WHERE status='current'").fetchone()[0])
             for message, expected in notes.items():
                 self.assertEqual(db.execute('SELECT count(*) FROM observations WHERE instr(marks,?)>0', (message,)).fetchone(), (expected,))
             self.assertEqual(db.execute(
@@ -473,8 +513,8 @@ class HospitalHistory(unittest.TestCase):
                 receipt = c.refresh(d1, out, '2026-12-26', [ident], monitor_state=out / 'state')
                 self.assertEqual(receipt[ident]['status'], expected, receipt)
             report = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
-            self.assertEqual(report['candidate']['reported'], 19783)
-            self.assertEqual(report['candidate']['projection'], '1dd53d4eada2dfec')
+            self.assertEqual(report['candidate']['reported'], 20453)
+            self.assertEqual(report['candidate']['projection'], 'c831bacb6c22b80f')
             self.assertEqual(db.execute('SELECT count(*) FROM commons_value_versions WHERE value IS NULL').fetchone(), (87,))
             self.assertEqual(db.execute("SELECT value FROM observations WHERE other='report 824835' AND measure_id LIKE '%/patient-care-net-income'").fetchone(), (-728084976,))
             self.assertGreaterEqual(db.execute("SELECT count(*) FROM observations WHERE other='report 837329' AND value IS NULL AND marks LIKE '%patient revenue not reported%'").fetchone()[0], 2)
@@ -487,7 +527,7 @@ class HospitalHistory(unittest.TestCase):
             with self.assertRaisesRegex(sqlite3.IntegrityError, 'Retired Commons mapping'):
                 d1.execute('--command', sql, 'obsolete')
             self.assertEqual(db.execute("SELECT revision FROM commons_releases WHERE status='current'").fetchall(),
-                             [('2026-12-26-1dd53d4eada2dfec',)])
+                             [('2026-12-26-c831bacb6c22b80f',)])
             with patch.object(c, 'build', return_value=(obsolete, measures, old_rows, [])):
                 self.assertEqual(c.refresh(d1, out, '2026-12-26', [ident])[ident]['source_change'], 'held')
             held = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]

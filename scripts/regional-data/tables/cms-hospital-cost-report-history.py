@@ -12,13 +12,15 @@ Rules (each is stated again in the rows' `other` field):
   when the cell is blank / "USA" / "U.S.A." and the location resolves to a region county by (a) the
   reviewed locations file, (b) the same CCN's named-county reports in other years, or (c) the same
   state and city's named-county reports. Basis (b) and (c) are marked "county matched from other reports".
+- A county cell with one of seven reviewed spellings (FILED_AS, FILED_BY) counts as the county it names and
+  is marked 'county filed as "..."'. Any other spelling stays outside the region until someone reviews it.
 - Reading Hospital (CCN 390044) is filed under Montgomery but is in Berks County: excluded.
 - Without net patient revenue, distinguish each filed income amount excluded by the Desk from a blank.
 - If CMS left other income blank, a calculated margin uses net patient revenue alone as its denominator.
   The separate other-income observation stays missing. An explicit zero is a reported amount.
 - Days covered = fiscal year end - begin + 1; outside 350..380 days is marked short or long.
 - Review flag when net patient revenue changes more than threefold from the same CCN's previous
-  twelve-month report, or (Pennsylvania) differs by more than half from PHC4's report (STATE_CHECK below).
+  twelve-month report, when it is negative, or (Pennsylvania) differs by more than half from PHC4's report (STATE_CHECK below).
 """
 import csv, glob, gzip, io, json, math, os, re, sys
 from collections import defaultdict
@@ -30,6 +32,12 @@ COUNTIES = {('BUCKS', 'PA'): '42017', ('CHESTER', 'PA'): '42029', ('DELAWARE', '
             ('CAMDEN', 'NJ'): '34007', ('GLOUCESTER', 'NJ'): '34015', ('MERCER', 'NJ'): '34021'}
 REGION = set(COUNTIES.values())
 BLANK = {'', 'USA', 'U.S.A.'}
+# Filed county text that names a regional county in a form CMS did not standardize. Each entry was read against
+# the hospital's filed city and ZIP. An unlisted spelling stays outside until someone reviews it.
+FILED_AS = {('CHESTER COUNTY', 'PA'): 'CHESTER', ('DELAWARE COUNTY', 'PA'): 'DELAWARE', ('MONTGOMER', 'PA'): 'MONTGOMERY',
+            ('PHILADELPHIA`', 'PA'): 'PHILADELPHIA', ('PHILADELPIHA', 'PA'): 'PHILADELPHIA', ('PHILDELPHIA', 'PA'): 'PHILADELPHIA'}
+# Bariatric Care Centers of Pennsylvania filed "BAY", which is no Pennsylvania county, from Langhorne, Bucks County (ZIP 19047).
+FILED_BY = {('390302', 'BAY'): 'BUCKS'}
 COLS = ['geo_type', 'geo_code', 'geo_name', 'county_fips', 'measure', 'measure_label', 'unit', 'topic', 'period', 'sex',
         'race', 'age', 'other', 'value', 'low', 'high', 'status']
 T = 'Hospital finances'
@@ -153,18 +161,23 @@ def load(raw):
     return rows
 
 
+def filed_county(r):
+    c, state = text(r['County']).upper(), text(r['State Code'])
+    return FILED_BY.get((r['Provider CCN'], c)) or FILED_AS.get((c, state), c)
+
+
 def resolve_counties(rows):
     with open(os.path.join(HERE, '..', 'waves', 'hospital-utilization', 'reviewed-report-locations.json'), encoding='utf-8') as f:
         reviewed = json.load(f)
     by_ccn, by_city = defaultdict(set), defaultdict(set)
     for r in rows:
-        c = text(r['County']).upper()
+        c = filed_county(r)
         if c not in BLANK:
             fips = COUNTIES.get((c, text(r['State Code'])), 'outside')
             by_ccn[r['Provider CCN']].add(fips)
             by_city[(text(r['State Code']), text(r['City']).upper())].add(fips)
     for r in rows:
-        c = text(r['County']).upper()
+        c = filed_county(r)
         r['_basis'] = ''
         key = '|'.join(text(r[k]) for k in ('Provider CCN', 'State Code', 'City', 'Street Address'))
         key = key + '|' + text(r['Zip Code'])[:5]
@@ -173,6 +186,8 @@ def resolve_counties(rows):
             r['_fips'] = hit['county_fips'] if hit['county_fips'] in REGION else None
         elif c not in BLANK:
             r['_fips'] = COUNTIES.get((c, text(r['State Code'])))
+            if r['_fips'] and c != text(r['County']).upper():
+                r['_basis'] = 'county filed as "%s"' % text(r['County'])
         else:
             got = by_ccn.get(r['Provider CCN'], set())
             if len(got) == 1:
@@ -224,6 +239,8 @@ def build(raw):
                 pn = prev[-1]['_income']['Net Patient Revenue']
                 if pn > 0 and npr > 0 and (npr / pn > 3 or npr / pn < 1 / 3):
                     r['_review'].append('review: net patient revenue changed more than threefold from the previous twelve-month report')
+            if npr is not None and npr < 0:
+                r['_review'].append('review: negative net patient revenue as filed')
             sc = STATE_CHECK.get('%s|%s' % (ccn, r['_year']))
             if sc and npr and abs(npr - sc) > 0.5 * sc:
                 r['_review'].append('review: differs by more than half from the state report (PHC4 financial analysis FY2025: %s)' % fmt(sc))
