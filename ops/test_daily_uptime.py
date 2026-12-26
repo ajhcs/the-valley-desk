@@ -54,8 +54,14 @@ class UptimeTests(unittest.TestCase):
                 patch.object(monitor.time, "time", return_value=2000), \
                 contextlib.redirect_stdout(io.StringIO()) as journal:
             path = Path(directory) / "latest.json"
-            for data in ["broken", "{}", '{"checked":1000,"result":"up"}',
-                         '{"checked":2100,"result":"up"}']:
+            valid = {"result": "up", "checked": 2000, "attempts": 1, "gap_before_check": False}
+            malformed = [
+                {"checked": 2000, "result": "up"},
+                dict(valid, checked=1000), dict(valid, checked=2100),
+                dict(valid, attempts=0), dict(valid, attempts=True),
+                dict(valid, result="unknown"), dict(valid, gap_before_check="no"),
+            ]
+            for data in ["broken", "{}", *map(json.dumps, malformed)]:
                 path.write_text(data)
                 self.assertEqual(monitor.check(path, status_only=True), 2)
                 self.assertEqual(monitor.check(path), 0)

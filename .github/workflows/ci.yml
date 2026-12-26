@@ -27,11 +27,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Hash-locked PDF extraction tools
-        run: npm run policy:pdf:bootstrap
       - name: Private acquisition test workspace
         id: workspace
         run: test -d /workspace/build/builderbob || sudo install -d -m 0700 -o "$USER" -g "$(id -gn)" /workspace/build/builderbob
+      - name: Hash-locked PDF extraction tools
+        run: npm run policy:pdf:bootstrap
       - name: Core and assistant tests
         run: npm run test:core && npm run test:assistant
       - name: Mandatory official PDF byte regressions

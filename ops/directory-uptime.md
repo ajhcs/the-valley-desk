@@ -17,7 +17,7 @@ the previous copies before replacement. No tokens or environment files are
 needed. The dedicated directory stores a copy of the reviewed script and
 the latest result independently of any temporary checkout.
 
-```sh
+```bash
 destination=/workspace/build/builderbob/tvd-directory-uptime
 install -d -m 0700 "$destination"
 install -m 0600 ops/directory_uptime.py "$destination/"
@@ -35,7 +35,7 @@ The service reports failures and gaps to the local journal only. It cannot
 report a stopped machine until the user manager resumes. A separate monitor
 can poll the read-only status command below and treat nonzero as an alert.
 
-```sh
+```bash
 journalctl --user -u valley-desk-uptime.service --since '1 hour ago'
 cd /workspace/build/builderbob/tvd-directory-uptime
 /usr/bin/python3 -I -B directory_uptime.py latest.json --status

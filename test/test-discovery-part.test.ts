@@ -63,6 +63,7 @@ test("the local and CI entry points run the regional suite exactly once", () => 
   assert.equal(workflow.match(/^\s*run: npm run test:regional-data$/gm)?.length, 1);
   assert.ok(verify?.includes("run: npm run test:regional-data"));
   assert.ok(verify?.includes("!cancelled() && steps.workspace.outcome == 'success'"));
+  assert.match(verify!, /id: workspace[\s\S]*run: npm run policy:pdf:bootstrap/);
   assert.ok(discovery?.includes("part: [1, 2, 3, 4]"));
   assert.equal(discovery?.match(/^\s*run: node scripts\/test-discovery-part\.mjs \$\{\{ matrix\.part \}\} 4$/gm)?.length, 1);
   assert.ok(discovery?.includes("if: matrix.part == 1"));

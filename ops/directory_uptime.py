@@ -37,7 +37,10 @@ def probe():
 def read_last(path):
     try:
         value = json.loads(path.read_text())
-        if type(value["checked"]) is int and isinstance(value["result"], str):
+        if (type(value["checked"]) is int and value["checked"] > 0
+                and type(value["attempts"]) is int and 1 <= value["attempts"] <= 3
+                and type(value["gap_before_check"]) is bool
+                and value["result"] in ("up", "http", "missing_heading", "transport", "unavailable")):
             return value
     except FileNotFoundError:
         return None
