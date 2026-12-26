@@ -20,7 +20,7 @@ test("edition links, source notice, study years and dataset metadata remain avai
     const dataset = JSON.parse(page.match(/<script id="directory-schema"[^>]*>(.*?)<\/script>/s)![1]!);
     assert.equal(dataset["@type"], "Dataset");
     assert.equal(dataset.temporalCoverage, "2022/2023");
-    assert.equal(dataset.distribution.length, 4);
+    assert.equal(dataset.distribution.length, 15);
     for (const d of dataset.distribution) assert.ok(readFileSync("public" + new URL(d.contentUrl).pathname).length);
   }
   assert.equal(get(path + "?county=34007&county=42017").status, 400);
@@ -53,7 +53,7 @@ test("all 720 county lookups match the downloadable grid, including 350 explicit
   assert.equal(gaps, 350);
 });
 
-test("public release checksums include every downloadable format", () => {
+test("original public release checksums remain valid", () => {
   const files = readFileSync(dir + "SHA256SUMS.txt", "utf8").trim().split("\n");
   assert.equal(files.length, 12);
   for (const row of files) {

@@ -44,6 +44,18 @@ python3 -B scripts/regional-data/answers/overdoses/build.py
 
 The [PLACES](../scripts/regional-data/answers/county-coverage/2025/README.md) and [ACS](../scripts/regional-data/answers/poverty-insurance/2020-2024/README.md) notes list dependencies and independent R checks. Compare data across formats and verify each package’s `SHA256SUMS.txt`. Keep survey years and crude versus adjusted prevalence separate. Retain ACS 90% margins and avoid adding overlapping county and tract totals. The overdose builder reconstructs dated public facts embedded in its source. Check each locator against the cited publication before revising it.
 
+### Fixed answer tables
+
+[The December 26, 2026 catalog](https://thevalleydesk.org/data-answers/tables.v1.json) points to eight tables across four editions. Choose one format per table. The CSV, JSON array and Parquet file contain the same rows. A blank CSV cell becomes null. Keep identifiers as strings. In each edition's `tables.v1.json`, retain the column types, source record and SHA-256 digest of the chosen file. The original ZIPs and checksum lists still cover their original files.
+
+`latest_in_snapshot` refers to the snapshot date. For the newest evidence, read `/api/data/v1/answers`. Keep existing companion URLs and bytes fixed. A new edition needs its own reviewed files and catalog before listing new formats. For overdoses, explicitly associate its cutoff with the corresponding table version in `src/data/overdose-answers.ts`.
+
+Verify the conversion from the repository root with Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5. This check works offline.
+
+```sh
+python3 -I -B scripts/regional-data/answers/snapshots.py --check
+```
+
 ## Build and check locally
 
 With Node 24 and repository dependencies installed, run these commands from the root. They require neither a database snapshot nor deployment.

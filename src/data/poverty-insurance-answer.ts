@@ -1,4 +1,5 @@
 import data from "../../scripts/regional-data/answers/poverty-insurance/2020-2024/edition.json" with { type: "json" };
+import { answerTables } from "./answer-tables";
 import type { DataAnswer } from "./commons-answers";
 import { html } from "../ingest/public-directory-ui";
 
@@ -7,7 +8,8 @@ const permanent = current + "/2020-2024";
 const base = "/data-answers/poverty-insurance/2020-2024/";
 const title = "How many people below the poverty threshold lack health insurance?";
 const summary = "The 2020–2024 American Community Survey estimates that 23,551 of 180,993 Philadelphia adults ages 19–64 below the poverty threshold lacked health insurance. Compare counts and shares across nine counties.";
-const formats = [["counties.csv", "County groups · CSV", "text/csv"], ["census.csv", "County and tract counts · CSV", "text/csv"], ["census.sqlite", "SQLite", "application/vnd.sqlite3"]] as const;
+const tables = answerTables({ counties: "County groups", census: "County and tract counts" });
+const formats = [["census.sqlite", "SQLite", "application/vnd.sqlite3"]] as const;
 const download = (name: string, label: string) => `<a download href="${base}${name}">${label}</a>`;
 const ageNames: Record<string, string> = { under19: "Under 19", "19-64": "19–64", "65plus": "65 and older" };
 const bands: Record<number, string> = { 2: "Below 100%", 12: "100–137%", 22: "138–199%", 32: "200–399%", 42: "400% or more" };
@@ -36,7 +38,7 @@ export const povertyAnswer: DataAnswer = {
     ...Object.entries(counties).flat(), ...Object.values(ageNames)].join(" "),
   current, permanent, title, summary, editionLabel: "2020–2024 edition",
   evidence: [{ edition: "2020-2024", summary, scope: "Nine counties. Civilian noninstitutionalized population with known poverty status. Five-year survey estimates with 90% margins of error.",
-    source: { name: "U.S. Census Bureau, ACS table C27016", url: "https://api.census.gov/data/2024/acs/acs5/groups/C27016.html" }, files: ["source.json", "counties.csv", "census.csv", "census.sqlite", "query.sql", "reproduce.zip", "SHA256SUMS.txt"] }],
+    source: { name: "U.S. Census Bureau, ACS table C27016", url: "https://api.census.gov/data/2024/acs/acs5/groups/C27016.html" }, files: ["source.json", "counties.csv", "census.csv", "census.sqlite", "query.sql", "reproduce.zip", "SHA256SUMS.txt", ...tables.additional] }],
   matches: path => path === current || path === permanent,
   render({ searchParams: params, origin }) {
     const county = params.get("county") ?? "42101";
@@ -74,8 +76,9 @@ export const povertyAnswer: DataAnswer = {
       <section id="downloads"><h2>Query the county data</h2>
         <p>All 135 groups have published counts and margins across nine counties, three age groups and five income bands. No counts are missing or suppressed. A published zero remains an estimate of zero. Keep county FIPS codes as text.</p>
         <p>The complete table has 51 count and margin pairs per geography. Filter by county or tract before analysis. County totals overlap their tracts. Keep tract estimates for inspection because many are too imprecise for comparisons.</p>
+        ${tables.downloads(base)}
         <nav class="answer-links">${formats.map(([file,label]) => download(file, label)).join("")}
-          ${download("query.sql","SQLite queries")}${download("source.json","Source record")}${download("reproduce.zip","Census rows, definitions and checks (ZIP)")}${download("SHA256SUMS.txt","SHA-256 checksums")}</nav>
+          ${download("query.sql","SQLite queries")}${download("source.json","Source record")}${download("reproduce.zip","Census rows, definitions and checks (ZIP)")}${download("SHA256SUMS.txt","Original release checksums")}</nav>
         <details class="methods"><summary>How we calculated margins and checked tract precision</summary>
           <p>For the uninsured share, divide the uninsured count by the population in the same age and income group. Let p be that fraction, Mn the numerator margin and Md the denominator margin. The approximate margin in percentage points is 100 × √(Mn² − p²Md²) divided by the population. Add the terms inside the square root when their difference is nonpositive or the counts are equal.</p>
           <p>For ages 19–64 below poverty, ${screen.zero_den} tracts had a zero denominator, which leaves the share undefined. Another ${screen.under100} had 1–99 people in the group. Of the remaining ${screen.wide + screen.passes}, ${screen.wide} had margins over ten percentage points. Only ${screen.passes} of 1,449 tracts passed both Desk checks. The ZIP retains the source rows for inspection. We withhold tract comparisons.</p>
@@ -95,7 +98,7 @@ export const povertyAnswer: DataAnswer = {
       citation: "U.S. Census Bureau, American Community Survey 2020–2024 five-year estimates, C27016.",
       isAccessibleForFree: true,
       spatialCoverage: Object.keys(counties).map(code => ({ "@type": "Place", name: name(code), identifier: code })),
-      distribution: formats.map(([file,label,encodingFormat]) => ({ "@type": "DataDownload", name: label, contentUrl: origin + base + file, encodingFormat })),
+      distribution: [...tables.formats, ...formats].map(([file,label,encodingFormat]) => ({ "@type": "DataDownload", name: label, contentUrl: origin + base + file, encodingFormat })),
     } };
   },
 };
