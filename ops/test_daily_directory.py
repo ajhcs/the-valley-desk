@@ -681,12 +681,16 @@ db.executescript(Path("ops/directory-removals.sql").read_text())
 for path in sorted(Path("migrations").glob("*.sql")):
     if path.name >= "0046":
         db.executescript(path.read_text())
+# Seed the disposable fixture in one transaction. The measured refresh
+# below starts its own transaction under the original SQLite heap limit.
+db.execute("BEGIN")
 for number in range(3000):
     # Long records with few distinct facts: only a sort that carries whole records gets large.
     record = {"id": f"doi:10.1000/{number}", "title": f"Paper {number}", "type": "article", "filler": "x" * 12000}
     facets = {"county": ["philadelphia", "camden"], "institution": ["a", "b", "c"], "topic": ["t"]}
     db.execute("INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (record["id"], "publication", record["title"], "2026-01-01", "2026-01-01", "t", record["id"], "", json.dumps(record), json.dumps(facets)))
+db.execute("COMMIT")
 base, _ = daily_summary.partition(Path("ops/research-summary.sql").read_text())
 db.execute("PRAGMA hard_heap_limit=40000000")
 db.executescript("BEGIN;" + base + "COMMIT;")
