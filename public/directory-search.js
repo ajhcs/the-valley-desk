@@ -100,9 +100,11 @@
   const filterRow = document.getElementById('research-filters');
   if (filterRow) {
     const phone = matchMedia('(max-width: 33rem)');
-    const fit = () => { filterRow.open = !phone.matches; };
-    fit();
-    phone.addEventListener('change', fit);
+    // A reader may already have opened the native disclosure before this script arrives.
+    if (!phone.matches) filterRow.open = true;
+    phone.addEventListener('change', () => {
+      if (!phone.matches || !filterRow.contains(document.activeElement)) filterRow.open = !phone.matches;
+    });
   }
 
   if (!region()) return;

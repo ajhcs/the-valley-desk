@@ -160,7 +160,7 @@ export async function readmissionSourceView(db: CommonsDb, params: URLSearchPara
     const row = selected[0]!;
     // Only associate intervals and counts with disclosed rates in this comparison.
     // Preserve the reason code and the CMS footnote in both downloads.
-    const shown = row.suppressed ? { ...row, value: null, marks: "", low: null, high: null } : row;
+    const shown = rate(row) === undefined ? { ...row, value: null, marks: "", low: null, high: null } : row;
     rows.push({ ...shown, directory_name: names.get(id)!, unit: "%", footnote: footnoteText(edition, row.other) ?? "" });
   }
   if (!rows.length) return missing;

@@ -455,6 +455,23 @@ test("compare uses reporting CCNs, one readmission period and actual source file
   const redacted = await page(hip.toString());
   assert.doesNotMatch(redacted.html, hidden);
   assert.ok(redacted.html.split("\r\n")[2]!.endsWith(","));
+  // A missing or out-of-range rate cannot support an interval or a discharge
+  // count in this comparison, even if an old denominator note survived.
+  for (const value of [null, 101]) {
+    sql.prepare("UPDATE observations SET suppressed=0,value=?,other='5' WHERE measure_id='HIP_KNEE' AND geo_id='facility:310086'").run(value);
+    hip.delete("format");
+    hip.delete("include_counts");
+    const absent = await page(hip.toString());
+    assert.match(absent.html, /No rate reported/);
+    assert.match(absent.html, /CMS footnote 5/);
+    assert.doesNotMatch(absent.html, hidden);
+    hip.set("format", "csv");
+    assert.doesNotMatch((await page(hip.toString())).html, hidden);
+    hip.set("include_counts", "1");
+    const download = await page(hip.toString());
+    assert.doesNotMatch(download.html, hidden);
+    assert.ok(download.html.split("\r\n")[2]!.endsWith(","));
+  }
   assert.match(filtered.html, /name="q" value="Torresdale"/);
   assert.match(filtered.html, /name="county" value="42101"/);
   assert.match(filtered.html, /name="has" value="prices"/);

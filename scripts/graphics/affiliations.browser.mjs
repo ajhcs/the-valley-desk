@@ -91,6 +91,9 @@ async function submit(page, scripts) {
   assert.equal(requested.length, 1);
   assert.deepEqual(requested[0].getAll("institution"), [id]);
   assert.deepEqual(requested[0].getAll("kind"), ["publication"]);
+  // The new document starts with a native disclosure again on older browsers.
+  const toggle = page.locator("#research-filters:not([open]) > summary");
+  if (await toggle.isVisible()) await toggle.press("Enter");
   await page.locator('#research-filters select[name="institution"]').selectOption(id);
   if (!scripts) await page.locator("#research-filters .filter-submit").click();
   await page.waitForURL(url => url.searchParams.get("institution") === id && !url.searchParams.get("q"));
@@ -139,6 +142,55 @@ for (const engine of [chromium, firefox, webkit]) {
   test(engine.name() + " publication filters and affiliations", async t => {
     const browser = await engine.launch();
     t.after(() => browser.close());
+    await t.test("wide filters without scripts or ::details-content", async t => {
+      const page = await browser.newPage({ viewport: { width: 667, height: 375 }, javaScriptEnabled: false, serviceWorkers: "block" });
+      t.after(() => page.close());
+      page.setDefaultTimeout(5000);
+      await page.route("**/*", offline);
+      // Emulate a browser that discards this selector and rejects its feature query.
+      let served = false;
+      await page.route("**/directory.css", route => {
+        served = true;
+        const css = readFileSync("dist/directory.css", "utf8").replaceAll("::details-content", "::unsupported-pseudo");
+        return route.fulfill({ contentType: "text/css", body: css });
+      });
+      await page.goto(origin + selected);
+      assert.ok(served);
+      const toggle = page.locator("#research-filters > summary");
+      assert.ok(await toggle.isVisible(), "the fallback must offer an opener");
+      await toggle.press("Enter");
+      await filters(page);
+      await submit(page, false);
+    });
+    await t.test("a delayed search script and rotation keep a focused filter open", async t => {
+      const page = await browser.newPage({ viewport: { width: 375, height: 667 }, serviceWorkers: "block" });
+      t.after(() => page.close());
+      page.setDefaultTimeout(5000);
+      await page.route("**/*", offline);
+      const gate = Promise.withResolvers();
+      await page.route("**/directory-search.js", async route => {
+        await gate.promise;
+        await offline(route);
+      });
+      await page.goto(origin + selected, { waitUntil: "commit" });
+      const field = page.locator('#research-filters select[name="institution"]');
+      try {
+        await page.locator("#research-filters > summary").press("Enter");
+        await field.focus();
+        assert.ok(await focused(field));
+        assert.equal(await page.locator("html.directory-js").count(), 0);
+      } finally {
+        gate.resolve();
+      }
+      await page.waitForLoadState();
+      assert.equal(await page.locator("html.directory-js").count(), 1);
+      assert.ok(await field.isVisible() && await focused(field), "the script must respect an open phone filter");
+      for (const [width, height] of [[667, 375], [375, 667]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+        assert.ok(await field.isVisible() && await focused(field), "rotation must preserve the focused filter");
+      }
+    });
     for (const width of [320, 768, 1440]) {
       let initialHeight;
       for (const javaScriptEnabled of [false, true]) {
