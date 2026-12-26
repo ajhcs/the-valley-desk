@@ -82,6 +82,7 @@ function early(data, v) {
     p("Groups use registry condition text, including myeloma subtypes and breast cancer variants such as DCIS and TNBC. A study can appear in both groups. Open each count to inspect its condition terms.")];
 }
 
+let setConditionRange;
 function conditions(data,v) {
   if (!data.latest) return [p("No source check date available to anchor complete years.")];
   const end = Number(data.latest.slice(0,4))-1;
@@ -90,15 +91,28 @@ function conditions(data,v) {
   const groups = data.groups.map(g => ({...g, periods:split(g.records)})).sort((a,b) => b.periods[1].length-a.periods[1].length || a.name.localeCompare(b.name));
   const max = Math.max(1,...groups.flatMap(g => g.periods.map(rows => rows.length)));
   const spike = groups.find(g => g.id === "hiv").records.filter(r => r.posted === "2001-08-31");
+  const row = g => h("div",{class:"condition"},
+    h("h3",{},g.name),
+    h("div",{class:"opposed","aria-hidden":"true"},g.periods.map(rows => h("div",{},h("i",{style:{width:100*rows.length/max+"%"}})))),
+    h("div",{class:"counts"},g.periods.map((rows,i) => detail(count(rows.length)+" in "+ranges[i].join("–"),rows))));
+  const more = h("div",{id:"more-conditions"});
+  const toggle = h("button",{type:"button",id:"all-conditions","aria-controls":more.id,onclick:() => state.set({all:!state.value.all})});
+  // Keep the disclosure above this button and the first eight groups in place.
+  // Closing an open list can move the focused button completely off screen.
+  setConditionRange = all => {
+    if (toggle.getAttribute("aria-expanded") === String(all)) return;
+    if (!all && more.contains(document.activeElement)) toggle.focus();
+    toggle.setAttribute("aria-expanded",String(all));
+    toggle.textContent = all ? "Show leading eight" : "Show all "+groups.length+" groups";
+    replaceContent(more,...(all ? groups.slice(8).map(row) : []));
+  };
+  setConditionRange(v.all);
   return [h("h2", {}, "Conditions by number of studies"),observed(data),
     p("Two equal five-year periods before the latest check year. The bars count registry postings across all study types. Enrollment dates can differ."),
     detail(count(spike.length)+" HIV and AIDS records first posted August 31, 2001",spike),
-    button(v.all ? "Show leading eight" : "Show all "+groups.length+" groups",{all:!v.all},v.all,"all-conditions"),
+    toggle,
     h("div",{class:"periods"},split(data.dated).map((rows,i) => h("b",{},ranges[i].join("–")," · ",count(rows.length)," studies"))),
-    ...(v.all ? groups : groups.slice(0,8)).map(g => h("div",{class:"condition"},
-      h("h3",{},g.name),
-      h("div",{class:"opposed","aria-hidden":"true"}, g.periods.map(rows => h("div",{},h("i",{style:{width:100*rows.length/max+"%"}})))),
-      h("div",{class:"counts"},g.periods.map((rows,i) => detail(count(rows.length)+" in "+ranges[i].join("–"),rows))))),
+    ...groups.slice(0,8).map(row), more,
     p("Ordered by recent postings. A study counts once per matched condition family and may appear in several. The groups cover selected terms, not every condition. Breast cancer here requires a breast or mammary term and a tumor term. The early-ending comparison also includes named subtypes.")];
 }
 
@@ -106,11 +120,11 @@ const tabs = Object.entries(views).map(([key,label]) => button(label,{view:key},
 const content = h("div");
 app.append(h("nav",{"aria-label":"Study comparisons"},tabs), content);
 // A keyboard reader can tab to the listings while this view loads.
-function replaceView(...nodes) {
+function replaceContent(parent,...nodes) {
   const target = document.activeElement;
   const external = target?.matches(":focus-visible") && !app.contains(target);
   const before = external && target.getBoundingClientRect();
-  content.replaceChildren(...nodes);
+  parent.replaceChildren(...nodes);
   if (before && before.bottom > 0 && before.top < innerHeight && document.activeElement === target) {
     const after = target.getBoundingClientRect();
     if (after.top >= innerHeight || after.bottom <= 0) target.scrollIntoView({block:"nearest",behavior:"instant"});
@@ -127,14 +141,18 @@ async function render(v) {
     if (view !== previous || content.hasAttribute("aria-busy")) {
       // Keep navigation focused, but retire the old view before awaiting its replacement.
       content.setAttribute("aria-busy","true");
-      replaceView(p("Loading study comparison…"));
+      setConditionRange = null;
+      replaceContent(content,p("Loading study comparison…"));
       const fetched = await get(url);
       if (turn !== own) return;
       current = view === "recruiting" ? fetched.studies : cohorts(fetched);
+    } else if (view === "conditions" && setConditionRange) {
+      setConditionRange(v.all);
+      return;
     }
     const body = view === "recruiting" ? recruitment(current,v) : view === "early" ? early(current,v) : conditions(current,v);
     const focus = content.contains(document.activeElement) && document.activeElement.id;
-    replaceView(
+    replaceContent(content,
       ...body.filter(Boolean), h("p",{class:"source"},"Source · ClinicalTrials.gov · Delaware Valley sites · ",h("a",{href:url},"Data for this view")));
     content.removeAttribute("aria-busy");
     if (!app.isConnected) { host.append(app); ready(app,state); }
@@ -145,7 +163,8 @@ async function render(v) {
     if (turn !== own) return;
     if (!app.isConnected) return fail(app,error);
     previous = "";
-    replaceView(p("Study comparison unavailable. Choose a view to retry or browse the listings below."));
+    setConditionRange = null;
+    replaceContent(content,p("Study comparison unavailable. Choose a view to retry or browse the listings below."));
     content.removeAttribute("aria-busy");
   }
 }

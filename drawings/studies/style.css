@@ -1,7 +1,7 @@
 .app { --rust: light-dark(#993c23,#ffac94); --ink: var(--viz-1); --ice: light-dark(#dce3f7,#384571); padding: 16px 0 20px; margin: 12px 0; border-block: 1px solid var(--viz-grid); }
 .app nav, .controls, .legend { display:flex; align-items:baseline; gap: .4rem 1rem; flex-wrap:wrap; }
 .app button, .app select, .app summary { background:none; color:var(--ink); padding:4px 0; cursor:pointer; border:0; font-weight:500; max-width:100%; }
-.app button[aria-pressed=true], .app select { border-bottom:2px solid var(--ink); }
+.app button[aria-pressed=true], .app button[aria-expanded=true], .app select { border-bottom:2px solid var(--ink); }
 .app button:hover, .app summary:hover { text-decoration:underline; }
 .app h2 { font-size:clamp(1.65rem,4vw,2.375rem); margin:16px 0 10px; letter-spacing:-.035em; }
 .app h3 { font-size:1.12rem; color:var(--ink); }
