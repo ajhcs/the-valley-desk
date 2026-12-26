@@ -1,0 +1,12 @@
+[Unit]
+Description=Check The Valley Desk public research directory
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=90
+WorkingDirectory=/workspace/build/builderbob/tvd-directory-uptime
+ExecStart=/usr/bin/python3 -I -B directory_uptime.py latest.json
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal

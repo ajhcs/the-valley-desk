@@ -1,0 +1,10 @@
+[Unit]
+Description=Check The Valley Desk every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:02/10:00 UTC
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
