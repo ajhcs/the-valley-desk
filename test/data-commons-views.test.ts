@@ -84,6 +84,49 @@ test("a latitude and longitude lands inside its own county on the map", () => {
   assert.ok(mapPoint(39.9526, -75.1652).x < mapPoint(40.2206, -74.7597).x && mapPoint(39.9526, -75.1652).y > mapPoint(40.2206, -74.7597).y);
 });
 
+test("the Commons API example opens the same short sleep query as JSON and CSV", async t => {
+  const { db, get } = commons();
+  t.after(() => db.close());
+  db.exec(`BEGIN;
+    INSERT INTO measures SELECT 'cdc-swc5-untb/sleep-ageadjprv', dataset_id, label, unit, topic, source_field,
+      geo_types, period_start, period_end, n FROM measures WHERE id='cdc-swc5-untb/sleep';
+    UPDATE observations SET measure_id='cdc-swc5-untb/sleep-ageadjprv' WHERE measure_id='cdc-swc5-untb/sleep';
+    COMMIT;`);
+  const landing = await (await get("/discover/data")).text();
+  const snippet = landing.match(/<details class="commons-disclosure" id="api">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(snippet);
+  assert.match(snippet, /href="\/api\/openapi\.json"/);
+  assert.match(snippet, /<pre tabindex="0" role="region" aria-label="Short sleep query with curl">/);
+  const examples = Array.from(snippet.matchAll(/href="(\/api\/data\/v1\/observations\?[^"]+)"/g),
+    m => new URL(m[1].replaceAll("&amp;", "&"), "https://example.org"));
+  assert.equal(examples.length, 2);
+  assert.equal(examples[1].searchParams.get("format"), "csv");
+  const csv = await get(examples[1].pathname + examples[1].search);
+  const json = await get(examples[0].pathname + examples[0].search);
+  assert.equal(csv.status, 200);
+  assert.equal(json.status, 200);
+  examples[1].searchParams.delete("format");
+  assert.equal(examples[0].href, examples[1].href);
+  const params = examples[0].searchParams;
+  assert.deepEqual(JSON.parse(params.get("filters")!).content.map((f: { content: { value: unknown } }) => f.content.value),
+    ["cdc-swc5-untb/sleep-ageadjprv", ["42017", "34007"]]);
+  assert.equal(params.get("fields"), "geo_name,period,value,low,high,unit,value_status,dataset_id");
+  const lines = (await csv.text()).trim().split("\r\n");
+  assert.equal(lines[0], params.get("fields"));
+  const rows = (await json.json()).observations;
+  assert.deepEqual(rows.map((r: { value: number }) => r.value), [40.8, 39.9, 38.6, 37.5]);
+  assert.deepEqual(lines.slice(1).map(line => Number(line.split(",")[2])), rows.map((r: { value: number }) => r.value));
+  assert.ok(lines.slice(1).every(line => line.endsWith(",%,reported,regional:cdc-swc5-untb")));
+  assert.match(snippet, /age-adjusted percentages.*95% confidence interval.*value_status/);
+
+  // The same blank cells can describe two different reporting decisions.
+  db.exec(`UPDATE observations SET value=NULL, low=NULL, high=NULL, suppressed=(period='2022')
+    WHERE measure_id='cdc-swc5-untb/sleep-ageadjprv' AND geo_id='county:34007'`);
+  const missing = await (await get(examples[0].pathname + examples[0].search + "&format=csv")).text();
+  assert.match(missing, /Camden,2021,,,,%,not_reported,regional:cdc-swc5-untb/);
+  assert.match(missing, /Camden,2022,,,,%,suppressed,regional:cdc-swc5-untb/);
+});
+
 test("the commons opens on the explorer with its tools, and reads no data to do it", async (t) => {
   const { db, get } = commons();
   t.after(() => db.close());

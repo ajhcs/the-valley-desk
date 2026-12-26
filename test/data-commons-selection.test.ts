@@ -194,6 +194,10 @@ test("large encoded selections replay through POST with the same page, detail an
   assert.equal(body.post_api, base + "observations");
   const replay = (data: object) => api(body.post_api, post(JSON.stringify(data)));
   assert.deepEqual(await (await replay(body.post_body)).json(), body);
+  const clamped = await (await replay({ ...request, size: 1001 })).json();
+  assert.equal(clamped.post_body.size, 1000);
+  assert.equal(clamped.post_body.size, clamped.size);
+  assert.deepEqual(await (await replay(clamped.post_body)).json(), clamped);
   const detail = await (await replay({...body.post_body, fields: undefined})).json();
   assert.equal(detail.observations[0].geo_id, "county:34005");
   const csv = await replay({...body.post_body, format: "csv"});

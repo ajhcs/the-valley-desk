@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { z } from "zod";
+import { reportingUnit, respiratoryAreas, waterSites } from "../src/data/commons-units";
 import worker from "../worker.js";
 import { openApiDocument, openApiPath } from "../src/ingest/public-directory-openapi";
 import { jsonAlternate } from "../src/ingest/public-directory-page";
@@ -42,6 +44,102 @@ function handlerParameters() {
   return [...read].filter((name) => !pageOnly.has(name)).sort();
 }
 
+test("every public Commons index entry has a documented path and matching client parameters", async () => {
+  const filing = JSON.parse(readFileSync("scripts/filing-index/release.json", "utf8")).version.revision;
+  const base = "/api/data/v1";
+  const page = async (enabled: boolean) => {
+    const response = await worker.fetch(new Request(origin + base), {
+      ...env, VALLEY_DATA_DB: { prepare() { throw Error("The index should require no queries"); } },
+      ...(enabled && { VALLEY_FILING_INDEX_RELEASE: filing }),
+    }, {});
+    assert.equal(response.status, 200);
+    return response.json() as Promise<{ openapi: string; endpoints: Record<string, string> }>;
+  };
+  const index = await page(true);
+  assert.equal(index.openapi, origin + openApiPath);
+  assert.equal(index.endpoints.filing_index, origin + base + "/filing-index");
+  const withoutIndex = { ...index.endpoints };
+  delete withoutIndex.filing_index;
+  assert.deepEqual((await page(false)).endpoints, withoutIndex);
+  const advertised = new Set<string>();
+  for (const href of Object.values(index.endpoints)) {
+    const url = new URL(href);
+    assert.equal(url.origin, origin);
+    const path = decodeURIComponent(url.pathname);
+    advertised.add(path);
+    const operation = doc.paths[path]?.get;
+    assert.ok(operation, path);
+    for (const key of url.searchParams.keys()) {
+      assert.ok(operation.parameters?.some((p: any) => p.name === key && p.in === "query"), path + "?" + key);
+    }
+  }
+  // Keep the extraction interface separate from private, legacy and presentation routes.
+  assert.equal(advertised.size, 31);
+  const expected = [base, ...advertised, ...[
+    "explorer", "hospitals/{id}", "hospitals/{id}/contract-pharmacies", "counties/{county}", "340b/dsh",
+    "340b/entities/{id}", "340b/entities/{id}/contract-pharmacies", "codes/{system}/{code}", "drug-prices/{drug}",
+    "drug-prices/{drug}/{file}", "graphics/{slug}", "graphics/{slug}/{edition}", "answers/{slug}", "answers/{slug}/{edition}",
+  ].map(path => base + "/" + path)];
+  assert.deepEqual(Object.keys(doc.paths).filter(path => !path.startsWith("/api/directory/")).sort(), expected.sort());
+  assert.deepEqual(Object.keys(doc.paths).filter(path => doc.paths[path].post).sort(), [base + "/observations", base + "/places"]);
+  for (const path of expected) {
+    for (const op of Object.values(doc.paths[path]) as any[]) {
+      const parameters = op.parameters ?? [];
+      const names = parameters.map((p: any) => p.in + " " + p.name);
+      assert.equal(new Set(names).size, names.length, path);
+      const keys = parameters.filter((p: any) => p.in === "path");
+      assert.ok(keys.every((p: any) => p.required), path);
+      assert.deepEqual(keys.map((k: any) => k.name).sort(), [...path.matchAll(/\{([^}]+)\}/g)].map(m => m[1]).sort(), path);
+      assert.ok(op.responses[200], path);
+      // Answer editions are static and stay available without a database binding.
+      if (!path.startsWith(base + "/answers")) assert.ok(op.responses[503], path);
+    }
+  }
+  // A reference through /properties/.../items can emit an invalid indexed access on optional arrays.
+  for (const ref of JSON.stringify(doc).matchAll(/"#\/components\/schemas\/([^"]+)"/g)) {
+    assert.ok(Object.hasOwn(doc.components.schemas, ref[1]), ref[1]);
+  }
+});
+
+test("billing context distinguishes sections, paged collections and scalar item values", () => {
+  const response = doc.paths["/api/data/v1/code-context"].get.responses[200];
+  // Zod resolves JSON Schema $defs, while OpenAPI references components by name.
+  const root = { ...response.content["application/json"].schema, $defs: doc.components.schemas };
+  const schema = z.fromJSONSchema(JSON.parse(JSON.stringify(root).replaceAll("#/components/schemas/", "#/$defs/")));
+  const section = "county-burden";
+  const address = { section, collection: "cancer" };
+  const items = ["All Races", ["A", "B"], { count: 2 }, null, 0, false].map((item, i) => ({ key: String(i), item }));
+  assert.ok(schema.safeParse({ sections: { [section]: { collections: { cancer: items.length } } } }).success);
+  assert.ok(schema.safeParse({ section, collections: { cancer: items.length } }).success);
+  for (const row of items) assert.ok(schema.safeParse({ ...address, ...row }).success, row.key);
+  assert.ok(schema.safeParse({ ...address, items, next: null, next_after: null }).success);
+  assert.equal(schema.safeParse({ ...address, key: "race" }).success, false);
+  assert.equal(schema.safeParse({ ...address, items, next: null }).success, false);
+});
+
+test("source reporting units travel with the data in generated clients", () => {
+  const schemas = doc.components.schemas;
+  const observations = schemas.CommonsObservations.properties;
+  const places = schemas.GeographyPlaces.properties;
+  assert.deepEqual(observations.observations.items.properties.health_service_area.type, ["string", "null"]);
+  for (const fields of [observations.sources.items.properties, schemas.GeographyPlaceSource.properties]) {
+    assert.equal(fields.reporting_unit.$ref, "#/components/schemas/CommonsReportingUnit");
+    assert.ok(fields.source_url && fields.provenance && fields.citation);
+  }
+  assert.equal(places.sources.items.$ref, "#/components/schemas/GeographyPlaceSource");
+  const schema = z.fromJSONSchema(schemas.CommonsReportingUnit);
+  for (const dataset of [respiratoryAreas, waterSites]) {
+    const rule = reportingUnit(dataset)!;
+    assert.ok(schema.safeParse(rule).success);
+    assert.equal(rule.county_sum_valid, false);
+    const { identity, ...missing } = rule;
+    assert.ok(identity);
+    assert.equal(schema.safeParse(missing).success, false);
+  }
+  const params = doc.paths["/api/data/v1/provenance"].get.parameters;
+  assert.ok(params.find((p: any) => p.name === "period").allowEmptyValue);
+});
+
 test("the OpenAPI document lists every /api/directory route the code defines", async () => {
   const literals = new Set<string>();
   for (const file of sources("src")) {
@@ -50,10 +148,6 @@ test("the OpenAPI document lists every /api/directory route the code defines", a
   // The operator notification endpoint is private and served by its own handler.
   literals.delete(directoryNotificationPath);
   assert.ok(literals.size >= 6, "found the route constants");
-  // Outside /api/directory/, the document may describe only the routes allowed here.
-  const allowedElsewhere = ["/api/data/v1/measures", "/api/data/v1/observations", "/api/data/v1/provenance", "/api/data/v1/search", "/api/data/v1/resolve", "/api/data/v1/datasets", ...["graphics", "answers"].flatMap(name =>
-    ["", "/{slug}", "/{slug}/{edition}"].map(suffix => "/api/data/v1/" + name + suffix))].sort();
-  assert.deepEqual(Object.keys(doc.paths).filter((path) => !path.startsWith("/api/directory/")).sort(), allowedElsewhere);
   const documented = Object.keys(doc.paths).filter((path) => path.startsWith("/api/directory/")).sort();
   const expected = [...literals].flatMap((path) => (path.endsWith("/listings") ? [path] : [path, path + "/{id}"])).sort();
   expected.push("/api/directory/drawings/journals", "/api/directory/drawings/studies", "/api/directory/drawings/studies/cohorts");
@@ -169,7 +263,9 @@ test("the clinical study schema describes the stored registry detail and leaves 
   for (const name of ["sponsor", "enrollment", "sites_total", "countries_total", "age", "sex", "healthy_volunteers", "interventions", "design",
     "start", "primary_completion", "completion", "why_stopped", "has_results", "collaborators", "conditions_mesh", "primary_outcomes",
     "lead_regional", "stale_recruiting", "topic", "topic_assigned_by"]) assert.ok(study[name], name);
-  assert.deepEqual(Object.keys(study.sites.items.properties).sort(), ["city", "county", "display_name", "facility", "kind", "state", "status", "zip"]);
+  assert.equal(study.sites.items.$ref, "#/components/schemas/ClinicalStudySite");
+  assert.deepEqual(study.matching_sites.items, study.sites.items);
+  assert.deepEqual(Object.keys(doc.components.schemas.ClinicalStudySite.properties).sort(), ["city", "county", "display_name", "facility", "kind", "state", "status", "zip"]);
   for (const name of ["eligibility", "contacts", "investigators", "conditions_mesh_ancestors", "topic_basis"]) assert.ok(!(name in study), name);
 });
 

@@ -556,6 +556,7 @@ const priceSchema = {
   ],
 };
 
+const measuresPerPage = 50;
 const dataTools: Tool[] = [
   {
     name: "find_record_sources",
@@ -621,16 +622,23 @@ const dataTools: Tool[] = [
         topic: text("Exact topic name, from a previous result."),
         geo_type: { type: "string", description: "Only measures available at this geography level.", enum: geoTypes },
         dataset_id: text("Only measures from this regional dataset id, such as regional:cdc-swc5-untb."),
-        page: { type: "integer", description: "Result page, 50 measures per page.", minimum: 1, maximum: 100 },
+        page: {
+          type: "integer", description: `Result page, ${measuresPerPage} measures per page. Follow next_page until it is null.`,
+          minimum: 1, maximum: Math.floor(Number.MAX_SAFE_INTEGER / measuresPerPage),
+        },
       },
       additionalProperties: false,
     },
-    outputSchema: { type: "object", properties: { total: { type: "integer" }, measures: { type: "array", items: { type: "object" } }, datasets_url: { type: "string" } }, required: ["total", "measures"] },
+    outputSchema: objectOf({
+      total: countField, measures: arrayOf(objectField), page: { type: "integer", minimum: 1 },
+      next_page: { type: ["integer", "null"], description: "Use this page with the same filters. Null ends the list." },
+      datasets_url: stringField,
+    }, "total", "measures", "page", "next_page", "datasets_url"),
     run: (args, context) => guarded(async () => {
       const page = Number(args.page ?? 1);
-      const found = await findMeasures(data(context), { q: args.query as string | undefined, topic: args.topic as string | undefined, geo_type: args.geo_type as string | undefined, dataset_id: args.dataset_id as string | undefined, size: 50, from: (page - 1) * 50 });
+      const found = await findMeasures(data(context), { q: args.query as string | undefined, topic: args.topic as string | undefined, geo_type: args.geo_type as string | undefined, dataset_id: args.dataset_id as string | undefined, size: measuresPerPage, from: (page - 1) * measuresPerPage });
       return {
-        total: found.total,
+        total: found.total, page, next_page: page * measuresPerPage < found.total ? page + 1 : null,
         measures: found.measures.map((m) => ({ id: m.id, label: m.label, dataset_id: m.dataset_id, dataset: m.dataset_title, unit: m.unit, topic: m.topic, geo_types: m.geo_types, period_start: m.period_start, period_end: m.period_end, source_field: m.source_field, ...(m.uncertainty && { uncertainty: m.uncertainty }), values: m.n, url: context.origin + commonsPath + "?measure=" + encodeURIComponent(m.id) })),
         datasets_url: context.origin + commonsApi + "/datasets",
       };

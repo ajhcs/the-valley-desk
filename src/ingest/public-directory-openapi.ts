@@ -1,6 +1,8 @@
 // The public directory JSON API, described once. The OpenAPI document at /api/openapi.json and the
 // REST section of /discover/connect are both built from these tables, and
 // test/directory-openapi.test.ts fails when a route or query parameter the handler reads is missing.
+import { commonsPaths, commonsSchemas } from "./commons-openapi/index";
+import { exportHeaders, requiredSourceFields, sourceFields } from "./commons-openapi/shared";
 import { graphicCorrectionSchema } from "../data/graphic-correction";
 import { counties } from "./public-directory-data";
 import { serverVersion } from "../assistant/version";
@@ -126,17 +128,20 @@ const evidence = {
 };
 
 const schemas = {
-  Error: record({ error: { type: "string", description: "A code such as directory_unavailable, publication_not_found or publication_removed." } }, ["error"]),
+  Error: record({
+    error: { type: "string", description: "A code such as directory_unavailable, publication_not_found or publication_removed." },
+    message: { type: "string", description: "Details such as the rejected filter, when available." },
+  }, ["error"]),
   Page: {
     type: "object",
-    description: "Fields every list response carries beside its records.",
+    description: "Fields carried by paginated lists. The unpaginated projects catalog omits them.",
     properties: {
       page: { type: "integer" },
       page_size: { type: "integer", const: directoryPageSize },
-      total: { type: "integer", description: "Matching works. Versions of one paper count once." },
+      total: { type: "integer", description: "Matching works when counted in full. Versions of one paper count once. For capped searches this is a record threshold and cannot establish the number of distinct works." },
       record_total: { type: "integer", description: "Matching records." },
-      total_is_lower_bound: { type: "boolean", description: "Present and true when a text search stopped counting at 2,000." },
-      total_pages: { type: "integer" },
+      total_is_lower_bound: { type: "boolean", description: "True for a capped text search. Counts stop at 2,000 matching records. Where supported, use sort=activity for a complete count." },
+      total_pages: { type: "integer", description: "Last available page. Stop here even if the page is full. Higher page numbers repeat the final page." },
     },
     required: ["page", "page_size", "total", "record_total", "total_pages"],
   },
@@ -150,12 +155,26 @@ const schemas = {
       language: nullable("string"),
       license: nullable("string"),
       license_note: { ...nullable("string"), description: "Where the license was read, or that the repository states none." },
-      institution: { type: "string" },
-      county: { type: "string" },
+      institution: nullable("string"),
+      county: nullable("string"),
       ...evidence,
-      pushed: { type: "string", description: "Source date: last code push." },
-      created: { type: "string", description: "Source date: GitHub creation." },
-      added,
+      connection: { ...evidence.connection, ...nullable("string") },
+      description: nullable("string"),
+      owner: record({ login: { type: "string" }, name: nullable("string"), kind: { type: "string", enum: ["organization", "user"] } }, ["login"]),
+      lab: nullable("string"),
+      homepage: { type: "string" },
+      stars: nullable("integer"),
+      archived: nullable("boolean"),
+      topics: { anyOf: [strings, { type: "null" }] },
+      paper: { type: "string", description: "Source paper URL." },
+      papers: { type: "array", items: record({
+        title: nullable("string"), url: { type: "string" }, doi: nullable("string"), year: nullable("integer"), venue: nullable("string"),
+      }, []) },
+      pushed: sourceDate("last code push."),
+      created: sourceDate("GitHub creation."),
+      updated: sourceDate("repository update."),
+      checked: { ...evidence.checked, ...nullable("string") },
+      added: { ...added, ...nullable("string") },
     },
     ["id", "name", "code"],
   ),
@@ -166,7 +185,14 @@ const schemas = {
       type: { type: "string" },
       venue: nullable("string"),
       published: sourceDate("when the paper appeared."),
-      authors: { type: "array", items: { type: "object", properties: { name: { type: "string" },
+      doi: nullable("string"), pmid: nullable("string"), pmcid: nullable("string"), arxiv: nullable("string"),
+      open_access: { type: ["object", "null"], properties: {
+        status: nullable("string"), license: nullable("string"), url: nullable("string"),
+      } },
+      preprint_of: { ...nullable("string"), description: "Directory ID of the visible preprint linked to this paper." },
+      published_as: { ...nullable("string"), description: "Directory ID of the visible publication linked to this preprint." },
+      authors: { type: "array", items: { type: "object", properties: {
+        name: { type: "string" }, orcid: nullable("string"), regional: { type: "boolean" },
         institutions: { ...strings, description: "Directory institutions named in this author's own affiliations." } } } },
       author_count: { type: "integer", description: "Total byline size. Up to 200 authors are listed in full." },
       topic: { type: "string" },
@@ -183,28 +209,32 @@ const schemas = {
       ...evidence,
       url: { type: "string", description: "Publisher URL." },
       projects: { ...strings, description: "Software project ids the paper releases." },
+      linked_projects: { ...strings, description: "Publication detail only. Additional repository IDs linked in the text, excluding released software." },
+      datasets: { ...strings, description: "Publication detail when datasets are enabled. Up to 50 dataset IDs. Check each dataset's paper_provenance for the relation." },
       retracted: { type: "boolean" },
       added,
     },
     ["id", "title", "label"],
   ),
+  ClinicalStudySite: { type: "object", properties: {
+    facility: { type: "string", description: "Public site label. Person, placeholder and ambiguous legacy labels are withheld. Raw facility text is no longer returned." }, city: { type: "string" }, state: { type: "string" },
+    zip: { type: "string" }, county: { type: "string" }, status: { ...nullable("string"), description: "Status at this site in the checked registry record. Null means unavailable. No separate site verification date is collected." },
+    kind: { type: "string", enum: ["placeholder", "person", "office"], description: "Present only when the registry named a placeholder, a person or an office. Absent for a named site." },
+    display_name: { type: "string", description: "Same public label as facility." },
+  } },
   ClinicalStudy: record(
     {
       id: { type: "string", description: "NCT number." },
       title: { type: "string" },
       type: { type: "string" },
       status: { type: "string", description: "Overall registry status for the study." },
+      phases: { ...strings, description: "Study phases reported by the registry." },
       first_posted: sourceDate("first registry posting."),
       last_updated: sourceDate("latest registry update for the entire record. Neither this date nor checked verifies local availability."),
       conditions: strings,
-      sites: { type: "array", items: { type: "object", properties: {
-        facility: { type: "string", description: "Public site label. Person, placeholder and ambiguous legacy labels are withheld. Raw facility text is no longer returned." }, city: { type: "string" }, state: { type: "string" },
-        zip: { type: "string" }, county: { type: "string" }, status: { ...nullable("string"), description: "Status at this site in the checked registry record. Null means unavailable. No separate site verification date is collected." },
-        kind: { type: "string", enum: ["placeholder", "person", "office"], description: "Present only when the registry named a placeholder, a person or an office. Absent for a named site." },
-        display_name: { type: "string", description: "Same public label as facility." },
-      } } },
+      sites: { type: "array", items: ref("ClinicalStudySite") },
       matching_sites: { type: "array", description: "On filtered study lists, the subset of sites matching county, site and local_recruiting together. The full sites list is retained.",
-        items: { $ref: "#/components/schemas/ClinicalStudy/properties/sites/items" } },
+        items: ref("ClinicalStudySite") },
       sponsor: { type: "object", description: "Lead sponsor.", properties: { name: { type: "string" }, class: { type: "string" } } },
       enrollment: { type: ["object", "null"], properties: { count: { type: "integer" }, type: nullable("string") } },
       sites_total: { type: "integer", description: "Registry sites in all countries. The sites list holds the Delaware Valley sites." },
@@ -241,7 +271,14 @@ const schemas = {
       accessions: strings,
       url: { type: "string", description: "Repository URL." },
       released: sourceDate("release by the repository."),
-      papers: strings,
+      registered: { type: "string", format: "date", description: "Source registration date when a release date is unavailable." },
+      topic: { type: "string" },
+      size: nullable("string"), format: nullable("string"), license: nullable("string"),
+      papers: { ...strings, description: "Publication identifiers, which can include alternate identifiers for the same paper." },
+      paper_provenance: {
+        type: "array", description: "Check the recorded relation before attributing a dataset to a paper.",
+        items: record({ paper: { type: "string" }, relation: { type: "string", enum: ["produced", "linked"] } }, ["paper", "relation"]),
+      },
       ...evidence,
       added,
     },
@@ -362,11 +399,15 @@ const provenanceOperation = {
   get: {
     operationId: "dataProvenance",
     summary: "Trace a Data Commons value or measure: release, native source row, transformation, limits, earlier versions and valid comparisons",
-    parameters: provenanceParameters.map(({ name, description, example }) => ({ name, in: "query", description, schema: { type: "string" }, ...(example ? { example } : {}) })),
+    parameters: provenanceParameters.map(({ name, description, example }) => ({
+      name, in: "query", description, schema: { type: "string" },
+      ...(name === "period" ? { allowEmptyValue: true } : {}), ...(example ? { example } : {}),
+    })),
     responses: {
-      200: { description: "Provenance for the measure, value or dataset.", headers: corsHeader, content: json({ type: "object" }) },
+      200: { description: "Provenance for the measure, value or dataset.", headers: corsHeader, content: json(ref("CommonsProvenance")) },
       400: failure("A parameter is unknown or malformed."),
       404: failure("No measure or dataset with that ID."),
+      429: failure("Too many requests. Wait a minute before trying again."),
       503: failure("The data commons could not answer."),
     },
   },
@@ -498,16 +539,16 @@ const observationSchemas = {
       ...context, dataset_id: textField, measure: textField, topic: textField, geo_name: textField, geo_type: textField,
       geo_code: textField, county: nullable("string"), county_fips: nullable("string"), fiscal_end_year: nullable("string"),
       value: nullable("number"), low: nullable("number"), high: nullable("number"), suppressed: { type: "integer" },
+      health_service_area: { ...nullable("string"), description: "Default columns for NJ emergency department activity. Several counties select one area. Count each area once per measure and period." },
     }, ["dataset_id"])),
     observation_context: listOf(fields({ index: integer, ...context })),
     sources: listOf(record({
-      id: textField, citation: textField, notice: textField, provenance: { ...textField, format: "uri-reference" },
-      release: fields({ id: textField, edition: nullable("string"), loaded: textField, recorded_by: textField }),
+      ...sourceFields,
       uncertainty: {
         ...fields({ ...uncertaintyFields, measure_ids: strings }),
         description: "Meaning of low and high when reported, only for the named measures on this page. Join by dataset_id and measure_id. For projections use observation_context for the measure ID. Other ranges can have different meanings.",
       },
-    }, ["id", "provenance"])),
+    }, requiredSourceFields)),
     selection: ref("ObservationQuery"), page_api: uri, detail_api: uri, post_api: uri, post_body: ref("ObservationQuery"),
     facets: { type: "object", description: facetNote, additionalProperties: { ...listOf(fields({ key: {}, n: integer })), maxItems: 50 } },
     facets_truncated: { ...strings, description: "Fields with more groups than shown. Omitted when no groups were truncated." },
@@ -517,7 +558,7 @@ const observationSchemas = {
 const observationResponses = {
   200: {
     description: "Full JSON rows include provenance. With fields, match observation_context by zero-based index. Replay page_api or open detail_api for all columns. For long URLs send post_body to post_api. CSV has no context array.",
-    headers: corsHeader, content: { ...json(ref("CommonsObservations")), "text/csv": { schema: textField } },
+    headers: { ...corsHeader, ...exportHeaders }, content: { ...json(ref("CommonsObservations")), "text/csv": { schema: textField } },
   },
   400: failure("Invalid query. Use /api/data/v1/provenance for flat value selectors and release lookups."),
   429: failure("Too many queries. Retry in one minute."),
@@ -530,11 +571,12 @@ const observationPaths = {
     parameters: [
       { ...query("q", "Each of the first eight terms (runs of letters or digits) must appear somewhere in the label, dataset title or topic. Later terms are ignored. A single ASCII letter or digit must stand alone among ASCII letters and digits, so C does not match cases. Other terms match substrings. Only ASCII case matching is reliable. Blank or omitted q applies no text filter. Nonblank q without terms matches nothing. Check the label and ID."), example: "sleep" },
       query("topic", "Topic or topic group."), query("dataset_id", "Exact regional dataset ID."), query("geo_type", "Geography level, e.g. county."),
-      query("size", "Page size, clamped to 1–200.", { ...integer, minimum: 1, maximum: 200, default: 50 }),
-      query("from", "Zero-based offset, clamped to 0–5000.", { ...integer, maximum: 5000, default: 0 }),
+      query("size", "Positive page size. At most 200 measures per response.", { ...integer, minimum: 1, maximum: Number.MAX_SAFE_INTEGER, default: 50 }),
+      query("from", "Zero-based offset. Advance by the number of measures returned until you reach total.", { ...integer, minimum: 0, maximum: Number.MAX_SAFE_INTEGER, default: 0 }),
     ],
     responses: {
       200: { description: "Use measures[].id as measure_id.", headers: corsHeader, content: json(ref("CommonsMeasures")) },
+      400: failure("Invalid or repeated size or from parameter."),
       503: failure("The Data Commons is temporarily unavailable."),
     },
   } },
@@ -647,17 +689,17 @@ export function openApiDocument(origin: string) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "The Valley Desk directory API",
+      title: "The Valley Desk directory and Data Commons API",
       version: serverVersion,
       summary: "Read-only JSON for healthcare research and regional public data connected to the nine-county Delaware Valley.",
       description:
-        `Public, read-only and unauthenticated. Every response allows any origin (Access-Control-Allow-Origin: *), and OPTIONS answers CORS preflight. Directory listing routes return ${directoryPageSize} records a page; the page size is fixed. Directory listings are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. Use /api/data/v1/measures to find IDs for /api/data/v1/observations. Check /api/data/v1/answers separately for dated findings and evidence files, including ACS C27016 health insurance by poverty level (poverty-insurance/2020-2024, counties.csv) and Philadelphia city overdose counts (overdoses/2026-05-11, counts.csv). See /api/data/v1/graphics for comparisons. Follow each api link to cite an edition. Directory drawings depend on visible source collections. Agents can also use the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
+        `Read-only. Start at /api/data/v1 for the Data Commons index. Public JSON routes allow cross-origin reads without credentials. The optional filing index requires a same-origin browser request. Check the source license, citation and notice on each dataset before reuse. Directory listing routes return ${directoryPageSize} records a page; the page size is fixed. Directory listings are not cached, so a removal takes effect on the next request. Source dates (published, pushed, last_updated, released, publisher_updated, publisher_created) are the dates the work's own sources record; added is only the date a record was added to the directory. Use /api/data/v1/measures to find IDs for /api/data/v1/observations. Check /api/data/v1/answers separately for dated findings and evidence files, including ACS C27016 health insurance by poverty level (poverty-insurance/2020-2024, counties.csv) and Philadelphia city overdose counts (overdoses/2026-05-11, counts.csv). See /api/data/v1/graphics for comparisons. Follow each api link to cite an edition. Directory drawings depend on visible source collections. Agents can also use the MCP server at ${origin}/mcp. The values inside the regional datasets have their own query API at ${origin}/api/data/v1, described by ${origin}/api/data/v1/_mapping.`,
       license: { name: "MIT", identifier: "MIT" },
     },
     externalDocs: { description: "Setup for assistants and the REST API", url: origin + "/discover/connect#rest" },
     servers: [{ url: origin }],
-    paths: { ...discoveryPaths, ...observationPaths, ...comparisonPaths, ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
-    components: { schemas: { ...schemas, ...discoverySchemas, ...observationSchemas, ...comparisonSchemas } },
+    paths: { ...commonsPaths, ...discoveryPaths, ...observationPaths, ...comparisonPaths, ...Object.fromEntries(directoryApiRoutes.map((route) => [route.path, operation(route)])), "/api/data/v1/provenance": provenanceOperation },
+    components: { schemas: { ...schemas, ...commonsSchemas, CommonsInterval: fields(uncertaintyFields), ...discoverySchemas, ...observationSchemas, ...comparisonSchemas } },
   };
 }
 
@@ -667,7 +709,7 @@ export function serveOpenApi(request: Request, origin: string) {
   if (request.method !== "GET" && !head) {
     return new Response(null, { status: 405, headers: { ...directoryApiCors, allow: "GET, HEAD, OPTIONS", "cache-control": "no-store" } });
   }
-  return new Response(head ? null : JSON.stringify(openApiDocument(origin), null, 2), {
+  return new Response(head ? null : JSON.stringify(openApiDocument(origin)), {
     headers: {
       ...directoryApiCors,
       "content-type": "application/json; charset=utf-8",

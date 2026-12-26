@@ -6,6 +6,7 @@ import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-tele
 import { commonsVersion } from "./commons-version";
 import type { ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
+import { openApiPath } from "../ingest/public-directory-openapi";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
 import { noProjects } from "../ingest/public-directory-data";
 import { externalLink, html, partialDate } from "../ingest/public-directory-ui";
@@ -76,7 +77,7 @@ const observationsExample = {
       { op: "in", content: { field: "county", value: ["Bucks", "Camden"] } },
     ],
   },
-  fields: ["geo_name", "period", "value", "low", "high"],
+  fields: ["geo_name", "period", "value", "low", "high", "unit", "value_status"],
   sort: ["value:desc"],
 };
 
@@ -280,7 +281,8 @@ export async function findMeasures(db: CommonsDb, options: { q?: string; topic?:
     args.push(...words);
   }
   const size = Math.min(Math.max(options.size ?? 50, 1), 200);
-  const from = Math.min(Math.max(options.from ?? 0, 0), options.catalog ? Number.MAX_SAFE_INTEGER : 5000);
+  // The ranked search window is bounded. Catalog and API offsets must reach the last measure.
+  const from = Math.min(Math.max(options.from ?? 0, 0), options.rankLabel ? 5000 : Number.MAX_SAFE_INTEGER);
   const filter = where.length ? " WHERE " + where.join(" AND ") : "";
   const rankWords = options.rankLabel ? words : [];
   const rank = rankWords.length ? rankWords.map(() => "(lower(m.label) LIKE ?)").join(" + ") + " DESC," : "";
@@ -542,6 +544,7 @@ function index(origin: string, filings: boolean) {
     name: "Valley Data Commons",
     description: "One query layer over the reviewed regional public datasets for the nine-county Delaware Valley. Values are reformatted from each publisher's own data, never changed; every response names its sources, citations and required notices.",
     documentation: origin + commonsPath + "#api",
+    openapi: origin + openApiPath,
     start_here: {
       graphics: origin + commonsApi + "/graphics?q=emergency",
       research_questions: origin + commonsApi + "/answers",
@@ -703,8 +706,21 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
       }
       case "/measures": {
         const p = url.searchParams;
-        const number = (name: string) => p.get(name) ? Number(p.get(name)) : undefined;
-        return json(await findMeasures(db, { q: p.get("q") ?? undefined, topic: p.get("topic") ?? undefined, dataset_id: p.get("dataset_id") ?? undefined, geo_type: p.get("geo_type") ?? undefined, size: number("size"), from: number("from") }));
+        const pageNumber = (name: "size" | "from", minimum: number) => {
+          const values = p.getAll(name);
+          if (values.length > 1) throw new QueryError(`Supply ${name} only once.`);
+          const raw = values[0];
+          if (!raw) return undefined;
+          const n = Number(raw);
+          if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < minimum)
+            throw new QueryError(`${name} must be a whole number from ${minimum} to ${Number.MAX_SAFE_INTEGER}.`);
+          return n;
+        };
+        return json(await findMeasures(db, {
+          q: p.get("q") ?? undefined, topic: p.get("topic") ?? undefined,
+          dataset_id: p.get("dataset_id") ?? undefined, geo_type: p.get("geo_type") ?? undefined,
+          size: pageNumber("size", 1), from: pageNumber("from", 0),
+        }));
       }
       case "/geographies": {
         const type = url.searchParams.get("type");
@@ -1663,12 +1679,14 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const requestedOffset = Number(params.get("measures_from") ?? legacyOffset);
   const measuresFrom = Number.isSafeInteger(requestedOffset) && requestedOffset > 0 ? requestedOffset : 0;
   const searched = Boolean(q || topic || geoType || datasetFilter);
+  const sample = queryLinks("", "observations", observationsExample).page_api;
   const api = `<section id="api" class="record-section"><h2>API</h2>
-        <p>The same data is available as JSON or CSV at <code>${html(origin + commonsApi)}</code>, with filters in the style of the NCI Genomic Data Commons. Start with <a href="${commonsApi}/_mapping">the field mapping</a>, find a measure at <a href="${commonsApi}/measures?q=sleep">/measures</a>, then query values:</p>
-        <pre><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
+        <p>Open the <a href="${commonsApi}">Data Commons index</a> for examples or the <a href="${openApiPath}">OpenAPI 3.1 description</a> for parameters and response fields. To find short sleep estimates, <a href="${commonsApi}/measures?q=sleep">look up the measure</a> and check the <a href="${commonsApi}/_mapping">available filters</a>. You can request JSON or CSV.</p>
+        ${sample ? `<p>For Bucks and Camden counties, <a href="${html(sample)}">open the short sleep estimates as JSON</a> or <a href="${html(sample)}&amp;format=csv" download>download the CSV</a>. The age-adjusted percentages cover adults who sleep less than seven hours a day. Low and high give the 95% confidence interval. Check <code>value_status</code> for missing estimates and use JSON for the source and release.</p>` : ""}
+        <pre tabindex="0" role="region" aria-label="Short sleep query with curl"><code>${html(`curl -s -X POST ${origin}${commonsApi}/observations \\
   -H 'content-type: application/json' \\
   -d '${JSON.stringify(observationsExample)}'`)}</code></pre>
-        <p>AI agents can use the same queries through the MCP tools <code>find_measures</code>, <code>query_data</code>, <code>trace_value</code>, <code>query_places</code>, <code>find_record_sources</code>, <code>query_records</code>, <code>query_history</code>, <code>lookup_codes</code>, <code>query_drug_prices</code> and <code>query_code_context</code> at <a href="/discover/connect">${html(origin)}/mcp</a>.</p>
+        <p><a href="/discover/connect">Connect an assistant</a> to <code>${html(origin)}/mcp</code>. Use <code>find_editions</code> for dated answers or <code>find_measures</code> to explore the catalog. For more than 50 measures, follow <code>next_page</code> with the same filters until it is <code>null</code>. Retrieve the values with <code>query_data</code> and check each source with <code>trace_value</code>.</p>
       </section>`;
   // The commons opens on the explorer. It reads nothing here: its script asks for the cached data set.
   if (view === "explore" || (!searched && view !== "measures")) return explorerView(commonsApi, nonce,

@@ -314,7 +314,7 @@ export function queryLinks(origin: string, entity: Entity, query: QueryRequest) 
   if (page_api.length > 16_384) {
     const post_body = {
       filters: query.filters, fields: query.fields?.join(","), sort: query.sort?.join(","),
-      facets: query.facets?.join(","), from: query.from, size: query.size,
+      facets: query.facets?.join(","), from: query.from, size: query.size === undefined ? undefined : selection.size,
     };
     return { selection, post_api: origin + "/api/data/v1/" + entity, post_body };
   }

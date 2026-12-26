@@ -37,6 +37,25 @@ function fixture(t: test.TestContext) {
   return { sql, context, call, api };
 }
 
+test("find_measures continues beyond 100 pages and marks the last page", async t => {
+  const { sql, call } = fixture(t);
+  sql.exec(`
+    INSERT INTO datasets VALUES('regional:example','Example','Source','https://example.org/','Public Domain',
+      'Cite Example','','observations','2026-12-01',NULL,5050,'1');
+    WITH RECURSIVE ids(n) AS (SELECT 5050 UNION ALL SELECT n-1 FROM ids WHERE n>1)
+    INSERT INTO measures SELECT printf('example/item-%04d',n),'regional:example','Item','people',
+      'Economy','source','["county"]','2025','2025',1 FROM ids;
+  `);
+  const read = (page: number) => call("find_measures", { query: "item", page });
+  const prior = await read(100);
+  assert.deepEqual([prior.total, prior.page, prior.next_page], [5050, 100, 101]);
+  assert.equal(prior.measures.at(-1).id, "example/item-5000");
+  const last = await read(prior.next_page);
+  assert.deepEqual([last.page, last.next_page, last.measures.length], [101, null, 50]);
+  assert.equal(last.measures[0].id, "example/item-5001");
+  assert.deepEqual((await read(102)).measures, []);
+});
+
 test("regional visibility retains Commons schemas and refuses mismatched selectors", async t => {
   const { sql, context, call, api } = fixture(t);
   sql.exec(`
