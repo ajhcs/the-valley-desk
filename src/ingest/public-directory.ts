@@ -5,7 +5,7 @@ import type { CommonsDb } from "../data/commons";
 import { studiesDrawing, studiesRoute } from "../data/drawing-studies";
 import { journalData, journalCsv, journalFormat, journalsPath, journalsRoute, renderJournals } from "../data/drawing-journals";
 import { papersDrawing, papersRoute } from "../data/drawing-papers";
-import { regionalDataApi, regionalDataPath, regionalDataId, type RegionalData } from "./regional-data-contract";
+import { regionalDataApi, regionalDataPath, regionalDataId, regionalListing, type RegionalData } from "./regional-data-contract";
 import { regionalDataRecord, regionalDataRecords, regionalDataSnapshot } from "./regional-data-read";
 import { decodedPublicPath } from "../lib/editorial-retirement";
 import { directoryApiCors, directoryPreflight } from "./public-directory-openapi";
@@ -608,7 +608,7 @@ export async function servePublicDirectory(
       const json = (status: number, body: unknown) =>
         new Response(request.method === "HEAD" ? null : JSON.stringify(body), { status, headers: jsonHeaders });
       try {
-        const result = await regionalDataSnapshot(db, key, publicationsEnabled);
+        const result = await timings.measure("regionalDetail", () => regionalDataSnapshot(db, key, publicationsEnabled));
         return json(result.status, result.body);
       } catch (error) {
         // Pre-0056 installations can lack the profile table. Let the existing
@@ -834,10 +834,12 @@ async function renderPublicDirectory(
   let catalogReady: Promise<void> | undefined;
   try {
     let regionalEnabled: boolean | undefined;
+    const regionalRoute = regionalList || path.startsWith(regionalDataApi + "/") || path.startsWith("/discover/regional-data/")
+      || (Boolean(catalogsAndLists) && searchParams.get("kind") === "regional-data");
     const visible = preflight?.[1][0];
     const kinds = held?.kinds ?? (visible
       ? directoryKinds(visible)
-      : await timings.measure("kinds", () => readKinds(researchDb, publicationsEnabled)));
+      : await timings.measure("kinds", () => readKinds(researchDb, publicationsEnabled, regionalRoute)));
     if (held) held.kinds = kinds;
     ({ hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled } = kinds);
     if (hasRegionalData && !hasPubs) bypassSummaries = true;
@@ -922,13 +924,15 @@ async function renderPublicDirectory(
       const missing = () => isApi ? json(() => ({ error: "regional_data_not_found" }), 404) : page({ kind: "not-found" }, 404);
       if (!regionalEnabled) return isApi ? json(() => ({ error: "not_found" }), 404) : page({ kind: "not-found" }, 404);
       if (!regionalDataId.test(id)) return missing();
-      if ((await rows(researchDb, "SELECT id FROM regional_data_removals WHERE id=?", id)).length)
+      if ((await timings.measure("regionalRemoval", () => rows(researchDb, "SELECT id FROM regional_data_removals WHERE id=?", id))).length)
         return isApi ? json(() => ({error:"regional_data_removed"}),410) : page({kind:"regional-data-removed"},410);
-      const [entry] = await rows<{record:string}>(researchDb, "SELECT record FROM research_visible WHERE kind='regional-data' AND id=?", id);
+      const [entry] = await timings.measure("regionalRecord", () =>
+        rows<{record:string}>(researchDb, "SELECT record FROM research_visible WHERE kind='regional-data' AND id=?", id));
       if (!entry) return missing();
-      const record = await regionalDataRecord(researchDb, JSON.parse(entry.record) as RegionalData);
+      const record = await timings.measure("regionalProfile", () => regionalDataRecord(researchDb, regionalListing(id, entry.record)));
       if (isApi) return json(() => ({ regional_data: record }));
-      const total = !head && commons && commonsDb && hasRegionalData ? await regionalCatalogCount(commonsDb, record.id) : 0;
+      const total = !head && commons && commonsDb && hasRegionalData
+        ? await timings.measure("commonsCount", () => regionalCatalogCount(commonsDb, record.id)) : 0;
       return page({kind:"research", title:record.title, summary:record.summary, path:regionalDataPath(id), content:renderRegionalData(record, total), schema:regionalDataSchema(record,origin), breadcrumbs:[["Directory",browsePath],["Datasets",datasetsPath],[record.title,regionalDataPath(id)]]}, 200);
     }
     if (path.startsWith("/discover/dataset/") || path.startsWith(datasetsApi + "/")) {

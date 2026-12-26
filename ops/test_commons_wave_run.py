@@ -6,10 +6,111 @@ import tempfile
 from pathlib import Path
 from unittest.mock import Mock
 
+from commons_wave_refresh import load_policies
 from commons_wave_run import nih_public_download_redirect, probe_source, check, review_calendar
 
 
 class PublisherProbes(unittest.TestCase):
+    def test_cms_facilities_use_small_review_only_dataset_metadata(self):
+        waves = Path(__file__).resolve().parents[1] / 'scripts/regional-data/waves'
+        policies, invalid = load_policies(waves)
+        resources = 'https://data.cms.gov/data-api/v1/dataset-resources/'
+        signals = {
+            'cms-hospitals-near-region': {resources + '8ba0f9b4-9493-4aa0-9f82-44ea9468d1b5'},  # QIES
+            'hospital-closures': {resources + '8ba0f9b4-9493-4aa0-9f82-44ea9468d1b5'},
+            'cms-nursing-home-staffing-ownership': {
+                resources + '7e0d53ba-8f02-4c66-98a5-14a1c997c50d',  # Payroll Based Journal
+                resources + 'afe44b85-cc6d-40d7-b5df-00ae8910d1d2',  # All Owners
+                resources + '129a6503-c0f1-4132-b186-4c0232c2d894',  # Form 671
+                'https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/4pq5-n9py',
+            },
+        }
+        for source, expected in signals.items():
+            with self.subTest(source=source):
+                self.assertNotIn(source, invalid)
+                policy, _ = policies[source]
+                interval = 90 if source == 'hospital-closures' else 30
+                self.assertEqual((policy['mode'], policy['interval_days']), ('review', interval))
+                urls = set(policy['probes'])
+                self.assertSetEqual(urls, expected)
+                for url in urls:
+                    fetch = Mock(side_effect=[b'current edition', b'revised edition'])
+                    self.assertNotEqual(probe_source(url, urls, fetch), probe_source(url, urls, fetch))
+                    self.assertTrue(fetch.call_args.kwargs['raw'] and fetch.call_args.kwargs['metadata'])
+                    self.assertEqual(fetch.call_args.kwargs['limit'], 2_000_000)
+
+    def test_fbi_monitor_has_no_file_revision(self):
+        from commons_wave_run import FBI_OBJECTS
+        source = 'fbi-return-a-county-index-crime'
+        calls = []
+
+        def metadata(url, **options):
+            self.assertEqual(options, dict(metadata=True, limit=16_384, extra_urls={url}, timeout=8, attempts=1))
+            calls.append(url)
+            key = FBI_OBJECTS[url]
+            return {key: self.fbi_fixture(key, str(len(calls)))}
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            for day in ('2026-12-26', '2027-01-25'):
+                result, collected = check(path, path, day, source_ids=[source], fetch=metadata, scheduled=True)
+                outcome = result['sources'][source]
+                self.assertEqual(outcome['mode'], 'monitor')
+                self.assertEqual(outcome['status'], 'no_revision_signal')
+                self.assertEqual(outcome['revision_signals'], 0)
+                self.assertFalse(outcome['changed'])
+                self.assertEqual(collected, {})
+                for file in path.glob('*.json'):
+                    self.assertNotIn('X-Amz-', file.read_text())
+            self.assertEqual(calls, list(FBI_OBJECTS) * 2)
+            with self.assertRaises(ValueError):
+                check(path, path, '2027-02-24', source_ids=[source], auto_source_ids=[source], fetch=metadata)
+            first = next(iter(FBI_OBJECTS))
+            result, _ = check(path, path, '2027-02-24', source_ids=[source], scheduled=True,
+                              fetch=lambda url, **kw: {} if url == first else metadata(url, **kw))
+            self.assertEqual(result['sources'][source]['status'], 'failed')
+            self.assertEqual(result['sources'][source]['failed_probes'], [1])
+
+    @staticmethod
+    def fbi_fixture(key, sequence):
+        return ('https://fixture.s3.us-east-1.amazonaws.com/' + key +
+                '?X-Amz-Content-Sha256=test&X-Amz-Security-Token=test&X-Amz-SignedHeaders=test'
+                '&x-amz-checksum-mode=test&x-id=test&X-Amz-Algorithm=test&X-Amz-Credential=test&X-Amz-Date=test&X-Amz-Expires=test&X-Amz-Signature='
+                + sequence)
+
+    def test_fbi_redirect_never_followed(self):
+        from unittest.mock import patch
+        from urllib.error import HTTPError
+        from commons_wave_run import FBI_OBJECTS
+        from regional_data_freshness import request
+        first, second = FBI_OBJECTS
+        for target in (first, second, 'https://fixture.s3.amazonaws.com/object'):
+            with patch('socket.getaddrinfo', return_value=[(2, 1, 6, '', ('8.8.8.8', 443))]), \
+                    patch('regional_data_freshness.build_opener') as opener:
+                call = opener.return_value.open
+                call.side_effect = HTTPError(first, 302, '', {'Location': target}, None)
+                with self.assertRaisesRegex(ValueError, 'unsafe redirect'):
+                    probe_source(first, set(FBI_OBJECTS), request)
+                call.assert_called_once()
+                self.assertEqual(call.call_args.args[0].get_method(), 'GET')
+
+    def test_fbi_rejects_bad_metadata_and_unapproved_probes(self):
+        from commons_wave_run import FBI_OBJECTS
+        for url, key in FBI_OBJECTS.items():
+            fixture = self.fbi_fixture(key, 'fixture')
+            for bad in (None, [], {}, {key: None}, {'wrong': fixture}, {key: fixture, 'extra': 0},
+                        {key: fixture.replace(key, 'other')}, {key: fixture.split('?')[0]},
+                        {key: fixture.replace('https:', 'http:')}, {key: fixture.replace('.com', '.com.invalid')},
+                        {key: fixture + '&versionId=fixture'}, {key: fixture + '#fixture'}):
+                with self.assertRaisesRegex(ValueError, 'FBI metadata'):
+                    probe_source(url, set(FBI_OBJECTS), Mock(return_value=bad))
+            fetch = Mock()
+            with self.assertRaises(ValueError):
+                probe_source(url, set(), fetch)
+            fetch.assert_not_called()
+            with self.assertRaisesRegex(ValueError, 'oversize'):
+                probe_source(url, set(FBI_OBJECTS), Mock(side_effect=ValueError('oversize')))
+
     def test_headerless_catalog_has_body_revision(self):
         url = 'https://publisher.example/releases'
         calls = []

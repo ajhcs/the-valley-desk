@@ -705,6 +705,7 @@ def run(state, d1, *, plan, scheduled, allow_study_update=False):
     run_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     events = receipt.setdefault("read_events", [])
     d1.read_events = events
+    d1.summary_timings = receipt.setdefault("summary_timings", [])
     if not plan and not resuming and (state / "daily.log").exists():
         complete_today = (f"{day} complete ", f"{day} manual-complete ")
         if any(line.startswith(complete_today) for line in (state / "daily.log").read_text().splitlines()):

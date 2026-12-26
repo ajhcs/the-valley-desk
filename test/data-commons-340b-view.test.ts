@@ -225,7 +225,7 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   // Cards from before the parent-hospital fields print a dash, never a false 0.
   assert.match(c, /<td class="num">— · —<\/td>/);
   assert.doesNotMatch(c, /<td class="num">0 · 0<\/td>/);
-  assert.match(c, /<th class="num" scope="col">Registered sites<\/th>.*Parent hospitals · other organizations.*Ended contracts<\/th>/s);
+  assert.match(c, /<th class="num" scope="col">Participating sites<\/th>.*Hospital parents · other registration IDs.*Ended contracts<\/th>/s);
   assert.match(bandHtml, /2 in FY2025/);
   assert.doesNotMatch(bandHtml, /7 with no adverse finding/);
   assert.match(c, /<details class="methods"><summary>Methods<\/summary><dl>.*?7 with no adverse finding.*?<\/dl>/s);
@@ -246,10 +246,10 @@ test("the overview renders the band, county ledger, charts and ledgers from the 
   assert.match(counties, /role="group" aria-label="Participating 340B sites per 100K residents by county"/);
   // Charts are labelled SVGs with a table or readouts.
   const byYear = sectionOf(c, "by-year");
-  assert.match(byYear, /aria-label="Contract pharmacies begun and ended by year"/);
+  assert.match(byYear, /aria-label="Pharmacy contracts begun and ended by year"/);
   assert.match(byYear, /fill="url\(#hatch-up-contracts\)"/);
   assert.match(byYear, /Same data as a table/);
-  assert.match(sectionOf(c, "network"), /aria-label="Active contract pharmacies by month, nine-county all covered entities"/);
+  assert.match(sectionOf(c, "network"), /aria-label="Active pharmacy contracts by month, nine-county all covered entities"/);
   assert.match(sectionOf(c, "network"), />Lilly</);
   // DSH strip: three lanes, RRC diamonds, the future registration open, hospital links to the profile.
   const strip = sectionOf(c, "dsh");
@@ -411,14 +411,17 @@ test("a county narrows the band, the ledger, the hospitals and the audits", asyn
 test("entity and registration filters narrow the parts they apply to", async t => {
   const { view } = fixture(t);
   const other = (await view("entity=other")).content;
-  assert.match(other, /Participating health centers and grantees<\/dt><dd><span class="band-figure"><strong>194<\/strong>/);
+  assert.match(other, /Other participating registrations<\/dt><dd><span class="band-figure"><strong>194<\/strong>/);
   assert.equal(sectionOf(other, "dsh"), "", "the DSH test applies to hospitals");
   assert.match(other, /A DSH percentage is one eligibility test/, "its caution still shows");
   assert.match(sectionOf(other, "audits"), /Mazzoni Center/);
   assert.doesNotMatch(sectionOf(other, "audits"), /Jefferson Health Northeast/);
   const hospitals = (await view("entity=hospital")).content;
   assert.match(hospitals, /Participating hospital sites<\/dt><dd><span class="band-figure"><strong>437<\/strong>/);
+  assert.match(hospitals, /of 2,494 active contracts on Dec 1, 2026/);
   assert.match(sectionOf(hospitals, "network"), /nine-county hospitals/);
+  assert.match(sectionOf(hospitals, "network"), /Active contracts by county, all entity types/);
+  assert.match(sectionOf(hospitals, "network"), /Across all entity types, <strong>2,494/);
   const ended = (await view("registration=ended")).content;
   const strip = sectionOf(ended, "dsh");
   assert.match(strip, /Stratford 9\.93/);
@@ -429,17 +432,57 @@ test("entity and registration filters narrow the parts they apply to", async t =
   assert.equal((await view("entity=pharmacy")).status, 400);
 });
 
+test("340B separates contracts, addresses and registrations and leaves incomplete parent totals blank", async t => {
+  const { view, sql } = fixture(t);
+  const counties = overview.counties.map((row, i) => ({
+    ...row, parent_hospitals: i + 1, parent_other_entities: i === 2 ? undefined : 17, pharmacies_active: 11,
+  }));
+  sql.prepare("UPDATE commons_entities SET body=? WHERE kind='340b' AND id=''").run(body({ ...overview, counties }));
+  const c = (await view("county=34007")).content;
+  const ledger = sectionOf(c, "counties");
+  assert.match(c, /at 11 pharmacy addresses · 196 ended/);
+  assert.match(ledger, /148<\/strong> active contracts at 11 pharmacy addresses/);
+  assert.match(ledger, /2 · 17<\/td>/);
+  assert.match(ledger, /6 · —<\/td>/);
+  assert.match(ledger, /One organization can hold several IDs/);
+  assert.doesNotMatch(ledger, /other organizations/i);
+});
+
+test("a 340B contract with no active month is still a recorded contract", async t => {
+  const { view, sql } = fixture(t);
+  const cp = { active: 0, ended: 0, future: 1, total: 1, series_monthly: [] };
+  sql.prepare("UPDATE commons_entities SET body=? WHERE kind='340b-entity' AND id='facility:390174'")
+    .run(body({ ...entity, contract_pharmacies: cp }));
+  const network = sectionOf((await view("subject=390174")).content, "network");
+  assert.match(network, /No monthly activity to plot for the recorded contracts/);
+  assert.doesNotMatch(network, /No pharmacy contracts on record/);
+
+  const excluded = { ...cp, future: 0, total: 0, dates_out_of_order: 1 };
+  sql.prepare("UPDATE commons_entities SET body=? WHERE kind='340b-entity' AND id='facility:390174'")
+    .run(body({ ...entity, contract_pharmacies: excluded }));
+  sql.prepare("INSERT INTO commons_entity_items (generation,kind,id,collection,key,body) VALUES (2,'340b-entity','facility:390174','contract-pharmacies',?,?)")
+    .run("ended:x:rx", body({ pharmacy: "Example", status: "ended", dates_out_of_order: true }));
+  const history = sectionOf((await view("subject=390174")).content, "network");
+  assert.match(history, /dates out of order and are excluded/);
+  assert.match(history, /Contracts, active first · 1 of 1/);
+  assert.doesNotMatch(history, /No pharmacy contracts on record/);
+});
+
 test("a chosen hospital draws its own contract-pharmacy network", async t => {
   const { view } = fixture(t);
   for (const subject of ["facility:390174", "390174"]) {
     const c = (await view("subject=" + encodeURIComponent(subject))).content;
     const network = sectionOf(c, "network");
-    assert.match(network, /Contract pharmacies · Thomas Jefferson University Hospital/);
-    assert.match(network, /aria-label="Active contract pharmacies by month, Thomas Jefferson University Hospital"/);
+    assert.match(network, /Pharmacy contracts · Thomas Jefferson University Hospital/);
+    assert.match(network, /aria-label="Active pharmacy contracts by month, Thomas Jefferson University Hospital"/);
     assert.match(network, /<strong>218<\/strong> active · <strong>123<\/strong> ended · <strong>1<\/strong> not yet started · 58 in Philadelphia, 75 outside the nine counties/);
     assert.match(network, /most in one month: <strong>30<\/strong> of 123 ended in Aug 2026/);
     assert.match(network, /class="viz-drop"/);
     assert.match(network, /Pennsylvania CVS Pharmacy/);
+    assert.match(network, /Active contracts by pharmacy county/);
+    assert.match(network, /CSV · first 50/);
+    assert.match(network, /first 50 of 342 records/);
+    assert.match(network, /Browse the paged JSON/);
     assert.match(network, /href="\/discover\/data\?view=hospital&amp;id=facility:390174">Hospital profile/);
     assert.match(network, /contract-pharmacies\?format=csv/);
     assert.doesNotMatch(c, /Pat Contact|555-0100/);
@@ -597,7 +640,7 @@ test("the real staged unified tables render, and the page shows what the loader 
   const first = (stored.hospitals as { id: string; county_fips: string }[])[0]!;
   const one = await view(`subject=${encodeURIComponent(first.id)}&county=${first.county_fips}`);
   assert.equal(one.status, 200);
-  assert.match(sectionOf(one.content, "network"), /Contract pharmacies · /);
+  assert.match(sectionOf(one.content, "network"), /Pharmacy contracts · /);
   assert.equal(sectionOf(c, "drug-prices"), "", "no B4 before code meanings are loaded");
 
   // B4 from the real staged code-meanings generation (page rows): the top 8 drugs with negotiated rates, with

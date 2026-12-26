@@ -54,7 +54,7 @@ function tools(q: string, research: boolean): Hit[] {
   if (/^(?:(?:inpatient |insurer |payer )?rate schedules?|inpatient rates by ms drg|hospital vs payer rate schedules for admissions|hospital and insurer rates|do the hospital and insurer post the same rate for a stay)$/.test(topic)) return [rates];
   if (/^(?:(?:hospital |part b )?(?:drug|medicine|medication)s? (?:prices|pricing|costs)(?: with medicare| vs part b payment limits)?|negotiated drug prices at (?:local )?hospitals|what do hospitals charge for medicines compared with medicare)$/.test(topic)) return [drugs];
   if (/^340b (?:contract pharmacies|pharmacy contracts)(?: over time)?$/.test(topic))
-    return [{ ...link("340b", "Contract pharmacies by month", "Reported contracts and their dates"), href: "/discover/data?view=340b#network" }];
+    return [{ ...link("340b", "Pharmacy contracts by month", "Reported contracts and their dates"), href: "/discover/data?view=340b#network" }];
   if (/^which hospitals are registered for 340b$/.test(topic)) return [link("340b", "340B hospital registrations", "Participating hospitals", { entity: "hospital", registration: "participating" })];
   if (/^340b(?: (?:program|drug pricing(?: program)?|covered entities(?: by county)?|registrations?|hospitals|overview))?$/.test(topic))
     return [link("340b", "340B drug pricing program", "Registrations and contract pharmacies"),

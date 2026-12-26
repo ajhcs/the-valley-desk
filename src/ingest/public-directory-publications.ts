@@ -1,5 +1,6 @@
 import { browsePath, counties, methodPath } from "./public-directory-data";
 import { isMember } from "./public-directory-institution-facts";
+import { regionalListing } from "./regional-data-contract";
 import { barList, entityHref, type Bar, type Names } from "./public-directory-entity";
 import { icon } from "./public-directory-icons";
 import { facetSlug, pageLinks, pageNumber, readStoredSummary, renderListingCards, rows, type Listing, type ResearchDb } from "./public-directory-research";
@@ -573,5 +574,6 @@ export async function bridgingListings(db: ResearchDb, ids: string[]): Promise<L
   );
   return found
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
-    .map((row) => ({ kind: row.kind, record: JSON.parse(row.record) }) as Listing);
+    .map((row) => ({ kind: row.kind, record: row.kind === "regional-data"
+      ? regionalListing(row.id, row.record) : JSON.parse(row.record) }) as Listing);
 }

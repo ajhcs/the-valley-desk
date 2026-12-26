@@ -1,14 +1,21 @@
 import { rows, type ResearchDb } from "./public-directory-research";
-import type { RegionalData, RegionalField, RegionalProfile } from "./regional-data-contract";
+import { DirectoryQueryError } from "./public-directory-reads";
+import { regionalListing, type RegionalData, type RegionalField, type RegionalProfile } from "./regional-data-contract";
 
 type RegionalPaper = { id: string; title: string };
 export type PublicRegionalData = RegionalData & { metadata_reviewed: string; papers: RegionalPaper[]; profile?: RegionalProfile };
 
-export async function regionalDataEnabled(db?: ResearchDb): Promise<boolean> {
-  if (!db) return false;
+/** Optional navigation can omit a failed check. An explicit request must distinguish an outage from a disabled collection. */
+export async function regionalDataEnabled(db?: ResearchDb, required = false): Promise<boolean> {
+  if (!db) {
+    if (required) throw Error("Directory unavailable");
+    return false;
+  }
   try {
     return (await rows<{ enabled: number }>(db, "SELECT enabled FROM regional_data_visibility WHERE id=1"))[0]?.enabled === 1;
-  } catch {
+  } catch (error) {
+    const absent = error instanceof DirectoryQueryError ? error.fault === "missing_table" : /no such table/i.test(String(error));
+    if (required && !absent) throw error;
     return false;
   }
 }
@@ -109,8 +116,7 @@ export async function regionalDataSnapshot(db: ResearchDb, id: string, publicati
   if (row?.enabled !== 1) return { status: 404, body: { error: "not_found" } };
   if (row.removed === 1) return { status: 410, body: { error: "regional_data_removed" } };
   if (row.record === null) return { status: 404, body: { error: "regional_data_not_found" } };
-  const record = JSON.parse(row.record) as RegionalData;
-  if (record.id !== id) throw Error("Regional listing ID mismatch");
+  const record = regionalListing(id, row.record);
   return { status: 200, body: { regional_data: publicRecord(record, row.source_checked,
     JSON.parse(row.papers), row.checked !== null ? publicProfile(row, true) : undefined) } };
 }

@@ -3,6 +3,13 @@ export const regionalDataApi = "/api/directory/regional-data";
 export const regionalDataPath = (id: string) => "/discover/regional-data/" + encodeURIComponent(id);
 export const regionalDataId = /^regional:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** An embedded ID must match the row that passed the live withdrawal checks. */
+export function regionalListing(id: string, serialized: string): RegionalData {
+  const record = JSON.parse(serialized) as RegionalData;
+  if (!id || record.id !== id) throw Error("Regional listing ID mismatch");
+  return record;
+}
+
 export type DirectoryAccess = "open" | "registration" | "controlled";
 
 export type RegionalData = {

@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { callTool } from "../src/assistant/tools";
 import { servePublicDirectory } from "../src/ingest/public-directory";
+import { pickSimilar } from "../src/ingest/public-directory-discover";
+import { bridgingListings } from "../src/ingest/public-directory-publications";
 import { regionalDataRecord } from "../src/ingest/regional-data-read";
 import worker from "../worker.js";
 
@@ -270,9 +273,9 @@ function importFixture(t: test.TestContext, inject: (sql: string, db: DatabaseSy
     async match(key: Request) { matches.push(key.url); return undefined; },
     async put(key: Request) { puts.push(key.url); },
   };
-  const request = (path: string, init?: RequestInit, publications = true) => servePublicDirectory(
+  const request = (path: string, init?: RequestInit, publications = true, commons = true) => servePublicDirectory(
     new Request(origin + path, init), binding, origin, "nonce", undefined, publications,
-    { build: "fixture", store, commons: true, commonsDb: { prepare() { throw Error("Unbound test catalog"); } } });
+    { build: "fixture", store, commons, commonsDb: { prepare() { throw Error("Unbound test catalog"); } } });
   function check(status: number, retries: number, fault: string, failures: number) {
     const receipts = messages.filter((m): m is Record<string, unknown> =>
       !!m && typeof m === "object" && "event" in m && m.event === "directory_reads");
@@ -348,6 +351,58 @@ test("regional GET and HEAD each read one current snapshot, even with a warm cac
   assert.equal((await ask(200)).regional_data.id, record.id);
   assert.deepEqual(matches, []);
   assert.deepEqual(puts, []);
+});
+
+test("regional timings separate the live record from the optional Commons lookup", async t => {
+  const { binding, request } = importFixture(t, () => {});
+  assert.equal((await request(reader)).headers.get("server-timing"), null);
+  const spans = async (path: string, method = "GET") => {
+    const res = await servePublicDirectory(new Request(origin + path, { method }), binding, origin, "nonce", undefined, true, {
+      timings: true, commons: true, commonsDb: { prepare() { throw Error("private catalog failure"); } },
+    });
+    assert.equal(res.status, 200);
+    const header = res.headers.get("server-timing")!;
+    assert.doesNotMatch(header, /private|fixture|SELECT|\/discover/);
+    return header.split(", ").map(item => item.split(";")[0]);
+  };
+  const page = await spans(reader);
+  for (const name of ["regionalRemoval", "regionalRecord", "regionalProfile", "commonsCount"]) {
+    assert.equal(page.filter(item => item === name).length, 1);
+  }
+  assert.ok(!(await spans(reader, "HEAD")).includes("commonsCount"));
+  assert.deepEqual(await spans(api), ["regionalDetail", "directory"]);
+});
+
+test("assistant fetch uses the regional snapshot and distinguishes a missing record from an interrupted read", async t => {
+  let importingNow = true;
+  const { binding, db, calls } = importFixture(t, sql => {
+    if (importingNow && sql.includes("regional_data_visibility")) return importing;
+  });
+  const context = { db: binding, origin, publicationsEnabled: true };
+  const fetchRecord = () => callTool("fetch", { id: record.id }, context);
+  const unavailable = await fetchRecord();
+  assert.equal(unavailable.isError, true);
+  assert.match(unavailable.content[0].text, /temporarily unavailable/);
+  assert.doesNotMatch(JSON.stringify(unavailable), /private-message|No directory record/);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(query => query.includes(removal)));
+  const search = await callTool("search", { kind: " Regional-Data " }, context);
+  assert.equal(search.isError, true);
+  assert.match(search.content[0].text, /temporarily unavailable/);
+  for (const name of ["search", "whats_new"]) {
+    const missing = await callTool(name, { kind: "regional-data", ...(name === "whats_new" ? { since: "2026-01-01" } : {}) },
+      { origin, publicationsEnabled: true });
+    assert.match(missing.content[0].text, /temporarily unavailable/);
+  }
+  importingNow = false;
+  const before = calls.length;
+  const current = await fetchRecord();
+  assert.equal(current.isError, false);
+  assert.equal(calls.length, before + 1);
+  db.exec("INSERT INTO regional_data_removals(id) VALUES('regional:fixture')");
+  assert.match((await fetchRecord()).content[0].text, /removed/);
+  db.exec("UPDATE regional_data_visibility SET enabled=0");
+  assert.match((await fetchRecord()).content[0].text, /No directory record/);
 });
 
 test("pre-profile databases retain regional visibility and removal checks", async t => {
@@ -540,4 +595,120 @@ test("a parallel read still pending at the end of the wait is counted and preven
     release();
     await new Promise(resolve => setImmediate(resolve));
   }
+});
+
+function mismatch(db: DatabaseSync) {
+  db.exec(`INSERT INTO regional_data_removals(id) VALUES('regional:removed');
+    UPDATE research_listings SET record=json_set(record,'$.id','regional:removed') WHERE id='regional:fixture';`);
+  db.prepare("INSERT INTO regional_data_profiles(id,attempted,checked,fields) VALUES(?,?,?,?)")
+    .run("regional:removed", "today", "2026-12-24", JSON.stringify([{name: "withdrawn_field", type: "text"}]));
+}
+
+for (const path of [reader, api, "/api/directory/regional-data", "/api/directory/listings?kind=regional-data",
+  "/discover/datasets?kind=regional-data", "/discover/updates.xml", "/discover/works?q=Fixture"]) {
+  test("a mismatched regional id cannot load another profile or populate the cache on " + path, async t => {
+    const { request, db, puts } = importFixture(t, () => {});
+    const valid = await request(path, undefined, true, false);
+    assert.equal(valid.status, 200);
+    assert.match(await valid.text(), /Fixture regional health data/);
+    if (path === reader) assert.equal(puts.length, 1);
+    puts.length = 0;
+    mismatch(db);
+    const response = await request(path, undefined, true, false);
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.doesNotMatch(await response.text(), /withdrawn_field|regional(:|%3A)removed|Fixture regional health data/);
+    assert.deepEqual(puts, []);
+  });
+}
+
+test("a fresh HTML read validates the new id after an import, including on HEAD", async t => {
+  let changed = false;
+  const { request, puts } = importFixture(t, (sql, db) => {
+    if (!changed && sql.includes(lateRead)) {
+      changed = true;
+      mismatch(db);
+      throw Error(importing);
+    }
+  });
+  const response = await request(reader);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), null);
+  assert.doesNotMatch(await response.text(), /withdrawn_field|Fixture regional health data/);
+  const head = await request(reader, {method: "HEAD"});
+  assert.equal(head.status, 503);
+  assert.equal(await head.text(), "");
+  assert.deepEqual(puts, []);
+});
+
+test("the pre-profile JSON path rejects an inconsistent regional id", async t => {
+  const { request, db, puts } = importFixture(t, () => {});
+  mismatch(db);
+  db.exec("DROP TABLE regional_data_profiles");
+  const response = await request(api);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {error: "directory_unavailable"});
+  assert.deepEqual(puts, []);
+});
+
+const regionalGate = "SELECT enabled FROM regional_data_visibility WHERE id=1";
+for (const status of [200, 404, 410, 503]) {
+  test("the independent regional gate recovers a settled import with publications off, status " + status, async t => {
+    let attempts = 0;
+    const { request, puts, check, matches } = importFixture(t, (sql, db) => {
+      if (sql !== regionalGate || (++attempts > 1 && status !== 503)) return;
+      if (status === 404) db.exec("UPDATE regional_data_visibility SET enabled=0");
+      if (status === 410) db.exec("INSERT INTO regional_data_removals(id) VALUES('regional:fixture')");
+      throw Error(importing);
+    });
+    const response = await request(reader, undefined, false, false);
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("retry-after"), status === 503 ? "5" : null);
+    assert.equal((await response.text()).includes(record.title), status === 200);
+    assert.equal(attempts, 2);
+    assert.equal(matches.length, 1);
+    assert.deepEqual(puts, []);
+    check(status, 1, "import_running", status === 503 ? 2 : 1);
+  });
+}
+
+for (const path of [reader, "/api/directory/regional-data", "/discover/datasets?kind=regional-data"]) {
+  test("a failed regional gate result does not announce a missing record on " + path, async t => {
+    const { request, calls, puts } = importFixture(t, sql => {
+      if (sql === regionalGate) return "D1 DB is overloaded. private-message";
+    });
+    const response = await request(path, undefined, false, false);
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("retry-after"), path === reader ? "10" : null);
+    assert.equal(calls.filter(sql => sql === regionalGate).length, 1);
+    assert.doesNotMatch(await response.text(), /private-message|Fixture regional health data/);
+    assert.deepEqual(puts, []);
+  });
+}
+
+test("related records also use the visible row's identity", async t => {
+  const { db, binding } = importFixture(t, () => {});
+  const subject = { kind: "regional-data" as const, record: { ...record, id: "regional:other", title: "Another dataset", access: "open" as const } };
+  const related = () => pickSimilar(subject, [{
+    kind: "regional-data", id: record.id, work_id: record.id,
+    record: (db.prepare("SELECT record FROM research_visible WHERE id=?").get(record.id) as {record:string}).record,
+  }], []);
+  assert.equal(related().length, 1);
+  assert.equal((await bridgingListings(binding, [record.id])).length, 1);
+  mismatch(db);
+  assert.throws(related, /Regional listing ID mismatch/);
+  await assert.rejects(bridgingListings(binding, [record.id]), /Regional listing ID mismatch/);
+});
+
+test("legacy JSON can retry an import reported by the independent gate", async t => {
+  let attempts = 0;
+  const { request, db, puts } = importFixture(t, sql => {
+    if (sql === regionalGate && ++attempts === 1) return importing;
+  });
+  db.exec("DROP TABLE regional_data_profiles");
+  const response = await request(api, undefined, false);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).regional_data.id, record.id);
+  assert.equal(attempts, 2);
+  assert.deepEqual(puts, []);
 });

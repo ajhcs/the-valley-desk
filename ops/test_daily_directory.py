@@ -919,6 +919,13 @@ class SummaryMarkerTests(unittest.TestCase):
                         + exclude + " GROUP BY 1,2,3,4").fetchall()
                     self.assertGreater(len(direct), 0)
                     self.assertCountEqual(db.execute(f"SELECT * FROM {table} WHERE scope_field<>''").fetchall(), direct)
+                    totals = db.execute(
+                        "SELECT f.field,f.value,count(DISTINCT v.group_id) FROM research_facets f "
+                        "JOIN research_visible v ON v.id=f.id WHERE f.field IN ('county','institution','topic')"
+                        + exclude + " GROUP BY 1,2").fetchall()
+                    self.assertCountEqual(db.execute(
+                        f"SELECT field,value,n FROM {table} WHERE scope_field='' AND scope_value='' "
+                        "AND field IN ('county','institution','topic')").fetchall(), totals)
                     self.assertEqual(db.execute(f"SELECT n FROM {table} WHERE scope_field='' AND field='topic' "
                                                 "AND value='a'").fetchone(), (1 + int(enabled and not exclude),))
 
@@ -952,6 +959,29 @@ class SummaryMarkerTests(unittest.TestCase):
         self.assertEqual([n["kind"] for n in notices], ["failed"])
         self.assertIn("counts are not current", notices[0]["text"])
         self.assertEqual(self.marker(db), 0)
+
+    def test_writer_timings_separate_acknowledgment_from_commit_without_record_contents(self):
+        db = self.database()
+        d1 = self.LocalD1(db, lose_response=True)
+        d1.summary_timings = [{"phase": "older"}] * 256
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "load.sql"
+            path.write_text(daily.summary_sql("private-revision"))
+            self.assertTrue(daily.apply_load(d1, path, "private-revision", "live-revision"))
+        self.assertEqual(d1.revision(), "private-revision")
+        self.assertEqual(len(d1.summary_timings), 256)
+        events = d1.summary_timings[-d1.refreshes:]
+        self.assertEqual([e["phase"] for e in events if e["import"]], ["base", "pair-00", "publish"])
+        self.assertEqual(events[2]["phase"], "pair-01")
+        self.assertTrue(events[2]["acknowledged"])
+        self.assertFalse(events[3]["acknowledged"])
+        self.assertFalse(events[-1]["acknowledged"])
+        for event in events:
+            self.assertEqual(set(event), {"phase", "summary_only", "import", "start", "acknowledged", "elapsed_ms"})
+            self.assertFalse(event["summary_only"])
+            self.assertEqual(datetime.fromisoformat(event["start"]).utcoffset().total_seconds(), 0)
+            self.assertGreaterEqual(event["elapsed_ms"], 0)
+        self.assertNotRegex(json.dumps(events), r"private-revision|currently importing|SELECT|load\.sql")
 
     def test_frozen_load_resumes_from_last_shard_and_recounts_after_membership_change(self):
         from hashlib import sha256

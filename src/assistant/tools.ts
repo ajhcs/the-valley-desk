@@ -1346,7 +1346,10 @@ async function fetchRecord(value: string, context: ToolContext) {
   const named = recordId(value, context.origin);
   const id = named.id;
   if (named.regional || regionalDataId.test(id)) {
-    if (!context.db || !(await regionalDataEnabled(context.db))) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
+    // The detail API checks visibility and removals in the same snapshot. A
+    // separate visibility probe could mistake a busy import for an absent ID.
+    if (!regionalDataId.test(id)) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
+    if (!context.db) throw new Unavailable();
     const { status, body } = await api(context, regionalDataApi + "/" + encodeURIComponent(id));
     if (status === 410) throw new ToolError("This record has been removed from the directory.");
     if (status !== 200) throw new ToolError("No directory record has this id. Use search to find records and their ids.");
@@ -1599,7 +1602,9 @@ export async function callTool(name: string, input: unknown, context: ToolContex
     // Only kind-bearing tools need a visibility lookup for input validation.
     if (!tool || (dataTools.includes(tool) && !context.dataDb)) throw new ToolError(`Unknown tool "${name}".`);
     const override = enabledSchemas.get(name);
-    const schema = override?.properties.kind === regionalKind && await regionalDataEnabled(context.db) ? override : tool.inputSchema;
+    const kind = (input as { kind?: unknown } | null)?.kind;
+    const regional = typeof kind === "string" && kind.trim().toLowerCase() === "regional-data";
+    const schema = override?.properties.kind === regionalKind && await regionalDataEnabled(context.db, regional) ? override : tool.inputSchema;
     const structuredContent = await tool.run(validate(schema, input), context);
     return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent, isError: false };
   } catch (error) {

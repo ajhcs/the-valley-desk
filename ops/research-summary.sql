@@ -87,11 +87,6 @@ CREATE TABLE research_summary_facet_work(
  PRIMARY KEY(sf,sv,ff,fv)
 ) WITHOUT ROWID;
 INSERT INTO research_summary_facet_work
- SELECT '','',f.field,f.value,count(DISTINCT v.group_id),
-        count(DISTINCT CASE WHEN v.kind<>'dataset' THEN v.group_id END)
- FROM research_facets f JOIN research_visible v ON v.id=f.id
- WHERE f.field IN ('institution','topic','county') GROUP BY f.field,f.value;
-INSERT INTO research_summary_facet_work
  SELECT s.field,s.value,f.field,f.value,count(DISTINCT v.group_id),
         count(DISTINCT CASE WHEN v.kind<>'dataset' THEN v.group_id END)
  FROM research_facets s JOIN research_facets f ON f.id=s.id
@@ -99,6 +94,9 @@ INSERT INTO research_summary_facet_work
  WHERE s.field IN ('institution','topic','county') AND f.field IN ('institution','topic','county')
    AND (s.field,s.value)<=(f.field,f.value)
  GROUP BY s.field,s.value,f.field,f.value;
+-- Each self-pair already counts all visible works carrying that facet.
+INSERT INTO research_summary_facet_work
+ SELECT '','',ff,fv,n,nd FROM research_summary_facet_work WHERE sf=ff AND sv=fv;
 INSERT INTO research_summary_facets
  SELECT sf,sv,ff,fv,n FROM research_summary_facet_work
  UNION ALL SELECT ff,fv,sf,sv,n FROM research_summary_facet_work WHERE sf<>'' AND (sf,sv)<>(ff,fv);

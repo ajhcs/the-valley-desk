@@ -3,7 +3,7 @@ import { cachedProjection, type ProjectionCache } from "./public-projection-cach
 import type { PublicRegionalData } from "./regional-data-read";
 import { datasetUseGuidance } from "./directory-use-guidance";
 import { kindLedger, renderUseGuidance } from "./public-directory-ui";
-import { regionalDataPath, type RegionalData, type RegionalProfile, type DirectoryAccess } from "./regional-data-contract";
+import { regionalDataPath, regionalListing, type RegionalData, type RegionalProfile, type DirectoryAccess } from "./regional-data-contract";
 import { pagingNote, useSnippets } from "./regional-data-use";
 import { commonsDatasets } from "../data/commons-datasets";
 import type { CommonsDb } from "../data/commons";
@@ -532,7 +532,7 @@ function searchSource(params: URLSearchParams, refs: Institution[], cap = search
           // Rank in the full-text index and check filters on each candidate in rank order, so the
           // cost follows the page shown rather than the number of matches.
           sql:
-            "SELECT v.kind,v.record FROM research_search s JOIN research_listings l ON l.rowid=s.rowid JOIN research_visible v ON v.id=l.id WHERE research_search MATCH ?" +
+            "SELECT v.kind,v.record,v.id FROM research_search s JOIN research_listings l ON l.rowid=s.rowid JOIN research_visible v ON v.id=l.id WHERE research_search MATCH ?" +
             ranked.map((c) => " AND " + c).join("") +
             " ORDER BY s.rank,l.id LIMIT 24 OFFSET ?",
           // Counts stop after cap + 1 matches, so a broad search costs the same as a
@@ -930,7 +930,7 @@ async function storedPairPage(db: ResearchDb, pair: string[], offset: number, ad
   const id = `json_extract(p.ids,'$[' || (p.start+i-p.block*${idBlock}) || ']')`;
   const listing = crosses ? `CASE WHEN p.start+i >= (p.block+1)*${idBlock} THEN json_extract(n.${ids},'$[0]') ELSE ${id} END` : id;
   try {
-    const found = await rows<Pick<PageRow, "kind"> & { record: string | null; counts: string; total: number; start: number }>(db, `
+    const found = await rows<Pick<PageRow, "kind" | "id"> & { record: string | null; counts: string; total: number; start: number }>(db, `
       WITH RECURSIVE saved AS MATERIALIZED (
         SELECT pair,kind,block,generation,counts,${ids} ids FROM research_pair_pages
         WHERE pair=json_array(?,?,?,?) AND kind=? AND block<=?
@@ -945,13 +945,13 @@ async function storedPairPage(db: ResearchDb, pair: string[], offset: number, ad
       ), slots(i) AS (
         VALUES(0) UNION ALL SELECT i+1 FROM slots WHERE i+1<${length}
       )
-      SELECT p.counts,p.total,p.start,v.kind,v.record FROM page p
+      SELECT p.counts,p.total,p.start,v.kind,v.record,v.id FROM page p
       ${next} LEFT JOIN slots ON p.start+i<p.total
       LEFT JOIN research_visible v ON v.id=${listing}
       ORDER BY i`, ...pair, block, offset);
     const row = found[0];
     if (!row) return;
-    const items = found.flatMap(item => item.record === null ? [] : [readListing({ kind: item.kind, record: item.record })]);
+    const items = found.flatMap(item => item.record === null ? [] : [readListing({ kind: item.kind, record: item.record, id: item.id })]);
     // An outdated or incomplete block must fall back to the live intersection.
     if (items.length !== Math.max(0, Math.min(length, row.total - row.start))) return;
     return { counts: JSON.parse(row.counts) as KindCount[], total: row.total, page: row.start / 24 + 1, items };
@@ -969,7 +969,8 @@ async function listingsById(db: ResearchDb, ids: string[]) {
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-function readListing(row: { kind: Listing["kind"]; record: string }): Listing {
+function readListing(row: Pick<PageRow, "kind" | "record" | "id">): Listing {
+  if (row.kind === "regional-data") return { kind: row.kind, record: regionalListing(row.id, row.record) };
   const record = JSON.parse(row.record);
   return { kind: row.kind, record: row.kind === "study" ? publicStudy(record) : record };
 }
@@ -992,16 +993,16 @@ async function researchFeedFrom(db: ResearchDb, params: URLSearchParams, refs: I
   // walk possible. Keep the feed's original page number, including empty pages.
   const tail = known && offset < total && shortTail(stored!, known, total, offset, "added", 25);
   if (tail) {
-    const result = await rows<PageRow>(db, pageByIds("kind,record", tail.sql, "added DESC,id"), ...tail.args);
+    const result = await rows<PageRow>(db, pageByIds("kind,record,id", tail.sql, "added DESC,id"), ...tail.args);
     if (result.length === Math.min(25, total - offset))
       return { page, items: result.slice(0, 24).map(readListing), hasMore: result.length > 24 };
   }
   const scan =
     known && orderedScan(stored!, known, total, "added DESC,id", page * 24 + 1);
   const { from, args } = known ? ((known.kindFirst && source.byKind) || source) : await filterSource(db, source);
-  const result = await rows<{ kind: Listing["kind"]; record: string }>(
+  const result = await rows<Pick<PageRow, "kind" | "record" | "id">>(
     db,
-    scan ? "SELECT kind,record" + scan.sql + " LIMIT 25 OFFSET ?" : sortedPage("kind,record", from, "added DESC,id", "25"),
+    scan ? "SELECT kind,record,id" + scan.sql + " LIMIT 25 OFFSET ?" : sortedPage("kind,record,id", from, "added DESC,id", "25"),
     ...(scan ? scan.args : args),
     offset,
   );
@@ -1055,11 +1056,11 @@ async function researchByActivityFrom(db: ResearchDb, params: URLSearchParams, r
   // Otherwise retain INTERSECT. Probing one facet per match slowed activity queries.
   const compareKind = source.paired && source.byKind && (kind === "project" || kind === "dataset" || kind === "regional-data");
   const { from, args } = compareKind ? await filterSource(db, { ...source, paired: false }) : source;
-  const columns = `SELECT kind,record,${column} AS day`;
+  const columns = `SELECT kind,record,id,${column} AS day`;
   const sql = scan
     ? columns + scan.sql.replace(" ORDER BY ", ` AND ${dated} ORDER BY `)
     : columns + from + (from.includes(" WHERE ") ? " AND " : " WHERE ") + dated + " ORDER BY " + recruitingOrder(from, order);
-  const result = await rows<{ kind: Listing["kind"]; record: string; day: string }>(
+  const result = await rows<{ kind: Listing["kind"]; record: string; id: string; day: string }>(
     db,
     sql + " LIMIT 25 OFFSET ?",
     ...(scan ? scan.args : args),
@@ -1222,7 +1223,7 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
   if (!search) return;
 
   type OverviewRow =
-    | { field: "record"; kind: ListingKind; record: string }
+    | { field: "record"; kind: ListingKind; record: string; value: string }
     | { field: "count"; value: ListingKind; n: number; works: number }
     | InsightRow;
   const probeSize = groupSample + 160;
@@ -1266,7 +1267,7 @@ export async function rankedOverview(db: ResearchDb, params: URLSearchParams, re
   const data = await rows<OverviewRow>(db, sql, ...search.args);
   const counts: KindCount[] = [], items: Listing[] = [], facets: InsightRow[] = [];
   for (const row of data) {
-    if (row.field === "record") items.push(readListing(row));
+    if (row.field === "record") items.push(readListing({ ...row, id: row.value }));
     else if (row.field === "count") counts.push({ kind: row.value, n: row.n, works: row.works });
     else facets.push(row);
   }
@@ -1300,7 +1301,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   const sort = params.get("sort");
   if (relevance && (!sort || sort === "relevance")) {
     // A search is ordered by full-text relevance unless another order is chosen.
-    type Ranked = { kind: Listing["kind"]; record: string };
+    type Ranked = Pick<PageRow, "kind" | "record" | "id">;
     const requested = pageNumber(params);
     const pageOf = (counts: KindCount[]) => {
       const counted = counts.reduce((sum, row) => sum + row.n, 0), total = Math.min(counted, cap);
@@ -1378,7 +1379,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
       return { counts, total, page, items: (await listingsById(db, ids.slice(first, first + 24))).map(readListing) };
     }
     return cachedProjection(db.projections, "directory-facets", inputs, () => currentGeneration(db), async () => {
-      const { counts, total, shown } = await matching<{ kind: ListingKind; record: string }>(requested, 24,
+      const { counts, total, shown } = await matching<Pick<PageRow, "kind" | "record" | "id">>(requested, 24,
         `SELECT l.kind,NULL,NULL,l.record,l.${sortColumn},l.id FROM page JOIN research_listings l USING(id)`);
       return { counts, total, page: pageOf(total), items: shown.map(readListing) };
     });
@@ -1393,9 +1394,9 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
   // The first page of a live search has a fixed offset. Unless its count can
   // change the ordering plan, request the records alongside the exact totals.
   if (!known && !source.orderedFacet && pageNumber(params) === 1 && db.batch) {
-    const [counts, items] = await batchRows<[KindCount, Pick<PageRow, "kind" | "record">]>(db, [
+    const [counts, items] = await batchRows<[KindCount, Pick<PageRow, "kind" | "record" | "id">]>(db, [
       [countSql, ...args],
-      [sortedPage("kind,record", from, order, "24"), ...args, 0],
+      [sortedPage("kind,record,id", from, order, "24"), ...args, 0],
     ]);
     return { items: items.map(readListing), counts, page: 1, total: counts.reduce((sum, row) => sum + row.n, 0) };
   }
@@ -1475,7 +1476,7 @@ async function researchQueryFrom(db: ResearchDb, params: URLSearchParams, refs: 
       && 2 * (nearer + size) * everything < total * total) {
     const indexOrder = after < offset ? `o.${sortColumn} ASC,o.id DESC` : `o.${sortColumn} DESC,o.id`;
     const ids = orderedIds(sortColumn, indexOrder, ordered.filter, ordered.kind) + " LIMIT ? OFFSET ?";
-    const result = await rows<PageRow>(db, pageByIds("kind,record", ids, order),
+    const result = await rows<PageRow>(db, pageByIds("kind,record,id", ids, order),
       ...ordered.args, ...(ordered.kind ? [ordered.kind] : []), size, nearer);
     return checkedPage({ items: result.map(readListing), counts, page, total });
   }

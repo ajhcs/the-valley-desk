@@ -96,7 +96,7 @@ export async function optionalRows<T>(db: ResearchDb, sql: string, ...args: stri
 
 /** One indexed probe per kind, each stopping at its first row. Pass a db that already applies the
  *  publications switch to research_visible. */
-export async function readKinds(db: ResearchDb, publicationsEnabled: boolean): Promise<DirectoryKinds> {
+export async function readKinds(db: ResearchDb, publicationsEnabled: boolean, requireRegional = false): Promise<DirectoryKinds> {
   let hasPubs = false, hasStudies = false, hasDatasets = false;
   if (publicationsEnabled) {
     try {
@@ -118,7 +118,7 @@ export async function readKinds(db: ResearchDb, publicationsEnabled: boolean): P
       : (await rows(db, "SELECT id FROM research_visible WHERE kind='study' LIMIT 1")).length > 0;
     hasDatasets = visible?.datasets === 1;
   }
-  const regionalEnabled = await regionalDataEnabled(db);
+  const regionalEnabled = await regionalDataEnabled(db, requireRegional);
   const hasRegionalData = regionalEnabled
     && (await rows(db, "SELECT id FROM research_visible WHERE kind='regional-data' LIMIT 1")).length > 0;
   return { hasPubs, hasStudies, hasDatasets, hasRegionalData, regionalEnabled };
