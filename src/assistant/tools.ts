@@ -631,7 +631,7 @@ const dataTools: Tool[] = [
       const found = await findMeasures(data(context), { q: args.query as string | undefined, topic: args.topic as string | undefined, geo_type: args.geo_type as string | undefined, dataset_id: args.dataset_id as string | undefined, size: 50, from: (page - 1) * 50 });
       return {
         total: found.total,
-        measures: found.measures.map((m) => ({ id: m.id, label: m.label, dataset_id: m.dataset_id, dataset: m.dataset_title, unit: m.unit, topic: m.topic, geo_types: m.geo_types, period_start: m.period_start, period_end: m.period_end, source_field: m.source_field, values: m.n, url: context.origin + commonsPath + "?measure=" + encodeURIComponent(m.id) })),
+        measures: found.measures.map((m) => ({ id: m.id, label: m.label, dataset_id: m.dataset_id, dataset: m.dataset_title, unit: m.unit, topic: m.topic, geo_types: m.geo_types, period_start: m.period_start, period_end: m.period_end, source_field: m.source_field, ...(m.uncertainty && { uncertainty: m.uncertainty }), values: m.n, url: context.origin + commonsPath + "?measure=" + encodeURIComponent(m.id) })),
         datasets_url: context.origin + commonsApi + "/datasets",
       };
     }),

@@ -130,10 +130,42 @@ export function estimateParts(id: string, sourceUnit: string) {
 }
 
 // The PLACES observation period identifies the BRFSS survey year.
-export const placesReleases: Record<string, string> = {
-  "regional:cdc-swc5-untb": "2025", "regional:cdc-cwsq-ngmh": "2025", "regional:cdc-eav7-hnsx": "2025",
-  "regional:cdc-fu4u-a9bh": "2024", "regional:cdc-ai6z-tcin": "2024",
+const placesEditions: Record<string, [string, "county" | "tract" | "place"]> = {
+  "regional:cdc-swc5-untb": ["2025", "county"],
+  "regional:cdc-cwsq-ngmh": ["2025", "tract"],
+  "regional:cdc-eav7-hnsx": ["2025", "place"],
+  "regional:cdc-fu4u-a9bh": ["2024", "county"],
+  "regional:cdc-ai6z-tcin": ["2024", "tract"],
 };
+export const placesReleases: Record<string, string> = Object.fromEntries(
+  Object.entries(placesEditions).map(([dataset, [year]]) => [dataset, year]),
+);
+
+// CDC describes the low and high fields on modeled PLACES prevalence as
+// a 95% confidence interval. Never infer an interval from two numbers.
+export const placesConfidence = {
+  kind: "confidence_interval", level_percent: 95, method_url: "https://www.cdc.gov/places/methodology/index.html",
+} as const;
+
+const combinedPlaces = "regional:cdc-places-place-2024-2025";
+export const isPlacesDataset = (id: string) => id === combinedPlaces || Object.hasOwn(placesEditions, id);
+
+type RecordedEdition = { id: string; edition: string | null; series: string | null; recorded_by: string };
+export function placesInterval(dataset: string, measure: string, unit: string, release?: RecordedEdition | null) {
+  if (release?.recorded_by !== "loader" || !release.id.startsWith(dataset + "@") || !isPlacesDataset(dataset)) return;
+  const prefix = dataset.slice("regional:".length) + "/";
+  if (!measure.startsWith(prefix)) return;
+  const field = measure.slice(prefix.length);
+  // The combined place file also contains a Census population count.
+  if (dataset === combinedPlaces) {
+    if (release.series === "cdc-places" && release.edition === "2024 and 2025 releases" &&
+        unit === "percent of adults" && /^[a-z0-9-]+-(crude|age-adjusted)$/.test(field)) return placesConfidence;
+    return;
+  }
+  const [year, geography] = placesEditions[dataset]!;
+  if (unit !== "%" || release.series !== "cdc-places-" + geography || release.edition !== `PLACES ${year} release`) return;
+  if (/^[a-z0-9-]+-crdprv$/.test(field) || (geography !== "tract" && /^[a-z0-9-]+-ageadjprv$/.test(field))) return placesConfidence;
+}
 
 /** PLACES releases before the newest one. A search counts a measure and its earlier releases once. */
 export const earlierPlaces = Object.keys(placesReleases).filter((id) => placesReleases[id]! < Object.values(placesReleases).reduce((a, b) => (a > b ? a : b)));

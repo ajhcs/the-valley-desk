@@ -4,7 +4,7 @@
 import { html } from "../ingest/public-directory-ui";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import type { CommonsDb } from "./commons";
-import { displayUnit, rankingMeta, rankingsDocumentation, reportingUnit } from "./commons-units";
+import { displayUnit, placesInterval, rankingMeta, rankingsDocumentation, reportingUnit } from "./commons-units";
 import { QueryError } from "./commons-query";
 import { boundaryOf, geographyStatus, measureProfile, measureRules, scopeLabels, unitLabels, type MeasureProfile, type Verdict } from "./commons-validity";
 
@@ -164,7 +164,8 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const datasetId = measure?.dataset_id ?? params.get("dataset_id") ?? (measureId?.includes("/") ? "regional:" + measureId.split("/")[0] : null);
   if (!datasetId) throw new QueryError("Give measure_id, or dataset_id for a release history.");
   if (measure && params.get("dataset_id") && params.get("dataset_id") !== measure.dataset_id) throw new QueryError("The measure is not in that dataset.");
-  const dataset = (await rows<Record<string, unknown>>(db, "SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets WHERE id=?", datasetId))[0];
+  const source = (await rows<Record<string, unknown>>(db, "SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count,revision FROM datasets WHERE id=?", datasetId))[0];
+  const { revision, ...dataset } = source ?? {};
   let history: Release[] = [], recorded = true;
   try {
     history = await rows<Release>(db, "SELECT * FROM commons_releases WHERE dataset_id=? ORDER BY seq", datasetId);
@@ -172,7 +173,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     if (!missingTable(error)) throw error;
     recorded = false;
   }
-  if (!dataset && !measureId && !history.length) return null;
+  if (!source && !measureId && !history.length) return null;
   const current = inForce(history, null);
   let selected: Release | null, asOf = asOfParam;
   if (releaseId !== null) {
@@ -183,7 +184,7 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   // as_of resolves to a day; name every release that loaded that day so none is hidden.
   const sameDay = asOf && selected ? history.filter((r) => r.loaded === selected!.loaded).map((r) => r.id) : [];
   const base = {
-    dataset: dataset ? { ...dataset, page: origin + regionalDataPath(String(dataset.id)) } : null,
+    dataset: source ? { ...dataset, page: origin + regionalDataPath(String(dataset.id)) } : null,
     provenance_recorded: recorded,
     as_of: asOf, ...(releaseId !== null ? { requested_release: releaseId } : {}), release: selected ? release(selected) : null,
     ...(sameDay.length > 1 ? { same_day_releases: sameDay, note: `${sameDay.length} releases loaded on ${selected!.loaded}; as_of answers with the last of them. Pass release to read an earlier one.` } : {}),
@@ -209,6 +210,9 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     ...base,
     measure: { id: measureId, label: measure?.label ?? null, unit, source_field: measure?.source_field ?? description?.source_field ?? null, in_current_release: Boolean(measure),
       ...(ranking && { display_unit: display.unit, display_factor: display.factor, source_years: ranking.sourceYears, documentation: rankingsDocumentation }),
+      uncertainty: description && selected && selected.id === datasetId + "@" + selected.revision &&
+        (selected.status === "superseded" || (selected.status === "current" && selected.revision === revision))
+        ? placesInterval(datasetId, measureId, description.unit, selected) : undefined,
       geo_types: measure ? JSON.parse(measure.geo_types) : null },
     description: description ? {
       described_in: description.release_id, transformation: description.transformation,

@@ -5,9 +5,27 @@
 .service-counts summary { cursor: pointer; font-weight: 600; }
 .service-counts .data-table :is(td, th):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .service-pair .viz-sites { margin: .4rem 0; }
-.service-pair .viz-sites svg { width: 100%; max-height: 21rem; }
+.service-pair .viz-sites svg {
+  width: 100%;
+  max-height: 21rem;
+  max-height: min(21rem, 100svh - 2rem);
+}
 .service-pair .viz-dot { cursor: pointer; }
-.service-pair a:target .viz-dot { r: 6px; stroke: var(--text); fill: #efab34; stroke-width: 2px; }
+/* Leave room for the enlarged dot. Some browsers scroll the containing SVG
+   to this margin, so keep space for the full map on short screens. */
+.service-pair svg a[id^="pin-"] {
+  scroll-margin-top: 1rem;
+  scroll-margin-top: min(40vh, 21rem, max(1rem, 100svh - 21rem));
+}
+/* Later dots can paint over the center. Thicken the ring within the same 7-unit outer radius. */
+.service-pair .viz-sites svg a:is(:target, :focus-visible) .viz-dot { r: 5.5px; stroke: var(--text); fill: #efab34; stroke-width: 3px; }
+.service-pair svg:has(a:is(:target, :focus-visible)) a:not(:target, :focus-visible) { opacity: .55; }
+/* Without a chooser, a later dot at the same point would open the wrong
+   address. Isolate the requested pin until the reader returns or clears it. */
+.site-selected-note { display: none; }
+.service-pair svg:not(.has-site-chooser):has(a:target) a:not(:target),
+.service-pair:has(svg:not(.has-site-chooser) a:target) .viz-sites + .site-map-note { display: none; }
+.service-pair:has(svg:not(.has-site-chooser) a:target) .site-selected-note { display: block; }
 .service-addresses { list-style: none; padding: 0; margin: .5rem 0; max-height: 21rem; overflow: auto; border-block: 1px solid var(--line); }
 .service-addresses li { padding: .72rem .55rem; overflow-wrap: anywhere; line-height: 1.45; font-size: .96rem; }
 .service-addresses li + li { border-top: 1px solid var(--line); }
