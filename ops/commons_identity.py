@@ -132,7 +132,8 @@ def roster_sites(build):
 
 def cost_reports(build, decided, located_reviews):
     """One financial reporter per CCN with cost reports, one row per report, county decisions per report."""
-    pos = {row['report']: row for row in csv.DictReader((IDENTITY / 'provider-file-counties.csv').open())}
+    with (IDENTITY / 'provider-file-counties.csv').open(encoding='utf-8', newline='') as source:
+        pos = {row['report']: row for row in csv.DictReader(source)}
     records = {r['source_record_id']: r for r in lines(UTILIZATION) if r['source_id'].startswith('cms-hospital-utilization-')}
     if set(records) - set(pos):
         raise IdentityError('cost reports without a Provider of Services county: ' + ', '.join(sorted(set(records) - set(pos))))

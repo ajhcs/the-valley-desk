@@ -479,6 +479,33 @@ class RepeatedRevisions(unittest.TestCase):
             self.assertEqual(d1.db.execute('SELECT revision,loaded FROM datasets').fetchone(), (revision, loaded))
             self.assertEqual(json.loads((state / 'cdc-kn79-hsxy.json').read_text())['checked_on'], '2026-12-28')
 
+    def test_credit_correction_does_not_wait_seven_days_or_replace_unchanged_rows(self):
+        d1 = LocalD1(database())
+        ident = 'regional:cdc-kn79-hsxy'
+        with tempfile.TemporaryDirectory() as directory:
+            out, state = Path(directory, 'run'), Path(directory, 'state')
+
+            def refresh(day):
+                return c.refresh(d1, out, day, [ident], fetch=self.fetch, monitor_state=state, verify_loads=True)[ident]
+
+            self.assertEqual(refresh('2026-12-14')['status'], 'loaded')
+            previous, citation, updated = d1.db.execute('SELECT revision,citation,source_updated FROM datasets').fetchone()
+            before = d1.db.execute('SELECT * FROM observations').fetchall()
+            d1.db.execute("UPDATE datasets SET citation='Obsolete credit'")
+            d1.db.commit()
+            d1.db.executescript("CREATE TRIGGER keep_values BEFORE DELETE ON observations BEGIN SELECT RAISE(ABORT,'row rewrite'); END;")
+            self.assertEqual(refresh('2026-12-15')['status'], 'loaded')
+            current, credit, date = d1.db.execute('SELECT revision,citation,source_updated FROM datasets').fetchone()
+            self.assertEqual((credit, date), (citation, updated))
+            self.assertNotEqual(previous, current)
+            self.assertEqual(d1.db.execute('SELECT status FROM commons_releases ORDER BY seq').fetchall(),
+                             [('superseded',), ('current',)])
+            self.assertEqual(d1.db.execute('SELECT * FROM observations').fetchall(), before)
+            writes = d1.db.total_changes
+            with patch.object(c, 'build', side_effect=AssertionError('unnecessary download')):
+                self.assertEqual(refresh('2026-12-16')['status'], 'current')
+            self.assertEqual(d1.db.total_changes, writes)
+
     def test_metadata_release_preserves_data_and_is_atomic(self):
         d1 = LocalD1(database())
         ident = 'regional:cdc-kn79-hsxy'

@@ -40,7 +40,7 @@ def inputs(root):
                 "with_units": s.get("Number of Beds + Total for all Subproviders"),
                 "adults_peds": s.get("Hospital Number of Beds For Adults & Peds"),
                 "filed_as": r["fields"].get("facility_name_as_reported"), "release_year": r["fields"].get("release_year")})
-    matrix = json.load(open(Path(root) / "scripts/regional-data/hospital-coverage/matrix.json", encoding="utf-8"))
+    matrix = json.loads((Path(root) / "scripts/regional-data/hospital-coverage/matrix.json").read_text(encoding="utf-8"))
     site_of = {}
     for site in matrix["sites"]:
         for m in (site["domains"].get("capacity") or {}).get("matches", []):
