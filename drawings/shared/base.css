@@ -33,3 +33,37 @@
 [aria-expanded="true"] .k-notch::after { clip-path: polygon(0 100%, 100% 100%, 50% 0); bottom: -9px; }
 @media (forced-colors: active) { .k-notch::after { background: LinkText; forced-color-adjust: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; } }
+
+/* Keep the server links usable while the first picture loads. The delayed,
+   zero-duration switch also restores the compact fallback if JS never runs.
+   Removing the selector on ready or error cancels both effects immediately. */
+@media screen and (scripting: enabled) {
+  :root[data-drawing="studies"] {
+    --preview-height: 47rem;
+    --preview-margin: 12px;
+    --preview-label: "Loading study comparisons…";
+  }
+  @media (max-width: 600px) {
+    :root[data-drawing="studies"] { --preview-height: 63rem; }
+  }
+  :root[data-drawing="finances"] {
+    /* Match the viewport clamp in finances/main.js. */
+    --preview-height: clamp(560px, 100vh, 940px);
+    --preview-label: "Loading the Form 990 comparison…";
+  }
+  :root:is([data-drawing="studies"], [data-drawing="finances"]):not([data-ready]) {
+    display: flex;
+    flex-direction: column;
+    animation: drawing-space 0s 10s backwards;
+  }
+  :root:is([data-drawing="studies"], [data-drawing="finances"]):not([data-ready])::after {
+    content: var(--preview-message, none);
+    flex: 1;
+    margin-block: 1rem;
+    font-weight: 500;
+    background: repeating-linear-gradient(transparent 0 1.25rem, var(--viz-soft) 1.25rem 2rem) 0 2rem / 100% calc(100% - 2rem) no-repeat;
+  }
+  @keyframes drawing-space {
+    from { --preview-message: var(--preview-label); min-block-size: var(--preview-height); margin-block: var(--preview-margin, 0px); }
+  }
+}

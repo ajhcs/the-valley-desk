@@ -73,7 +73,14 @@ export function createState(at, defaults) {
 
 /** Once the first real picture is on the page, what the server put there to stand in for it goes. */
 export function ready(app, state) {
-  const host = app.closest(".drawing"); for (const n of [...host.children]) if (n !== app) n.remove(); host.dataset.ready = "1";
+  const host = app.closest(".drawing");
+  for (const n of [...host.children]) {
+    if (n === app) continue;
+    // Preserve the fallback paragraph when a reader is using its links.
+    if (host.matches('[data-drawing="studies"], [data-drawing="finances"]') && n.contains(document.activeElement)) continue;
+    n.remove();
+  }
+  host.dataset.ready = "1";
   if (!state?.asked()) return;
   // An address that asks for the drawing leads to it. Safari may put an old position back a moment later, so that is turned off, and undone once.
   const go = () => (host.closest("section") ?? host).scrollIntoView({ block: "start", behavior: "instant" });

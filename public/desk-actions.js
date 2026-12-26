@@ -13,19 +13,14 @@
       .filter(link => link instanceof HTMLAnchorElement && link.href === from.href);
     // Prefer a visible result, then try earlier releases and grouped records.
     // Reopen only the path to the matching record in the current layout.
-    const visible = link => !link.closest('details:not([open])') &&
-      !link.closest('.other-institutions[hidden]') && link.getClientRects().length > 0;
+    const visible = link => !link.closest('details:not([open])') && link.getClientRects().length > 0;
     const match = candidates.find(visible) || candidates.find(link => {
       const closed = [];
       for (let parent = link.parentElement; parent; parent = parent.parentElement) {
         if (parent.matches('details:not([open])')) closed.unshift(parent);
       }
       for (const group of closed) group.open = true;
-      const toggle = link.closest('.other-institutions[hidden]')?.previousElementSibling;
-      const expand = toggle?.matches('button.more-institutions');
-      if (expand) toggle.click();
       if (visible(link)) return true;
-      if (expand) toggle.click();
       for (const group of closed) group.open = false;
       return false;
     });

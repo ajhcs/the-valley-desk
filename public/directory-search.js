@@ -76,15 +76,6 @@
   });
 
   document.documentElement.classList.add('directory-js');
-  for (const button of document.querySelectorAll('.more-institutions')) {
-    const names = button.nextElementSibling;
-    button.hidden = false;
-    names.hidden = true;
-    button.addEventListener('click', () => {
-      names.hidden = !names.hidden;
-      button.setAttribute('aria-expanded', String(!names.hidden));
-    });
-  }
   document.addEventListener('change', event => {
     const field = event.target;
     if (field instanceof HTMLSelectElement && field.form?.id === 'research-form') field.form.requestSubmit();

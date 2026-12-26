@@ -12,7 +12,7 @@ test("a pending study view retires its old controls and stale reads cannot clobb
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   page.setDefaultTimeout(3000);
   await page.route("**/*", route => route.fulfill({ contentType: "text/html",
-    body: '<div class="drawing" data-drawing="studies" data-from="/studies"></div><button id="outside">Outside</button>' }));
+    body: '<div class="drawing" data-drawing="studies" data-from="/studies"><p><a id="fallback" href="?records">Records</a></p></div><button id="outside">Outside</button>' }));
   await page.goto("https://offline.invalid/");
   await page.evaluate(() => {
     const cohort = { dictionary: ["Multiple myeloma", "HIV infection", "Stroke"], studies: [
@@ -31,7 +31,13 @@ test("a pending study view retires its old controls and stale reads cannot clobb
   const summary = page.locator("summary").first();
   const active = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
   await page.addScriptTag({ content: script });
+  await page.keyboard.press("Tab");
+  assert.equal(await active(), "fallback");
   await finish(0);
+  await page.locator('[data-ready="1"]').waitFor();
+  assert.equal(await active(), "fallback");
+  await page.keyboard.press("Tab");
+  assert.equal(await active(), "view-recruiting");
   await click("view-early");
   assert.equal(await page.locator("select").count(), 0);
   await finish(0);
@@ -113,4 +119,37 @@ test("a pending study view retires its old controls and stale reads cannot clobb
   await finish(0);
   assert.equal(await active(), "view-early");
   assert.equal(await page.locator("#finished").count(), 1);
+});
+
+test("drawing space lasts only while waiting, even when the script never arrives", async t => {
+  const assets = await buildDrawings(["studies","finances"]);
+  const browser = await chromium.launch({ args: ["--disable-background-networking"] });
+  t.after(() => browser.close());
+  for (const [name, width, height, expected] of [
+    ["studies",390,844,1008], ["studies",1440,950,752],
+    ["finances",1440,950,940], ["finances",1024,720,720],
+  ]) {
+    const css = assets.find(a => a.name === "drawing-" + name + ".css").source;
+    const markup = `<style>${css}</style><div class="drawing" data-drawing="${name}"><p><a href="?records">Records</a></p></div>`;
+    for (const javaScriptEnabled of [false,true]) {
+      const page = await browser.newPage({ viewport: { width, height }, javaScriptEnabled, reducedMotion: "reduce" });
+      await page.setContent(markup);
+      const host = page.locator(".drawing");
+      const size = async () => (await host.boundingBox()).height;
+      await page.keyboard.press("Tab");
+      assert.ok(await page.locator("a:focus").count());
+      if (javaScriptEnabled) {
+        assert.equal(await size(), expected);
+        assert.match(await host.evaluate(el => getComputedStyle(el,"::after").content), /Loading/);
+        await host.evaluate(el => { el.dataset.ready = "error"; });
+        assert.ok(await size() < 100);
+        await host.evaluate(el => { delete el.dataset.ready; });
+        assert.equal(await size(), expected);
+        await page.evaluate(() => document.getAnimations().forEach(a => a.finish()));
+      }
+      assert.ok(await size() < 100);
+      assert.ok(await page.locator("a:focus").count());
+      await page.close();
+    }
+  }
 });

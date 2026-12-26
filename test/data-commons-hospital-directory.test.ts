@@ -282,6 +282,47 @@ test("compare links every cross-hospital view, and the list degrades before the 
   assert.match(empty.html, /being loaded/);
 });
 
+test("readmission downloads match the CMS denominator and availability conventions", () => {
+  const dir = "scripts/regional-data/waves/hospital-quality";
+  const files = readdirSync(dir).filter(file => /^records-cms-hospital-readmissions-\d{4}-\d{2}\.jsonl$/.test(file));
+  assert.ok(files.length);
+  const conditions = ["AMI", "CABG", "COPD", "HF", "HIP_KNEE", "PN"].map(code => "READM_30_" + code);
+  for (const file of files) {
+    const seen = new Set<string>();
+    const subjects = new Set<string>();
+    for (const line of readFileSync(dir + "/" + file, "utf8").trim().split("\n")) {
+      const row = JSON.parse(line);
+      const { measure_id, facility_id, count, source_details, value, unit } = row.fields;
+      if (!conditions.includes(measure_id)) continue;
+      seen.add(measure_id);
+      const key = ["hospital-quality", row.source_id, facility_id, measure_id, row.period_start, row.period_end].join(":");
+      assert.equal(row.id, key);
+      assert.ok(!subjects.has(key), key);
+      subjects.add(key);
+      assert.equal(row.subject_id, "facility:" + facility_id);
+      assert.equal(unit, "percent", key);
+      // A changed publisher format needs review before dropping new limits or
+      // treating a published count as the denominator for a withheld rate.
+      for (const field of ["Lower Estimate", "Higher Estimate"]) {
+        assert.equal(source_details[field], "Not Available", key + " has a new " + field);
+      }
+      assert.equal(count.source_column, "Denominator", key);
+      assert.match(count.meaning, /^eligible Medicare discharges \(CMS:/, key);
+      if (row.status === "reported") {
+        assert.ok(typeof value === "number" && value >= 0 && value <= 100, key);
+        assert.ok(Number.isSafeInteger(count.value) && count.value > 0, key);
+        assert.equal(source_details.Denominator, String(count.value), key);
+      } else {
+        assert.ok(["suppressed", "unavailable"].includes(row.status), key);
+        assert.equal(value, null, key);
+        assert.equal(count.value, null, key);
+        assert.equal(source_details.Denominator, "Not Available", key);
+      }
+    }
+    assert.deepEqual(seen, new Set(conditions), file);
+  }
+});
+
 test("compare uses reporting CCNs, one readmission period and actual source files", async (t) => {
   const { insert, page, sql, statements } = fixture(t);
   const dataset = "regional:cms-hospital-readmissions-2026-11";
@@ -367,6 +408,53 @@ test("compare uses reporting CCNs, one readmission period and actual source file
   const withheld = await page(hip.toString());
   assert.doesNotMatch(withheld.html, /92\.8/);
   assert.match(withheld.html, /facility:310086,,2023-07-01\/2025-06-30,,%,1/);
+  // Only the exact same-row Medicare denominator should become a number.
+  // A shared facility name may be from another CMS file for this CCN.
+  insert("geographies", "id,type,code,name,county_fips", "facility:390115", "facility", "390115", "Prior shared name", "42101");
+  sql.exec("UPDATE observations SET marks='1,748 eligible Medicare discharges' WHERE measure_id='HF' AND geo_id='facility:390115'");
+  sql.exec("UPDATE observations SET marks='91 eligible Medicare discharges' WHERE measure_id='HF' AND geo_id='facility:310086'");
+  const preview = await page("view=compare" + params);
+  assert.match(preview.html, /1,748 eligible discharges/);
+  assert.match(preview.html, /91 eligible discharges/);
+  const pinned = await page(source.toString());
+  assert.match(pinned.html, /Data Commons name · Prior shared name/);
+  assert.doesNotMatch(pinned.html, /Source name · Prior shared name/);
+  assert.equal(follow(pinned.html, "Trace this observation").get("release"), dataset + "@readmissions");
+  const exact = follow(pinned.html, "Current CMS record (JSON)");
+  assert.equal(exact.get("id"), "hospital-quality:cms-hospital-readmissions-2026-11:390115:READM_30_HF:2023-07-01:2025-06-30");
+  const copy = /data-copy-text="([^"]+)">Copy dated comparison link/.exec(pinned.html);
+  assert.ok(copy);
+  const shared = new URL(copy[1]!.replaceAll("&amp;", "&"));
+  assert.equal(shared.origin, origin);
+  assert.equal(shared.pathname, "/discover/data");
+  for (const key of ["hospital_a", "hospital_b", "period_a", "period_b", "edition", "revision", "measure_id"]) {
+    assert.equal(shared.searchParams.get(key), source.get(key));
+  }
+  assert.equal(shared.searchParams.has("q"), false);
+  assert.equal(shared.searchParams.has("county"), false);
+  assert.equal((await page(shared.searchParams.toString())).status, 200);
+  const extra = follow(pinned.html, "CSV with numeric discharge counts");
+  assert.equal(extra.get("include_counts"), "1");
+  const expanded = (await page(extra.toString())).html.trimEnd().split("\r\n");
+  const original = (await page(follow(pinned.html, "Download selection CSV").toString())).html.trimEnd().split("\r\n");
+  assert.deepEqual(expanded, original.map((line, i) => line + "," + ["eligible_medicare_discharges", "1748", "91"][i]));
+  for (const marks of ["", "1,748 eligible discharges", "1,74 eligible Medicare discharges", "3 eligible Medicare discharges per 1,000", "99,999,999,999,999,999 eligible Medicare discharges"]) {
+    sql.prepare("UPDATE observations SET marks=? WHERE measure_id='HF' AND geo_id='facility:390115'").run(marks);
+    assert.ok((await page(extra.toString())).html.split("\r\n")[1]!.endsWith(","), marks);
+  }
+  sql.exec("UPDATE observations SET marks='30 eligible Medicare discharges',low=20.9,high=47.2 WHERE suppressed=1");
+  hip.delete("format");
+  const hidden = /30 eligible Medicare discharges|20\.9|47\.2|92\.8/;
+  const note = await page(hip.toString());
+  assert.match(note.html, /Suppressed by CMS/);
+  assert.match(note.html, /CMS footnote 1/);
+  assert.doesNotMatch(note.html, hidden);
+  hip.set("format", "csv");
+  assert.doesNotMatch((await page(hip.toString())).html, hidden);
+  hip.set("include_counts", "1");
+  const redacted = await page(hip.toString());
+  assert.doesNotMatch(redacted.html, hidden);
+  assert.ok(redacted.html.split("\r\n")[2]!.endsWith(","));
   assert.match(filtered.html, /name="q" value="Torresdale"/);
   assert.match(filtered.html, /name="county" value="42101"/);
   assert.match(filtered.html, /name="has" value="prices"/);

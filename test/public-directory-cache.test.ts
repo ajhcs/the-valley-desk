@@ -25,22 +25,19 @@ test("returning to an earlier release opens its disclosures before focus and pre
   }
   const releases = new Group(), older = new Group(releases), unrelated = new Group();
   const institution = origin + "/discover/institution/fixture-institute";
-  const affiliations = {
-    hidden: true,
-    previousElementSibling: {
-      matches: (selector: string) => selector === "button.more-institutions",
-      click() { affiliations.hidden = !affiliations.hidden; },
-    },
-  };
+  const affiliations = new Group(older);
   class Link {
     constructor(readonly href: string, readonly parentElement: Group) {}
     // Chromium can return rectangles for links in a closed details element.
     getClientRects() { return [{}]; }
     closest(selector: string) {
-      if (selector === ".other-institutions[hidden]" && this.href === institution && affiliations.hidden) return affiliations;
       return this.parentElement.matches(selector) ? this.parentElement : null;
     }
-    focus() { assert.ok(releases.open && older.open); events.push("focus"); }
+    focus() {
+      assert.ok(releases.open && older.open);
+      if (this.href === institution) assert.ok(affiliations.open, "institution is visible before focus");
+      events.push("focus");
+    }
     scrollIntoView() { events.push("scroll"); }
   }
   const back = { href: "/discover/works" };
@@ -64,12 +61,12 @@ test("returning to an earlier release opens its disclosures before focus and pre
   visit(result, new URL(back.href, origin));
   assert.deepEqual(events, ["focus", "scroll", search]);
   assert.equal(unrelated.open, false);
-  assert.equal(affiliations.hidden, true);
-  links.push(new Link(institution, older));
+  assert.equal(affiliations.open, false);
+  links.push(new Link(institution, affiliations));
   events.length = 0;
   visit(institution, new URL(back.href, origin));
   assert.deepEqual(events, ["focus", "scroll", search]);
-  assert.equal(affiliations.hidden, false);
+  assert.equal(affiliations.open, true);
 });
 
 test("new reader styles and scripts ship at versioned URLs with the current Worker", async () => {
