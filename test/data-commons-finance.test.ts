@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { serveCommonsApi, serveCommonsPage } from "../src/data/commons";
 import { cmsMetrics } from "../src/data/commons-finance";
+import { measureProfile, measureRules } from "../src/data/commons-validity";
 
 function fixture() {
   const sql = new DatabaseSync(":memory:");
@@ -43,8 +44,135 @@ function fixture() {
     const data = await response.json() as { facilities: number; providers_with_value: number };
     return [data.facilities, data.providers_with_value];
   };
-  return { sql, get, counts, addDataset, addMeasure, value };
+  return { db, sql, get, counts, addDataset, addMeasure, value };
 }
+
+test("cost report marks separate an excluded amount, a source blank and the margin denominator", async (t) => {
+  const { sql, db, get, addDataset, addMeasure } = fixture();
+  t.after(() => sql.close());
+  const base = "cms-hospital-cost-report-history";
+  const history = "regional:" + base;
+  const margin = base + "/total-margin";
+  const income = base + "/patient-care-net-income";
+  const omitted = "The Desk excluded a filed amount · patient revenue not reported";
+  const blank = "CMS left this income field blank · patient revenue not reported";
+  const assumption = "calculated · CMS left other income blank. The Desk used net patient revenue alone as the denominator.";
+  addDataset.run(history, "Cost report history", "CMS", "CMS history");
+  addMeasure.run(income, history, "Income from patient care");
+  sql.prepare(`INSERT INTO measures VALUES(?,?,'Total margin','percent of total revenue','Hospital finances','total-margin','["facility"]',NULL,NULL,2)`).run(margin, history);
+  const insert = sql.prepare(`INSERT INTO observations(measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips,marks)
+    VALUES(?,?,'2024-07-01/2025-06-30','','','',?,?,NULL,NULL,0,'42101',?)`);
+  insert.run(income, "facility:005", "report h5-a", null, omitted);
+  insert.run(income, "facility:003", "report h3-a", null, blank);
+  insert.run(margin, "facility:001", "report 1", 0, "calculated");
+  insert.run(margin, "facility:002", "report 2", -5, assumption);
+  const origin = "https://example.org";
+  const page = async (measure: string, geo = "") => {
+    const query = new URLSearchParams({ measure, ...(geo && { geo_id: geo }) });
+    const r = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db }, origin);
+    assert.equal(r.status, 200);
+    return r.text();
+  };
+  const excluded = await page(income, "facility:005");
+  assert.match(excluded, /<strong>Excluded by the Desk<\/strong>/);
+  assert.match(excluded, /CMS supplied an income amount/);
+  const absent = await page(income, "facility:003");
+  assert.match(absent, /<strong>Not reported<\/strong>/);
+  assert.doesNotMatch(absent, /Excluded by the Desk/);
+  const both = await page(income);
+  assert.match(both, /<td class="num">Excluded by the Desk<\/td>/);
+  assert.match(both, /<td class="num">Not reported<\/td>/);
+  assert.match(await page(margin), /Check the denominator\.[\s\S]*same fiscal dates/);
+  assert.match(await page(margin, "facility:002"), /net patient revenue alone/);
+  assert.doesNotMatch((await page(margin, "facility:001")).match(/<section class="measure-answer"[\s\S]*?<\/section>/)![0], /other income blank/);
+  const finance = await (await get("&cms_rows=all")).text();
+  assert.match(finance, />Excluded by the Desk<\/a>/);
+  assert.match(finance, /CMS left this income field blank/);
+  assert.doesNotMatch(finance, /Net income reads “Not reported”/);
+  assert.doesNotMatch(both, /The reason is unknown/);
+  assert.doesNotMatch(finance, />-\$5<\/a>/);
+
+  const annual = "cms-hospital-cost-report-2024/net-income-from-service-to-patients";
+  const reviewed = await page(annual, "facility:005");
+  assert.match(reviewed, /<strong>Excluded by the Desk<\/strong>/);
+  assert.match(reviewed, /annual file links.*as filed/);
+  assert.match(reviewed, /<summary>Show reviewed observation<\/summary>/);
+  assert.doesNotMatch(reviewed, /Show raw observation/);
+  assert.match(reviewed, /view=finances&amp;cms_metric=net-income-from-service-to-patients&amp;cms_rows=all#facilities/);
+  assert.doesNotMatch(both, /annual file links/);
+  const params = new URLSearchParams({ fields: "value", filters: JSON.stringify({
+    op: "in", content: { field: "measure_id", value: [margin, income] },
+  }) });
+  const api = async () => {
+    const r = await serveCommonsApi(new Request(origin + "/api/data/v1/observations?" + params), { VALLEY_DATA_DB: db }, origin);
+    assert.equal(r.status, 200);
+    return r;
+  };
+  const response = await (await api()).json();
+  assert.deepEqual(response.observations.map((r: { value: number | null }) => r.value), [null, null, 0, -5]);
+  assert.deepEqual(response.observation_context.map((r: { marks: string }) => r.marks), [blank, omitted, "calculated", assumption]);
+  assert.deepEqual(response.observation_context.map((r: { value_status: string }) => r.value_status), ["not_reported", "not_reported", "reported", "reported"]);
+  params.set("format", "csv");
+  assert.equal((await (await api()).text()).split("\r\n")[0], "value,dataset_id");
+  params.set("fields", "other,value,marks");
+  const csv = await (await api()).text();
+  assert.ok(csv.includes("report h5-a,," + omitted));
+  assert.ok(csv.includes("report 2,-5," + assumption));
+
+  // The annual source preserves the amount. Only the reviewed export excludes it.
+  params.set("filters", JSON.stringify({ op: "=", content: { field: "measure_id", value: annual } }));
+  assert.match(await (await api()).text(), /h5-a,-5,/);
+  const comparison = await serveCommonsApi(new Request(origin + "/api/data/v1/hospital-finances?cms_metric=net-income-from-service-to-patients"),
+    { VALLEY_DATA_DB: db }, origin);
+  const { rows } = await comparison.json();
+  const filed = rows.find((r: { report_record: string }) => r.report_record === "h5-a");
+  assert.equal(filed.value, null);
+  assert.equal(filed.value_status, "not_reported");
+  assert.match(filed.review_note, /excluded a filed amount/);
+  const download = new Request(origin + "/api/data/v1/hospital-finances?cms_metric=net-income-from-service-to-patients&format=csv");
+  const reviewedCsv = await (await serveCommonsApi(download, { VALLEY_DATA_DB: db }, origin)).text();
+  assert.match(reviewedCsv, /,review_note\r?\n/);
+  assert.match(reviewedCsv, /,h5-a,2024-07-01,2025-06-30,,not_reported,.*The Desk excluded a filed amount.*Net patient revenue missing/);
+  assert.match(reviewedCsv, /,h3-a,2024-07-01,2025-06-30,,not_reported,.*CMS left this income field blank.*Net patient revenue missing/);
+
+  const rules = measureRules(measureProfile(margin, history, "percent of total revenue"), "facility");
+  const rank = rules.rank!;
+  assert.ok(rank.ok);
+  assert.match(rank.note!, /identical fiscal periods.*reported other income/);
+
+  // Before the first refresh, an older mark alone cannot tell us if CMS filed a loss.
+  sql.prepare("UPDATE observations SET marks=? WHERE measure_id=? AND geo_id=?")
+    .run("patient revenue not reported", income, "facility:005");
+  for (const measure of [income, annual]) {
+    const unknown = await page(measure, "facility:005");
+    assert.match(unknown, /<strong>Unavailable in this review<\/strong>/);
+    assert.doesNotMatch(unknown, /CMS left this income field blank|The Desk excluded a filed amount/);
+  }
+  assert.match(await page(margin, "facility:001"), /Check the denominator\./);
+  assert.doesNotMatch(await page(margin, "facility:002"), /Check the denominator\./);
+});
+
+test("credits distinguish a filed loss from a blank even when the preceding release remains active", async (t) => {
+  const { sql, db, get } = fixture();
+  t.after(() => sql.close());
+  const old = "Where net patient revenue is blank the file still prints this figure (the expense as a loss); that figure is not revenue-based and the cost-report history table (regional:cms-hospital-cost-report-history) holds it as missing.";
+  const source = "regional:cms-hospital-cost-report-2024";
+  const update = sql.prepare("UPDATE datasets SET notice=? WHERE id=?");
+  const origin = "https://example.org";
+  const request = new Request(origin + "/discover/data?measure=cms-hospital-cost-report-2024%2Fnet-income-from-service-to-patients");
+  for (const year of [2022, 2023, 2024]) {
+    const file = JSON.parse(readFileSync(`scripts/regional-data/commons/cms-hospital-cost-report-${year}.json`, "utf8"));
+    assert.match(file.notice, /some reports show a loss equal to operating expense and others leave patient-care income blank/);
+    assert.ok(!file.notice.includes(old));
+  }
+  update.run("CMS credit. " + old + " Keep this citation.", source);
+  for (const page of [await (await get("&cms_rows=all")).text(),
+    await (await serveCommonsPage(request, { VALLEY_DATA_DB: db }, origin)).text()]) {
+    assert.match(page, /CMS credit\. When net patient revenue is missing, some reports show a loss.*others leave patient-care income blank.*Keep this citation\./);
+    assert.doesNotMatch(page, /file still prints/);
+  }
+  assert.equal(sql.prepare("SELECT notice FROM datasets WHERE id=?").get(source)?.notice, "CMS credit. " + old + " Keep this citation.");
+});
 
 test("three-file cohorts require reported values from one fiscal report per release and comparable periods for change", async (t) => {
   const { sql, get, counts, addDataset, addMeasure, value } = fixture();
@@ -182,7 +310,7 @@ test("amounts the reviewed history questions are marked, left out of the ranking
   const matrix = page.match(/<table class="finance-matrix"[\s\S]*?<\/table>/)![0];
   const row = (n: string) => matrix.match(new RegExp(`<tr[^>]*><th scope="row">Hospital ${n}[\\s\\S]*?</tr>`))![0];
   assert.match(row("8"), /\$321[\s\S]*State report gives \$48\.4M in patient revenue/);
-  assert.match(row("5"), />Not reported<\/a>[\s\S]*No patient revenue in this report/);
+  assert.match(row("5"), />Unavailable in this review<\/a>[\s\S]*Net patient revenue missing from this report/);
   assert.doesNotMatch(row("5"), /-\$5/);
   assert.match(row("4"), /Short period \(273 days\)/);
   // Hospital 1 has the only full-year amount with nothing to check, so it leads.

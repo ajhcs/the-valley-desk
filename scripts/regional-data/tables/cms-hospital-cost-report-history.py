@@ -13,12 +13,14 @@ Rules (each is stated again in the rows' `other` field):
   reviewed locations file, (b) the same CCN's named-county reports in other years, or (c) the same
   state and city's named-county reports. Basis (b) and (c) are marked "county matched from other reports".
 - Reading Hospital (CCN 390044) is filed under Montgomery but is in Berks County: excluded.
-- Net patient revenue blank -> every figure derived from it is missing ("patient revenue not reported").
+- Without net patient revenue, distinguish each filed income amount excluded by the Desk from a blank.
+- If CMS left other income blank, a calculated margin uses net patient revenue alone as its denominator.
+  The separate other-income observation stays missing. An explicit zero is a reported amount.
 - Days covered = fiscal year end - begin + 1; outside 350..380 days is marked short or long.
 - Review flag when net patient revenue changes more than threefold from the same CCN's previous
   twelve-month report, or (Pennsylvania) differs by more than half from PHC4's report (STATE_CHECK below).
 """
-import csv, glob, gzip, io, json, os, re, sys
+import csv, glob, gzip, io, json, math, os, re, sys
 from collections import defaultdict
 from datetime import datetime
 
@@ -152,7 +154,8 @@ def load(raw):
 
 
 def resolve_counties(rows):
-    reviewed = json.load(open(os.path.join(HERE, '..', 'waves', 'hospital-utilization', 'reviewed-report-locations.json')))
+    with open(os.path.join(HERE, '..', 'waves', 'hospital-utilization', 'reviewed-report-locations.json'), encoding='utf-8') as f:
+        reviewed = json.load(f)
     by_ccn, by_city = defaultdict(set), defaultdict(set)
     for r in rows:
         c = text(r['County']).upper()
@@ -185,6 +188,18 @@ def resolve_counties(rows):
             r['_fips'] = None
 
 
+def income_amount(row, column):
+    """An unreadable input cannot stand in for a blank in a calculation or an exclusion."""
+    raw = row.get(column)
+    if raw is not None and not raw.strip():
+        return None
+    if raw is None or not re.fullmatch(r'[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?', raw.strip()):
+        raise ValueError(f"Report {row['rpt_rec_num']} has invalid {column}")
+    if not math.isfinite(float(raw.replace(',', ''))):
+        raise ValueError(f"Report {row['rpt_rec_num']} has invalid {column}")
+    return num(raw)
+
+
 def build(raw):
     rows = load(raw)
     resolve_counties(rows)
@@ -192,6 +207,8 @@ def build(raw):
     for r in reg:
         b, e = day(r['Fiscal Year Begin Date']), day(r['Fiscal Year End Date'])
         r['_b'], r['_e'], r['_n'] = b, e, (e - b).days + 1
+        r['_income'] = {col: income_amount(r, col) for col in (
+            'Net Patient Revenue', 'Total Other Income', 'Net Income', 'Net Income from Service to Patients')}
     # previous twelve-month report of the same CCN
     by = defaultdict(list)
     for r in reg:
@@ -201,10 +218,10 @@ def build(raw):
         for i, r in enumerate(lst):
             r['_review'] = []
             full = 350 <= r['_n'] <= 380
-            npr = num(r['Net Patient Revenue'])
-            prev = [q for q in lst[:i] if 350 <= q['_n'] <= 380 and 0 <= (r['_b'] - q['_e']).days <= 3 and num(q['Net Patient Revenue'])]
+            npr = r['_income']['Net Patient Revenue']
+            prev = [q for q in lst[:i] if 350 <= q['_n'] <= 380 and 0 <= (r['_b'] - q['_e']).days <= 3 and q['_income']['Net Patient Revenue']]
             if full and npr and prev:
-                pn = num(prev[-1]['Net Patient Revenue'])
+                pn = prev[-1]['_income']['Net Patient Revenue']
                 if pn > 0 and npr > 0 and (npr / pn > 3 or npr / pn < 1 / 3):
                     r['_review'].append('review: net patient revenue changed more than threefold from the previous twelve-month report')
             sc = STATE_CHECK.get('%s|%s' % (ccn, r['_year']))
@@ -224,8 +241,7 @@ def build(raw):
             marks.append('long report: %d days, not twelve months' % n)
         if r['_basis']:
             marks.append(r['_basis'])
-        npr = num(r['Net Patient Revenue'])
-        pc = None
+        npr = r['_income']['Net Patient Revenue']
 
         def emit(slug, label, unit, topic, value, extra=(), reason=''):
             m = list(marks) + list(extra)
@@ -234,11 +250,12 @@ def build(raw):
             out.append([ 'facility', ccn, names[ccn], r['_fips'], slug, label, unit, topic, period, '', '', '',
                          ' · '.join(m), '' if value is None else fmt(value), '', '', 'reported' if value is not None else 'missing'])
         for slug, label, unit, topic, col in MEASURES:
-            v = num(r[col])
+            v = r['_income'][col] if col in r['_income'] else num(r[col])
             extra, reason = [], ''
             if slug in DERIVED_FROM_REVENUE and npr is None:
-                if v is not None:
-                    v = None
+                filed = v is not None
+                extra.append('The Desk excluded a filed amount' if filed else 'CMS left this income field blank')
+                v = None
                 reason = 'patient revenue not reported'
             if slug in FLAGGED:
                 extra += r['_review']
@@ -246,12 +263,17 @@ def build(raw):
                 extra.append('negative total assets as filed')
             emit(slug, label, unit, topic, v, extra, reason)
         # calculated margin: net income / (net patient revenue + other income)
-        ni, oi = num(r['Net Income']), num(r['Total Other Income'])
+        ni, oi = r['_income']['Net Income'], r['_income']['Total Other Income']
+        margin_marks = ['calculated'] + r['_review']
         margin = None
-        if npr is not None and ni is not None and (npr + (oi or 0)) > 0:
-            margin = round(100.0 * ni / (npr + (oi or 0)), 2)
+        if npr is not None and ni is not None:
+            denominator = npr if oi is None else npr + oi
+            if denominator > 0:
+                margin = round(100.0 * ni / denominator, 2)
+                if oi is None:
+                    margin_marks.append('CMS left other income blank. The Desk used net patient revenue alone as the denominator.')
         emit('total-margin', 'Total margin: net income from all sources as a share of net patient revenue plus other income (calculated)',
-             'percent of total revenue', T, margin, ['calculated'] + r['_review'],
+             'percent of total revenue', T, margin, margin_marks,
              'patient revenue not reported' if npr is None else 'not reported')
         emit('days-covered', 'Days covered by the cost report', 'days', 'Hospital finances', n)
     out.sort(key=lambda x: (x[1], x[8], x[4], x[12]))

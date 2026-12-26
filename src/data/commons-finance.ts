@@ -1,6 +1,6 @@
 // Hospital finances in the data commons: a hub that starts from the reporting entity, and a
 // profile per IRS filing organization. IRS amounts cover the whole filing organization; CMS
-// amounts cover one hospital facility. The two are never joined or shown as one kind of figure.
+// amounts cover one Medicare provider number, which can include several campuses. The two are never joined or shown as one kind of figure.
 import { externalLink, html } from "../ingest/public-directory-ui";
 import irsFilings from "../../scripts/regional-data/irs-990/filings.json" with { type: "json" };
 import irsRoster from "../../scripts/regional-data/irs-990/roster.json" with { type: "json" };
@@ -168,6 +168,28 @@ const historyMeasures: Record<string, string> = {
   "net-patient-revenue": "net-patient-revenue", "cost-of-charity-care": "charity-care-cost", "cost-of-uncompensated-care": "uncompensated-care-cost",
   "net-income-from-service-to-patients": "patient-care-net-income", "less-total-operating-expense": "operating-expense", "total-assets": "total-assets",
 };
+// These marks describe why the historical projection has a blank. Older releases
+// only identify missing revenue, so never infer whether CMS supplied an amount.
+const excludedIncome = "The Desk excluded a filed amount";
+const blankIncome = "CMS left this income field blank";
+const missingRevenue = "Net patient revenue missing from this report";
+
+export function incomeOmission(notes: readonly string[]) {
+  if (notes.includes(excludedIncome)) return "excluded";
+  if (!notes.includes(blankIncome) && (notes.includes(missingRevenue) || notes.includes("patient revenue not reported"))) return "unavailable";
+  return "not_reported";
+}
+
+// An older annual release described only the reports that showed a loss. Correct that
+// sentence in reader credits without altering the evidence returned by a source trace.
+export function costReportCredit(dataset: string, notice: string): string {
+  if (!/^regional:cms-hospital-cost-report-202[234]$/.test(dataset)) return notice;
+  return notice.replace(
+    "Where net patient revenue is blank the file still prints this figure (the expense as a loss); that figure is not revenue-based and the cost-report history table (regional:cms-hospital-cost-report-history) holds it as missing.",
+    "When net patient revenue is missing, some reports show a loss equal to operating expense and others leave patient-care income blank. The annual file keeps any amount CMS reported. The Desk excludes these reports from patient-care income comparisons and leaves the income field blank in the cost-report history table.",
+  );
+}
+
 /** What the review found for one report's amount. `check` keeps an amount out of rankings and changes; `withheld` means the file's amount has no revenue behind it. */
 export type CostReportReview = { notes: string[]; check: boolean; withheld: boolean };
 type ReviewedRow = { geo_id: unknown; period?: unknown; other?: unknown };
@@ -176,7 +198,8 @@ const reviewKey = (row: ReviewedRow) => JSON.stringify([row.geo_id, row.period, 
 function reviewOf(marks: string): CostReportReview | undefined {
   const found: CostReportReview = { notes: [], check: false, withheld: false };
   for (const mark of marks.split(" · ")) {
-    if (mark === "patient revenue not reported") { found.withheld = true; found.notes.push("No patient revenue in this report"); }
+    if (mark === "patient revenue not reported") { found.withheld = true; found.notes.push(missingRevenue); }
+    else if (mark === excludedIncome || mark === blankIncome) found.notes.push(mark);
     else if (mark === "negative total assets as filed") found.notes.push("Negative as filed");
     else if (mark.startsWith("review: net patient revenue changed more than threefold")) { found.check = true; found.notes.push("Check: patient revenue changed more than threefold in a year"); }
     else if (mark.startsWith("review: ")) {
@@ -359,7 +382,9 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
     const values = facility.reports.get(source.measure_id) ?? [];
     const year = fileYear(source);
     return `<td><span class="finance-mobile-year" aria-hidden="true">${year} file</span>${values.length ? values.map((row) => {
-      const exact = row.suppressed ? "Suppressed" : row.value === null ? "Not reported" : money(row.value);
+      const omission = incomeOmission(row.review?.notes ?? []);
+      const empty = omission === "excluded" ? "Excluded by the Desk" : omission === "unavailable" ? "Unavailable in this review" : "Not reported";
+      const exact = row.suppressed ? "Suppressed" : row.value === null ? empty : money(row.value);
       const raw = new URLSearchParams({ measure: source.measure_id, geo_id: row.geo_id, period: row.period, other: row.other });
       raw.set("from_finances", comparison.toString());
       const description = `${hospitalName(facility.geoId, facility.name).name}, ${label}, ${exact}, period ${row.period.replace("/", " to ")}, CMS report ${row.other}`;
@@ -380,7 +405,7 @@ async function facilityComparison(db: Db, all: All, paths: { commons: string; ap
       const delta = cohort === "all" ? "" : `<small>${change.amount === undefined ? "Change unavailable · " + change.reason : "2022–24 change " + (change.amount > 0 ? "+" : "") + money(change.amount)}</small>`;
       return `<tr${unresolved ? ' data-county="unresolved"' : ""}><th scope="row">${html(shown.name)}<small>${id} · ${html([...facility.counties].join(", "))}${closed ? ` · ${closed}` : ""}</small>${shown.filedAs ? `<small>Filed as ${html(shown.filedAs)}</small>` : ""}${delta}${notes.length || unresolved ? `<small>${unresolved ? unresolvedFlag + (notes.length ? " · " : "") : ""}${html(notes.join(" · "))}</small>` : ""}</th>${sources.map((source) => reportCell(source, facility)).join("")}</tr>`;
     }).join("")}</tbody></table>`;
-  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Providers follow without a rank when that amount is marked for checking or its report covers fewer than 350 or more than 380 days. Net income reads “Not reported” when the report gives no patient revenue. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(s.notice)}</p></li>`).join("")}</ul></details>`;
+  const sourcesNote = `<details class="finance-source"><summary>Source files and reporting periods</summary><p>Each amount links to its report and fiscal period. Bars share one dollar scale. Providers with a single report and a published amount in the ${fileYear(latest)} file lead the list, from highest to lowest. Providers follow without a rank when that amount is marked for checking or its report covers fewer than 350 or more than 380 days. When net patient revenue is missing, the Desk excludes patient-care income from the comparison. “Excluded by the Desk” identifies a filed amount. “Unavailable in this review” means the review did not distinguish a filed amount from a blank. Use review_note in the comparison download to check the reason. Multiple reports for one CCN in a file appear separately.${identity ? ` County decisions include the filed county, CMS provider-file county and reviewed address. “County unresolved” means no reviewed record confirms the county. <a href="${paths.api}/institutions?format=csv&amp;kind=financial_reporter">County decisions CSV</a>` : ""}</p><ul>${sources.map((s) => `<li>${externalLink(s.source_url, "CMS " + fileYear(s) + " file")} · <a href="${commons}?measure=${encodeURIComponent(s.measure_id)}&amp;sort=value">All report values</a><p>${html(s.citation)} ${html(costReportCredit(s.id, s.notice))}</p></li>`).join("")}</ul></details>`;
   return `<section class="finance-compare" id="facilities" aria-labelledby="cms-title"><h2 class="sr-only" id="cms-title">Hospital cost reports</h2>${form}
     <div class="finance-matrix-heading"><h3 id="cms-matrix-title">${county ? html(countyFull(county)) + " · " : ""}${label}</h3><span>Nominal USD · <a href="${paths.api}/hospital-finances?${html(download.toString())}&amp;format=csv">CSV</a> · <a href="${paths.api}/hospital-finances?${html(download.toString())}">JSON</a></span></div>
     ${analysis}${sorted.length ? `<p class="finance-scope">${sorted.length} reporting ${sorted.length === 1 ? "provider (CCN)" : "providers (CCNs)"} · ${providersWithValue} with a reported amount in at least one file.</p>${table}` : '<p>No facility reports match this selection. Try all available reports.</p>'}

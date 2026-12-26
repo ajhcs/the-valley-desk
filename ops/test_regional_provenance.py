@@ -1,5 +1,7 @@
+import csv
 import hashlib
 import json
+import runpy
 import sqlite3
 import subprocess
 import tempfile
@@ -364,6 +366,88 @@ class HospitalHistory(unittest.TestCase):
             self.assertEqual(db.execute("SELECT value FROM observations WHERE other='report 824835' AND measure_id LIKE '%/patient-care-net-income'").fetchone(), (0,))
 
 
+    def test_calculation_labels_follow_the_filed_inputs(self):
+        builder = runpy.run_path(str(c.TABLES / 'cms-hospital-cost-report-history.py'))
+        fields = {column: '' for *_, column in builder['MEASURES']}
+        fields.update({'Provider CCN': '000001', 'Hospital Name': 'Example', 'County': 'Bucks',
+                       'State Code': 'PA', 'City': 'Example', 'Street Address': '', 'Zip Code': '',
+                       'Fiscal Year Begin Date': '07/01/2023', 'Fiscal Year End Date': '06/30/2024',
+                       'rpt_rec_num': '1', 'Net Income from Service to Patients': '-5'})
+
+        def calculate(other='', revenue='100', income='-5'):
+            row = {**fields, 'Net Patient Revenue': revenue, 'Total Other Income': other, 'Net Income': income}
+            with tempfile.TemporaryDirectory() as directory:
+                with (Path(directory) / 'CostReport_2024_Final.csv').open('w', newline='') as f:
+                    writer = csv.DictWriter(f, fieldnames=list(row))
+                    writer.writeheader()
+                    writer.writerow(row)
+                result = [dict(zip(builder['COLS'], r)) for r in builder['build'](directory)]
+            return {r['measure']: r for r in result}
+
+        assumed = calculate()
+        explicit = calculate('0')
+        self.assertEqual(assumed['other-income']['value'], '')
+        self.assertEqual(explicit['other-income']['value'], '0')
+        self.assertEqual(assumed['total-margin']['value'], '-5')
+        self.assertEqual(explicit['total-margin']['value'], '-5')
+        self.assertIn('net patient revenue alone', assumed['total-margin']['other'])
+        self.assertEqual(explicit['total-margin']['other'], 'report 1 · calculated')
+        self.assertEqual(calculate('25')['total-margin']['value'], '-4')
+        self.assertEqual(calculate('-100')['total-margin']['value'], '')
+        self.assertEqual(calculate(income='0')['total-margin']['value'], '0')
+        self.assertNotIn('net patient revenue alone', calculate(income='')['total-margin']['other'])
+        missing = calculate(revenue='', income='')
+        self.assertEqual(missing['patient-care-net-income']['value'], '')
+        self.assertIn('excluded a filed amount', missing['patient-care-net-income']['other'])
+        self.assertIn('left this income field blank', missing['net-income-all-sources']['other'])
+        self.assertIn('excluded a filed amount', calculate(revenue='', income='0')['net-income-all-sources']['other'])
+        self.assertEqual(calculate('1,000')['other-income']['value'], '1000')
+        for invalid in ('unreadable', 'NaN', '12,3', '1e500'):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'Total Other Income'):
+                calculate(invalid)
+        with self.assertRaisesRegex(ValueError, 'Net Income'):
+            builder['income_amount']({'rpt_rec_num': '2', 'Net Income': None}, 'Net Income')
+
+    def test_historical_income_notes_change_no_amount_or_key(self):
+        db = database()
+        self.addCleanup(db.close)
+        d1 = LocalD1(db)
+        ident = c.CMS_HISTORY
+        mapping = c.mappings()[ident]
+        notes = {
+            'CMS left other income blank. The Desk used net patient revenue alone as the denominator.': 40,
+            'The Desk excluded a filed amount': 72,
+            'CMS left this income field blank': 54,
+        }
+        previous = c.reviewed_table_rows(mapping)
+        for row in previous:
+            row['marks'] = ' · '.join(m for m in row['marks'].split(' · ') if m not in notes)
+        query = 'SELECT measure_id,geo_id,period,sex,race,age,other,value,low,high,suppressed,county_fips FROM observations ORDER BY 1,2,3,4,5,6,7'
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            def load(day):
+                return c.refresh(d1, out, day, [ident], monitor_state=out / 'state')[ident]['status']
+
+            with patch.object(c, 'reviewed_table_rows', return_value=previous):
+                self.assertEqual(load('2026-12-26'), 'loaded')
+            prior = ident + '@2026-12-26-e45d861fbfc2b175'
+            self.assertEqual(db.execute("SELECT id FROM commons_releases WHERE status='current'").fetchone(), (prior,))
+            original = db.execute(query).fetchall()
+            self.assertEqual(len(original), 22160)
+            self.assertEqual(load('2026-12-27'), 'loaded')
+            self.assertEqual(load('2026-12-27'), 'current')
+            self.assertEqual(db.execute(query).fetchall(), original)
+            self.assertEqual(db.execute('SELECT release_id,count(*) FROM commons_value_versions GROUP BY release_id').fetchall(),
+                             [(prior, 166)])
+            for message, expected in notes.items():
+                self.assertEqual(db.execute('SELECT count(*) FROM observations WHERE instr(marks,?)>0', (message,)).fetchone(), (expected,))
+            self.assertEqual(db.execute(
+                "SELECT count(*) FROM observations WHERE marks LIKE '%net patient revenue alone%' AND marks LIKE '%review:%'"
+            ).fetchone(), (10,))
+            self.assertEqual(db.execute(
+                "SELECT count(*) FROM observations WHERE other='report 837329' AND marks LIKE '%excluded a filed amount%' AND value IS NULL"
+            ).fetchone(), (2,))
+
     def test_signed_amounts_and_superseded_writer(self):
         db = sqlite3.connect(':memory:')
         self.addCleanup(db.close)
@@ -390,7 +474,7 @@ class HospitalHistory(unittest.TestCase):
                 self.assertEqual(receipt[ident]['status'], expected, receipt)
             report = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
             self.assertEqual(report['candidate']['reported'], 19783)
-            self.assertEqual(report['candidate']['projection'], 'e45d861fbfc2b175')
+            self.assertEqual(report['candidate']['projection'], '1dd53d4eada2dfec')
             self.assertEqual(db.execute('SELECT count(*) FROM commons_value_versions WHERE value IS NULL').fetchone(), (87,))
             self.assertEqual(db.execute("SELECT value FROM observations WHERE other='report 824835' AND measure_id LIKE '%/patient-care-net-income'").fetchone(), (-728084976,))
             self.assertGreaterEqual(db.execute("SELECT count(*) FROM observations WHERE other='report 837329' AND value IS NULL AND marks LIKE '%patient revenue not reported%'").fetchone()[0], 2)
@@ -403,7 +487,7 @@ class HospitalHistory(unittest.TestCase):
             with self.assertRaisesRegex(sqlite3.IntegrityError, 'Retired Commons mapping'):
                 d1.execute('--command', sql, 'obsolete')
             self.assertEqual(db.execute("SELECT revision FROM commons_releases WHERE status='current'").fetchall(),
-                             [('2026-12-26-e45d861fbfc2b175',)])
+                             [('2026-12-26-1dd53d4eada2dfec',)])
             with patch.object(c, 'build', return_value=(obsolete, measures, old_rows, [])):
                 self.assertEqual(c.refresh(d1, out, '2026-12-26', [ident])[ident]['source_change'], 'held')
             held = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
@@ -412,6 +496,22 @@ class HospitalHistory(unittest.TestCase):
 
 
 class SourceFiles(unittest.TestCase):
+    def test_annual_cms_files_match_the_reviewed_october_release_hashes(self):
+        sources = json.loads((ROOT / 'scripts/regional-data/profiles.json').read_text())
+        releases = json.loads((REGISTRY / 'releases.json').read_text())['datasets']
+        for year in (2022, 2023, 2024):
+            slug = f'cms-hospital-cost-report-{year}'
+            with self.subTest(year=year):
+                profile = sources['regional:' + slug]
+                digest = releases['regional:' + slug]['file_sha256']
+                self.assertEqual(profile['sha256'], digest)
+                mapping = json.loads((ROOT / 'scripts/regional-data/commons' / (slug + '.json')).read_text())
+                files = p.source_files(*p.source_location(profile, mapping))
+                self.assertEqual(files[0], {'url': profile['url'], 'platform': 'csv', 'sha256': digest})
+                self.assertEqual(files[1]['role'], 'reviewed county locations')
+                with self.assertRaisesRegex(c.profiles.ProfileError, 'reviewed CSV digest changed'):
+                    c.fetch_rows(profile, mapping, lambda *a, **kw: b'changed annual file')
+
     def test_a_downloaded_file_is_listed_once_with_its_pinned_digest(self):
         url = 'https://data.cms.gov/x/OTP.csv'
         platform, source, files = p.source_location({'platform': 'csv', 'url': url, 'sha256': 'ab' * 32}, {'id': 'regional:x'})

@@ -8,6 +8,7 @@ cost-report mapping, so this track places and selects reports exactly as the Com
 import argparse
 from collections import Counter
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -85,6 +86,9 @@ def commons_cost_report(year):
     """The Commons mapping and source configuration for one cost-report release."""
     mapping = json.loads((REPO / f"scripts/regional-data/commons/cms-hospital-cost-report-{year}.json").read_text())
     config = json.loads((REPO / "scripts/regional-data/profiles.json").read_text())[mapping["id"]]
+    pin = json.loads((ROOT.parent / "hospital-utilization" / "releases.json").read_text())[str(year)]
+    if (config["url"], config.get("sha256")) != (pin["url"], pin["sha256"]):
+        raise ValueError(f"{year}: Commons and retained CMS releases differ")
     return mapping, config
 
 
@@ -118,6 +122,12 @@ def cms_records(year, source):
 
     mapping, config = commons_cost_report(year)
     body = source if isinstance(source, bytes) else source.read_bytes()
+    if isinstance(source, bytes):
+        # Only the verified regional extract has its own digest. Paths and all
+        # other inputs must match the complete public use file.
+        kept = kept_cost_report_rows(str(year))
+        if body == kept:
+            config = {**config, "sha256": hashlib.sha256(kept).hexdigest()}
     rows, _ = regional_commons.csv_rows(config, lambda url, raw=True, limit=None: body, mapping)
     county_spec = mapping["geography"]["county"]
     records = []
@@ -133,7 +143,7 @@ def cms_records(year, source):
         amounts = {key: amount(row[label]) for key, label, _ in CMS_AMOUNTS}
         days = (datetime.strptime(row["Fiscal Year End Date"], "%m/%d/%Y")
                 - datetime.strptime(row["Fiscal Year Begin Date"], "%m/%d/%Y")).days + 1
-        # The file prints net income from patient service as minus the expense when net patient revenue is blank.
+        # Some reports without net patient revenue show a loss equal to expense. Others leave both fields blank.
         no_revenue = amounts["net_patient_revenue"] is None and amounts["net_income_from_service_to_patients"] is not None
         if no_revenue:
             amounts["net_income_from_service_to_patients"] = None
