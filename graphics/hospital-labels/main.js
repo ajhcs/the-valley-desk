@@ -124,11 +124,18 @@ function drawAll({ phone, tight, pad, inner, top, base }) {
   const order = state.value.order, E = ends(state.value), rows = MEASURES.map((m) => ({ m, r: BLOCKS.map((b) => meet(m, ...E[b.k])) })), by = order === "kind" ? null : order === "stars" ? 0 : 1;
   if (by !== null) rows.sort((a, b) => (b.r[by].p ?? -1) - (a.r[by].p ?? -1) || a.m.i - b.m.i);
   rows.unshift(...rows.splice(rows.findIndex((z) => z.m === M), 1)); // the present measure stands first, apart, so that it is in view in every order
-  const nameW = phone ? 0 : tight ? 206 : 232, pcW = phone ? 50 : 60, gapX = phone ? 10 : 24, pw = (inner - nameW - gapX) / 2 - pcW, counts = BLOCKS.map((b) => { const [won, ...less] = above(b.k); return { big: `${won[0]} of ${won[1]}`, says: "measures above 50%", less: less.map(([n, of, z]) => `${of === won[1] ? n : `${n} of ${of}`} without ${z.short}`) }; }), snug = !phone && counts.some((c) => wide(c.big, 38, 600) + wide(c.says, 16) + c.less.reduce((s, l) => s + wide(l, 16) + 18, 10) > pw + pcW), y0 = top + (phone ? 206 : snug ? 144 : 118), apart = phone ? 76 : 50, pitch = phone ? 48 : clamp((base - y0 - apart) / rows.length, 16.5, 24), hh = phone ? 16 : Math.round(pitch - 4), PX = (i) => pad + nameW + i * (pw + pcW + gapX), dense = pw / Math.max(1, ...rows.flatMap((z) => z.r.map((r) => r.n))) < 5;
+  const nameW = phone ? 0 : tight ? 206 : 232, pcW = phone ? 50 : 60, gapX = phone ? 10 : 24, pw = (inner - nameW - gapX) / 2 - pcW;
+  // Keep the comparison controls inside their column and allow for a wrapped heading.
+  app.style.setProperty("--group-width", `${pw + pcW}px`);
+  const PX = (i) => pad + nameW + i * (pw + pcW + gapX);
+  BLOCKS.forEach((b, i) => placeHead(b, PX(i), top + (phone ? 34 : 6), pw + pcW - 8, phone ? 13 : headSize(pw + pcW - 8)));
+  if (!phone) top += Math.max(0, ...BLOCKS.map((b) => b.head.offsetHeight - 28));
+  const counts = BLOCKS.map((b) => { const [won, ...less] = above(b.k); return { big: `${won[0]} of ${won[1]}`, says: "measures above 50%", less: less.map(([n, of, z]) => `${of === won[1] ? n : `${n} of ${of}`} without ${z.short}`) }; }), snug = !phone && counts.some((c) => wide(c.big, 38, 600) + wide(c.says, 16) + c.less.reduce((s, l) => s + wide(l, 16) + 18, 10) > pw + pcW), y0 = top + (phone ? 206 : snug ? 144 : 118), apart = phone ? 76 : 50, pitch = phone ? 48 : clamp((base - y0 - apart) / rows.length, 16.5, 24), hh = phone ? 16 : Math.round(pitch - 4), dense = pw / Math.max(1, ...rows.flatMap((z) => z.r.map((r) => r.n))) < 5;
   put("order", html(() => orderWord), { x: pad, y: phone ? top + 10 : y0 - 16 }); orderWord.textContent = ORDERS[order];
   BLOCKS.forEach((b, i) => {
-    placeHead(b, PX(i), top + (phone ? 34 : 6), pw + pcW - 8, phone ? 13 : headSize(pw + pcW - 8)); const x = PX(i), foot = y0 + apart + rows.length * pitch;
-    text(`s0-${b.k}`, "tick", { x, y: y0 - 14 }, "0"); text(`s50-${b.k}`, "tick mid", { x: x + pw / 2, y: y0 - 14, ax: .5 }, phone ? "50%" : pw < 340 ? "50%, coin flip" : "50%, a coin flip"); text(`s100-${b.k}`, "tick", { x: x + pw, y: y0 - 14, ax: 1 }, pw > 290 ? "100% of pairs" : "100%");
+    const x = PX(i), foot = y0 + apart + rows.length * pitch;
+    // On short scales, center the endpoint over the last edge to clear the midpoint.
+    text(`s0-${b.k}`, "tick", { x, y: y0 - 14 }, "0"); text(`s50-${b.k}`, "tick mid", { x: x + pw / 2, y: y0 - 14, ax: .5 }, phone ? "50%" : pw < 340 ? "50%, coin flip" : "50%, a coin flip"); text(`s100-${b.k}`, "tick", { x: x + pw, y: y0 - 14, ax: pw < (phone ? 112 : 170) ? .5 : 1 }, pw > 290 ? "100% of pairs" : "100%");
     // the count is the answer of this picture, so it is the largest thing in it
     const c = counts[i], el = text(`above-${b.k}`, `above ${b.k}${snug ? " snug" : ""}`, { x, y: top + (phone ? 108 : 42), ay: 0 }, h("b", {}, c.big), h("span", {}, c.says), ...c.less.map((l) => h("span", { class: "less" }, l))); el.id = `above-${b.k}`; el.style.width = snug ? `${pw + pcW}px` : "";
     if (!phone) put(`half-${b.k}`, () => { const it = stroke("coin")(); marks.append(it.el); return it; }, { x: x + pw / 2, y: y0 - 5, y2: foot + 2, x2: x + pw / 2 });
@@ -141,7 +148,7 @@ function drawAll({ phone, tight, pad, inner, top, base }) {
       if (on) {
         const hospitals = `${z.A.length} × ${z.B.length} hospitals`;
         const caption = z.n ? `${hospitals}${phone ? "\n" : ", "}${z.n} ${z.n === 1 ? "pair" : "pairs"}\n${z.win} ${z.win === 1 ? "win" : "wins"} + ½ × ${z.tie} ${z.tie === 1 ? "tie" : "ties"}` : `${hospitals}\nNo pairs`;
-        text(`sample:${b.k}`, "sample", { x, y: y + pitch + 3, ay: 0 }, caption).style.width = `${pw + pcW}px`;
+        text(`sample:${b.k}`, "sample", { x, y: y + pitch + 3, ay: 0 }, caption);
       }
       if (!z.n) put(`none:${b.k}:${m.id}`, stroke("nofig"), { x, y: by + hh / 2, x2: x + pw, y2: by + hh / 2 });
       else if (on) { const seq = { win: 0, tie: z.win, lose: z.win + z.tie }, w = pw / z.n; for (const p of z.A) for (const q of z.B) { const k = z.of(p, q), n = seq[k]++; put(`c:${b.k}:${p.id}:${q.id}`, cell(), { x: x + n * w, y: by, w: dense ? Math.min(w + .8, pw - n * w) : w - 1, h: hh, r: 0, c: tint(b.k, k), slow: 1 }, { ...dotAt(b.k, p) }); } }

@@ -56,3 +56,45 @@ body > .sr-only { top: 0; }
 .pair .in { display: inline-block; margin-left: 12px; }
 @media (max-width: 699px) { .pair .in { display: block; margin: 4px 0 0; } }
 @media (max-width: 699px) { .turn { white-space: normal; font-size: var(--t-1); line-height: 1.4; } .turn .ev-act { margin-left: 0; } .undo { font-size: var(--t-1); } }
+
+@media (max-width: 639px) {
+  .fig { width: var(--detail-width); white-space: normal; padding-right: 0; grid-template-columns: auto 1fr; row-gap: 2px; }
+  .fig > b { margin-right: 90px; }
+  .fig > b:nth-child(2) { grid-column: 1 / -1; }
+  .fig .last { font-size: var(--t-1); }
+  .fig .last span { white-space: nowrap; }
+  .none, .undo { width: var(--detail-width); white-space: normal; font-size: var(--t-1); }
+  .none svg { flex: none; }
+  .undo { align-items: center; }
+  .your .far { margin-left: 0; }
+  #lack { white-space: normal; }
+  .apart { font-size: var(--t-1); }
+  .everyone .rowname, .everyone .apart { background: var(--paper); }
+  .everyone .rowname.on, .everyone .apart.on { background: var(--viz-soft); }
+  .fig > :first-child { text-wrap: balance; }
+  .fig2 { width: var(--detail-width); white-space: normal; }
+  .turn, .undo { translate: 0 50%; }
+  .fig2 span { white-space: nowrap; }
+  .pair:has(#alone) > span { flex: 1 1 70%; }
+}
+@media (max-width: 429px) {
+  .keys { grid-template-columns: auto; }
+  .keys button b { margin-left: auto; }
+  button.at.why::before { bottom: -6px; }
+}
+
+@media (min-width: 640px) {
+  .turn { white-space: normal; translate: 0 50%; text-wrap: balance; }
+  .fig[data-wrap] { display: block; width: max-content; max-width: var(--detail-width); white-space: normal; text-wrap: balance; }
+  .fig[data-wrap] > :first-child, .fig[data-wrap] > svg { margin-right: 12px; }
+  .fig[data-wrap] .of { margin-left: 5px; }
+  .fig[data-wrap] .of.comma { margin-left: 0; }
+  .fig[data-wrap] .of + span { margin-left: 12px; white-space: nowrap; }
+  .fig[data-wrap] > b, .fig[data-wrap] .of span { white-space: nowrap; }
+}
+@media (min-width: 640px) and (max-width: 699px) {
+  .tight:not(.everyone) .views { margin-left: 84px; }
+  .tight .beside { padding-left: 84px; }
+  .step button { width: 34px; }
+  .val:not(.small) span { font-size: var(--t-1); }
+}

@@ -35,8 +35,14 @@ export function stage({ svg, over, press }) {
     D = d; const { G } = d; for (const t of things.values()) t.keep = false;
     for (const g of d.out) {
       const { id } = g.g, label = slot(`g.${id}`, () => h("button", { type: "button", class: "group", id: `group-${id}`, onclick: () => press.group(id) }, h("span", {})), G.phone ? 8 : G.mx - 12, g.y - 3, G.phone ? G.W - 16 : G.X1 - G.mx + 20, g.on ? 30 : g.tall + 6);
-      label.firstChild.textContent = (!G.wide && !g.on) || (G.phone && wide(g.g.name, "600 16px") > G.W - 246) ? g.g.slim ?? g.g.name : g.g.name; label.classList.toggle("open", g.on); label.setAttribute("aria-expanded", String(g.on)); label.style.setProperty("--lab", `${G.phone ? G.W - 190 : G.lab - 8}px`); if (g.on) label.style.width = `${G.phone ? G.W - 40 : G.X1 - G.mx}px`;
-      for (const [k] of d.colors) { const e = slot(`n.${id}.${k}`, () => h("button", { type: "button", class: `count ${k}`, "data-count": `${k}.${id}`, onclick: () => press.count(k, id) }), G.phone ? G.W - 20 - (k === "A" ? 218 : 106) : G.cell(k) - 8, g.y + (G.phone ? (g.on ? -2 : -3) : g.on ? -2 : (g.tall - 24) / 2), G.phone ? 106 : G.col - 4, G.phone ? 30 : 24); e.dataset.g = id; e.dataset.k = k; }
+      label.firstChild.textContent = !G.phone && !G.wide && !g.on ? g.g.slim ?? g.g.name : g.g.name; label.classList.toggle("open", g.on); label.setAttribute("aria-expanded", String(g.on)); label.style.setProperty("--lab", `${G.phone ? G.W - 40 : G.lab - 8}px`); if (g.on) label.style.width = `${G.phone ? G.W - 40 : G.X1 - G.mx}px`;
+      for (const [k] of d.colors) {
+        const x = G.countRow ? G.cell(k) : G.phone ? G.countX(k) : G.cell(k) - 8;
+        const y = g.y + G.countRow + (g.on ? -2 : G.phone ? -3 : (g.tall - 24) / 2);
+        const w = G.countRow ? G.col - 8 : G.phone ? G.countWidth : G.col - 4;
+        const e = slot(`n.${id}.${k}`, () => h("button", { type: "button", class: `count ${k}`, "data-count": `${k}.${id}`, onclick: () => press.count(k, id) }), x, y, w, G.phone ? 30 : 24);
+        e.classList.toggle("below", !!G.countRow); e.dataset.g = id; e.dataset.k = k;
+      }
       if (G.phone) strip(`top.${id}`, g.y - 6, g.on ? g.bands[0].top + g.bands[0].head - g.y + 4 : g.up + 2);
       for (const [i, b] of g.bands.entries()) {
         band(b, g.on, g); if (!g.on) continue; const { r } = b, facts = (k) => `${d.show[k]}: ${d.has(r[k]) ? [d.say(r.id, r[k]), d.adjusted(r.id) && "risk-adjusted", d.counted(r, r[k])?.join(" ").trim()].filter(Boolean).join(", ") : d.lack(r[k]).word}`;

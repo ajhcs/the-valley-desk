@@ -56,3 +56,10 @@ h1 .k-word { color: var(--accent); }
 @media (max-width: 699px) { #answer :is(th, td) + :is(th, td) { padding-left: 10px; } h1 { font-size: var(--t-3); letter-spacing: -.015em; } .places { grid-template-columns: 1fr; } .places svg { display: none; } #note { font-size: var(--t-1); } }
 @media (forced-colors: active) { .cell, .bar { forced-color-adjust: none; } }
 #answer .by th { padding-top: 4px; }
+@media (max-width: 439px) {
+  #answer th:first-child, #answer #cause, #answer #parts { white-space: normal; }
+  #answer #cause, #answer #parts { text-align: left; }
+}
+@media (max-width: 379px) {
+  #sub { font-size: var(--t-1); }
+}

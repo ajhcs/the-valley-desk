@@ -105,3 +105,47 @@ test("the year, display choices and county comparison controls remain distinct a
     }
   }
 });
+
+test("the hospital comparison shows the weights it applied, before and after reload", async t => {
+  const page = await open(t, true);
+  const check = async (width, moved) => {
+    await page.locator('html[data-ready="1"]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(1, 1);
+    const data = await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const measures = ["MORT_30_AMI", "MORT_30_HF", "READM_30_AMI", "READM_30_HF"];
+      const text = selector => document.querySelector(selector).textContent;
+      const weights = measures.map(id => text('.weight[data-m="' + id + '"] b'));
+      const scores = [".val", ".your"].map(id => text(id + '[data-use="heart"] b'));
+      const box = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      const overlaps = (a, b) => Math.min(a.right, b.right) > Math.max(a.left, b.left) &&
+        Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+      const controls = Array.from(document.querySelectorAll(".step button"), box);
+      const crossed = Array.from(document.querySelectorAll(".weight b")).some(el =>
+        controls.some(control => overlaps(box(el), control)));
+      const outside = Array.from(document.querySelectorAll(".fig, .fig2, #turn, #undo")).some(el =>
+        box(el).left < 0 || box(el).right > innerWidth);
+      return { weights, scores, crossed, outside };
+    });
+    assert.deepEqual(data.weights, moved ? ["22%", "0%", "78%", "0%"] : Array(4).fill("25%"));
+    assert.deepEqual(data.scores, moved ? ["86.6", "87.0"] : ["91.2", "63.2"]);
+    assert.equal(new URL(page.url()).searchParams.get("weights"), moved ? "heart.22.0.78.0" : null);
+    assert.ok(!data.crossed && !data.outside, JSON.stringify({ width, ...data }));
+  };
+  for (const width of [320, 640, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(address("hospital-outcomes") + "?with=facility:390195");
+    await check(width, false);
+    await page.locator("#turn").click();
+    await check(width, true);
+    await page.reload();
+    await check(width, true);
+    await page.locator("#undo").click();
+    await check(width, false);
+  }
+});
