@@ -1,3 +1,4 @@
+import { schemas as priceSchemas } from "../ingest/commons-openapi/prices";
 import { graphicCorrectionSchema } from "../data/graphic-correction";
 import { findEditions } from "./editions";
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
@@ -6,7 +7,7 @@ import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLab
 import { provenance } from "../data/commons-provenance";
 import { codeMeaningsData } from "../data/code-meanings";
 import { unifiedData } from "../data/commons-unified";
-import { hospitalPricesApi } from "../data/commons-hospital-prices";
+import { hospitalPricesApi, priceDirectoryRevision } from "../data/commons-hospital-prices";
 import { countyNames as commonsCounties, queryLinks, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
@@ -74,6 +75,7 @@ type InputSchema = {
 class ToolError extends Error {}
 class Unavailable extends Error {}
 
+const sha256Pattern = "^[a-f0-9]{64}$";
 const datePattern = "^\\d{4}(-\\d{2}(-\\d{2})?)?$";
 const dayPattern = "^\\d{4}-\\d{2}-\\d{2}$";
 const countyNames = counties.map((county) => county.name);
@@ -525,12 +527,8 @@ const programSchema = {
     ambiguous,
   ],
 };
-const priceFileSchema = objectOf({
-  id: { type: "string", pattern: "^[a-f0-9]{16}$" }, name: stringField, publisher: stringField,
-  counties: arrayOf(stringField), locations: arrayOf(objectField), updated: nullableString,
-  full_price_status: stringField, full_price_reason: nullableString, source_id: stringField, record_id: stringField,
-  mrf_url: nullableString, sha256: nullableString, links: objectField,
-}, "id", "name", "publisher", "full_price_status");
+// Both interfaces serialize the same file, including campus and citation details.
+const priceFileSchema = priceSchemas.PriceFile;
 const pair = (second: object) => ({ type: "array", minItems: 2, maxItems: 2, prefixItems: [stringField, second] });
 const priceMode = (mode: string, ...fields: string[]) => objectOf({
   mode: { const: mode }, ...Object.fromEntries(fields.map(key => [key, {}])),
@@ -538,10 +536,9 @@ const priceMode = (mode: string, ...fields: string[]) => objectOf({
 const priceSchema = {
   ...objectOf({
     mode: { enum: ["files", "file", "codes", "rows"] }, files: arrayOf(priceFileSchema), file: priceFileSchema,
-    next: { ...nullableString, description: "Site-relative REST path for the next page, or null. Preserve the file revision and row position." },
-    message: stringField, summary: objectOf({ sha256: stringField, layout: stringField, format: stringField, projection: stringField,
-      row_count: countField, code_count: countField, code_page_count: countField, rate_guidance: stringField,
-    }, "sha256"), metadata: { description: "Publisher file metadata." },
+    total: countField, ...offsetFields, directory_sha256: { ...stringField, pattern: sha256Pattern },
+    next: { ...nullableString, description: "REST path for the next codes or rows page, or null. For files use next_offset instead." },
+    message: stringField, summary: priceSchemas.PriceSummary, metadata: { description: "Publisher file metadata." },
     codes: { ...arrayOf(pair(countField)), description: "Each pair contains the billing code and matching row count." },
     matches: countField, columns: { type: ["array", "null"], items: stringField }, shard: countField,
     rows: arrayOf(objectOf({
@@ -551,7 +548,7 @@ const priceSchema = {
     }, "n", "c", "v")),
   }, "mode", "next"),
   oneOf: [
-    priceMode("files", "files"), priceMode("file", "file", "summary"), priceMode("file", "file", "message"),
+    priceMode("files", "files", "total", "offset", "next_offset", "truncated", "directory_sha256"), priceMode("file", "file", "summary"), priceMode("file", "file", "message"),
     priceMode("codes", "file", "summary", "codes"), priceMode("rows", "file", "summary", "matches", "rows"),
   ],
 };
@@ -1013,12 +1010,17 @@ const dataTools: Tool[] = [
   {
     name: "query_hospital_prices",
     title: "Read hospital standard charge files",
-    description: "The region's hospital price transparency files (machine-readable files). No arguments, or county: the file directory with publisher, update date and links (each file links to its hospital card and drug ratios). file: one file's summary; with browse=codes its billing codes page by page; with code: the published rows for that exact code in that file. Rows are the publisher's own cells. Drug prices as ratios to Medicare's limit are in query_drug_prices.",
+    description: "Browse hospital price transparency files. Start with {} or filter by q, county or access. Repeat filters and directory_sha256 with offset=next_offset until next_offset is null. Restart on change. Check locations. A reporting_number match can cover another campus. Cite links.page at the Desk origin and the publisher link when available. Posted charges can differ from your bill. Supply file for a summary, file with browse=codes for billing codes, or file with code for source rows. For ratios to Medicare limits use query_drug_prices.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
         county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
+        q: text("Hospital name, publisher, listed location or file ID. Adds verified links to indexed files as in REST include_linked=1. Publisher listings use literal search.", 160),
+        access: { type: "string", description: "Indexed charges, non-indexed publisher listings or files with drug prices.", enum: ["indexed", "publisher", "drugs"] },
+        offset: offsetArgument,
+        directory_sha256: { type: "string", description: "Use the directory fingerprint from the first page to detect changes.", pattern: sha256Pattern },
         file: text("Price file ID (16 hex characters) from the directory.", 16),
+        sha256: { type: "string", description: "With file, pin this request to its individual sha256 from the directory.", pattern: sha256Pattern },
         browse: { type: "string", description: "With file: codes to list its billing codes.", enum: ["codes"] },
         code: text("With file: an exact billing code as the file writes it, such as 99213 or J9271.", 64),
         page: { type: "integer", description: "With browse=codes: 0-based page.", minimum: 0, maximum: 10000 },
@@ -1027,19 +1029,29 @@ const dataTools: Tool[] = [
     outputSchema: priceSchema,
     run: (args, context) => guarded(async () => {
       const params = new URLSearchParams();
-      if (!args.file) only(args, ["county"]);
-      else if (args.browse) only(args, ["file", "browse", "page"]);
-      else only(args, ["file", "code"]);
-      for (const key of ["file", "browse", "code", "page"]) if (args[key] !== undefined) params.set(key, String(args[key]));
+      if (!args.file) only(args, ["county", "q", "access", "offset", "directory_sha256"]);
+      else if (args.browse) only(args, ["file", "sha256", "browse", "page"]);
+      else only(args, ["file", "sha256", "code"]);
+      for (const key of ["file", "sha256", "browse", "code", "page", "q", "access"]) if (args[key] !== undefined) params.set(key, String(args[key]));
       if (args.county !== undefined) {
         const fips = Object.keys(commonsCounties).find((f) => commonsCounties[f] === args.county);
         if (fips) params.set("county", fips);
       }
       if (args.code !== undefined) params.set("size", "10");
+      if (args.q !== undefined) params.set("include_linked", "1");
+      if (Number(args.offset) > 0 && args.directory_sha256 === undefined)
+        throw new ToolError("Repeat directory_sha256 from the first page when continuing with offset.");
       const response = await hospitalPricesApi(data(context), params);
       const body = await response.json() as Record<string, unknown>;
       if (response.status !== 200) throw new ToolError(String(body.message ?? body.error ?? "No answer."));
-      return bounded(body, context.origin + commonsApi + "/hospital-prices?" + params);
+      const fallback = context.origin + commonsApi + "/hospital-prices?" + params;
+      if (body.mode !== "files") return bounded(body, fallback);
+      const files = body.files as unknown[];
+      const digest = await priceDirectoryRevision(files);
+      if (args.directory_sha256 !== undefined && args.directory_sha256 !== digest)
+        throw new ToolError("The filtered price directory changed. Restart with the original filters and no offset or fingerprint.");
+      return arrayPage({ ...body, total: files.length, directory_sha256: digest, offset: 0, next_offset: null, truncated: false },
+        "files", Number(args.offset ?? 0), fallback);
     }),
     invoking: "Reading hospital price files",
     invoked: "Read hospital price files",
@@ -1077,7 +1089,9 @@ function validate(schema: InputSchema, input: unknown): Args {
       args[key] = match;
       continue;
     }
-    if (rule.pattern && (!dateBound(value) || (rule.pattern === dayPattern && value.length !== 10)
+    if (rule.pattern === sha256Pattern && !new RegExp(sha256Pattern).test(value))
+      throw new ToolError(`${key} must be a 64-character lowercase hexadecimal digest.`);
+    if ((rule.pattern === datePattern || rule.pattern === dayPattern) && (!dateBound(value) || (rule.pattern === dayPattern && value.length !== 10)
       || (value.length === 10 && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) !== value))) {
       throw new ToolError(`${key} must be a date written as ${rule.pattern === dayPattern ? "YYYY-MM-DD" : "YYYY, YYYY-MM or YYYY-MM-DD"}.`);
     }

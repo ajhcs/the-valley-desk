@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync, zstdCompressSync } from "node:zlib";
 import { readFileSync } from "node:fs";
-import { hospitalPricesApi, hospitalPricesView } from "../src/data/commons-hospital-prices";
+import { hospitalPricesApi, hospitalPricesView, namedPriceFiles, priceRowAddress } from "../src/data/commons-hospital-prices";
+import { shortcuts } from "../src/ingest/public-directory-shortcuts";
 import { createHospitalPriceColumnReader, getHospitalPriceObject } from "../src/data/hospital-price-store";
 import fieldsRelease from "../scripts/regional-data/hospital-full-prices/price-release.json";
 import factsRelease from "../scripts/regional-data/hospital-full-prices/facts-release.json";
@@ -155,6 +156,11 @@ test("full price files preserve shared scopes, all codes, sparse shard paginatio
   assert.doesNotMatch(restricted,/hospital.example\/(charges|patient-prices|index)/);
   const restrictedFile=(await (await query({})).json()).files[0];
   assert.equal(restrictedFile.mrf_url,null);assert.equal(restrictedFile.locations[0].source_page,undefined);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.full_price_lookup_url','https://hospital.example/')");
+  for (const page of [await view({file:id}), await view({})]) {
+    assert.match(page.content, /hospital\.example\/" rel="noreferrer">Hospital homepage/);
+    assert.doesNotMatch(page.content, /Open publisher lookup|Hospital price lookup|hospital\.example\/(charges|patient-prices|index)/);
+  }
   db.exec("UPDATE commons_sources SET active=0");calls.length=0;
   assert.equal((await query({file:id,code:"0450"})).status,404);assert.deepEqual(calls,[]);
 });
@@ -438,7 +444,7 @@ test("legacy Eagleville columns expose gross, self-pay and each named payer or c
 
 
 test("standardized downloads keep independent hospital and campus scope and honor source holds", async (t) => {
-  const {db,view}=fixture();t.after(()=>db.close());
+  const {db,d1,view}=fixture();t.after(()=>db.close());
   db.prepare("INSERT INTO commons_sources VALUES('hospital-price-extracts','cc0','Hospital Ledger','Extracts',?,?,NULL,'2026-12-02','r',2,1)").run(url,url);
   const add=db.prepare("INSERT INTO commons_records VALUES(?,'hospital-price-extracts','cc0',?,'facility','hospital-price-extract-inventory',NULL,NULL,'42101','reported','inventory',?,'standardized data',?)");
   function extract(key:string,original:string,scope:string) {
@@ -452,12 +458,33 @@ test("standardized downloads keep independent hospital and campus scope and hono
   ]}}));
   const catalog=(await view({})).content;
   assert.match(catalog,/Hospital Ledger standardized prices \(CC0\)/);assert.match(catalog,/standardized downloads \(3\)/i);assert.match(catalog,/track=hospital-price-extracts/);
+  const prepare = d1.prepare.bind(d1);
+  let inventoryReads = 0;
+  d1.prepare = sql => {
+    if (sql.includes("hospital-price-extract-inventory")) inventoryReads++;
+    return prepare(sql);
+  };
+  const named = (await view({ q: "A campus" })).content;
+  const filtered = (await view({ access: "indexed", county: "42101" })).content;
+  const missing = (await view({ q: "No such listing" })).content;
+  assert.match(named, /href="\/discover\/data\?view=prices#standardized">All standardized downloads/);
+  assert.match(filtered, /view=prices&amp;county=42101#standardized">Downloads for Philadelphia County, PA/);
+  assert.match(missing, /No files match/);
+  assert.doesNotMatch(named + filtered + missing, /assets.example|Download JSONL|Other hospital/);
+  assert.equal(inventoryReads, 0);
+  assert.match((await view({ county: "42101" })).content, /id="standardized".*?Standardized downloads \(3\)/s);
+  assert.equal(inventoryReads, 1);
+  assert.match((await view({ county: "34007" })).content, /id="standardized".*?No standardized downloads are available in this county/s);
+  assert.match((await view({ county: "34007", file: id })).content, /matching sites across the file/);
   const page=(await view({file:id})).content;
   assert.match(page,/assets.example\/001.jsonl.gz/);assert.match(page,/Verified campus/);
   assert.doesNotMatch(page,/assets.example\/003.jsonl.gz/);
   assert.match(page,/subject_id=facility%3A002/);assert.match(page,/record_type=hospital-price-extract-item/);
   db.exec("UPDATE commons_sources SET active=0 WHERE source_id='cc0'");
   assert.doesNotMatch((await view({file:id})).content,/Hospital Ledger standardized prices|assets.example/);
+  const withheld = (await view({})).content;
+  assert.match(withheld, /id="standardized"><p>No standardized downloads are available/);
+  assert.doesNotMatch(withheld, /assets.example/);
 });
 
 
@@ -773,4 +800,251 @@ test("a warm directory cannot reopen a suppressed or unavailable filing while it
   }
   db.exec("UPDATE commons_records SET status='reported' WHERE id='r'");
   assert.equal((await (await query({})).json()).files[0].full_price_status, "indexed");
+});
+
+function addReporter(db: DatabaseSync) {
+  for (const migration of ["0010_commons_unified", "0015_code_price_links"])
+    db.exec(readFileSync("migrations-data/" + migration + ".sql", "utf8"));
+  db.exec("INSERT INTO commons_unified_release VALUES (1,1,'directory-1','2026-12-21','{}')");
+  const hospital = { id: "facility:393303", ccn: "393303", status: "open", name: "Children's Hospital of Philadelphia",
+    short_name: "CHOP", price_files: [{ id }] };
+  const file = { id, ccn: hospital.ccn, source_id: "hospital", hospital: { id: hospital.id, ccn: hospital.ccn, in_region: true } };
+  const add = db.prepare("INSERT INTO commons_entities VALUES (1,?,?,?)");
+  add.run("hospital", hospital.id, JSON.stringify(hospital));
+  add.run("price-file", id, JSON.stringify(file));
+  db.prepare("INSERT INTO code_price_link_builds VALUES(1,?,'2026-12-21',1,1,1,1)").run(sha);
+  db.prepare("INSERT INTO code_price_link_release VALUES(1,1,?,'2026-12-21')").run(sha);
+  db.prepare("INSERT INTO code_price_files VALUES(1,?,?,'hospital','r')").run(id, sha);
+  return { hospital, file };
+}
+
+test("price names use a current reporting link alongside literal word matches and filters", async t => {
+  const { db, d1, query, view, calls } = fixture();
+  t.after(() => db.close());
+  const { hospital } = addReporter(db);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.locations[0].location','Children''s Hospital of Philadelphia')");
+  const opts = { q: "CHOP", include_linked: "1" };
+  const files = async (p: Record<string, string>) => (await (await query(p)).json()).files;
+  assert.deepEqual(await files({ q: "CHOP" }), []);
+  const expected = { id: hospital.id, name: hospital.name, basis: "listed_location", location: hospital.name, county_fips: "42101" };
+  const candidates = await files(opts);
+  assert.equal(candidates.length, 1);
+  assert.deepEqual(candidates[0].matched_hospital, expected);
+  assert.equal((await files({ ...opts, q: "Where can I find CHOP’s price list?" }))[0].id, id);
+  const page = await view({ q: "CHOP" });
+  assert.match(page.content, /1 publisher file/);
+  assert.match(page.content, /<summary>1 searchable file<\/summary>/);
+  assert.match(page.content, /hospital-prices\?q=CHOP&amp;include_linked=1/);
+  assert.match(page.content, /Listed location/);
+  assert.equal((await files({ ...opts, county: "42101", access: "indexed" })).length, 1);
+  for (const p of [{ ...opts, county: "42029" }, { ...opts, access: "publisher" }, { ...opts, access: "drugs" }])
+    assert.deepEqual(await files(p), []);
+  for (const p of [{ include_linked: "1" }, { ...opts, file: id }, { ...opts, include_linked: "0" }])
+    assert.equal((await query(p)).status, 400);
+  for (const conflict of ["q=HUP", "include_linked=1", "access=indexed&access=publisher", "county=42101&county=34007"]) {
+    const params = new URLSearchParams("q=CHOP&include_linked=1&" + conflict);
+    assert.equal((await hospitalPricesApi(d1, params)).status, 400, conflict);
+  }
+  const row = new URLSearchParams({ file: id, record: "1", shard: "1", code: "0450", sha256: sha, ...opts });
+  assert.equal(priceRowAddress(row, true), "");
+  assert.equal((await hospitalPricesApi(d1, row)).status, 400);
+  for (const request of ["CHOP price list", "Where can I find CHOP’s price list?", "CHOP prices in PA", "CHOP in Pennsylvania prices", "CHOP Philadelphia price list"]) {
+    const [hit] = await shortcuts(d1, request, true);
+    assert.equal(hit?.href, "/discover/data?view=prices&file=" + id + "&sha256=" + sha);
+    assert.match(hit!.source, /Posted charges can differ from your bill/);
+  }
+  for (const request of ["CHOP prices 2025", "CHOP price list in Ohio", "CHOP hospital price list near me",
+    "My bill and CHOP prices", "No CHOP charges", "CHOP prices compared with HUP", "CHOP prices for insulin",
+    "CHOP Pennsylvania Hospital prices", "CHOP New Jersey prices", "CHOP in London posted prices",
+    "CHOP Pennsylvania prices 2024", "CHOP Philadelphia County payments", "CHOP in Bucks County price list"])
+    assert.equal(await namedPriceFiles(d1, request), undefined);
+  db.prepare("INSERT INTO commons_records SELECT 'literal',track,source_id,subject_id,subject_type,record_type,period_start,period_end,county_fips,status,?,source_url,?,json_set(fields,'$.locations[0].location','CHOP campus','$.mrf_url',?) FROM commons_records WHERE id='r'")
+    .run("file", "second", url + "?other");
+  const both = await files(opts);
+  assert.equal(both.length, 2);
+  assert.equal(both[0].id, id);
+  assert.equal(both[1].matched_hospital, undefined);
+  assert.deepEqual(await files({ q: "CHOP" }), [both[1]]);
+  assert.equal(calls.length, 0);
+});
+
+test("a filing can be withdrawn or reassigned independently of its hospital card", async t => {
+  const { db, d1, query, calls } = fixture();
+  t.after(() => db.close());
+  const { hospital, file } = addReporter(db);
+  const find = async () => (await (await query({ q: "CHOP", include_linked: "1" })).json()).files;
+  assert.equal((await find())[0].matched_hospital.basis, "reporting_number");
+  const closed = { ...hospital, id: "facility:399812", ccn: "399812", status: "program" };
+  db.prepare("INSERT INTO commons_entities VALUES (1,'hospital',?,?)").run(closed.id, JSON.stringify(closed));
+  assert.equal((await find()).length, 1);
+  const wrong = { ...file, hospital: { ...file.hospital, ccn: "390111" } };
+  db.prepare("UPDATE commons_entities SET body=? WHERE kind='price-file'").run(JSON.stringify(wrong));
+  assert.deepEqual(await find(), []);
+  db.prepare("UPDATE commons_entities SET body=? WHERE kind='price-file'").run(JSON.stringify(file));
+  for (const change of [
+    "UPDATE commons_entities SET body=json_set(body,'$.status','open') WHERE id='facility:399812'",
+    "UPDATE commons_entities SET body=json_set(body,'$.closed',1) WHERE kind='hospital'",
+    "UPDATE commons_entities SET body=json_set(body,'$.source_id','other') WHERE kind='price-file'",
+    "UPDATE commons_entities SET body=json_set(body,'$.ccn','390111') WHERE kind='price-file'",
+    "UPDATE commons_entities SET body=json_set(body,'$.hospital.id','facility:390111') WHERE kind='price-file'",
+    "UPDATE commons_entities SET body=json_set(body,'$.hospital.in_region',0) WHERE kind='price-file'",
+    "UPDATE commons_sources SET active=0",
+    "UPDATE commons_records SET status='unavailable'",
+    "UPDATE commons_records SET fields=json_set(fields,'$.sha256',lower(hex(zeroblob(32))))",
+    "UPDATE commons_records SET fields=json_set(fields,'$.mrf_url','https://hospital.example/new-file')",
+    "UPDATE commons_records SET fields=json_set(fields,'$.full_price_status','lookup_only')",
+    "DELETE FROM code_price_link_release",
+  ]) {
+    db.exec("SAVEPOINT change");
+    db.exec(change);
+    assert.deepEqual(await find(), [], change);
+    db.exec("ROLLBACK TO change; RELEASE change");
+  }
+  const prepare = d1.prepare.bind(d1);
+  d1.prepare = sql => {
+    if (sql.includes("FROM code_price_link_release")) db.exec("UPDATE commons_unified_release SET revision='directory-2'");
+    return prepare(sql);
+  };
+  assert.deepEqual(await find(), []);
+  assert.equal(calls.length, 0);
+});
+
+test("a missing crosswalk preserves the ordinary search and the JSON link stays literal", async t => {
+  const { db, query, view } = fixture();
+  t.after(() => db.close());
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.locations[0].location','CHOP clinic')");
+  const result = await view({ q: "CHOP" });
+  assert.equal(result.status, 200);
+  assert.match(result.content, /Hospital name links are temporarily unavailable/);
+  assert.match(result.content, /1 publisher file/);
+  assert.doesNotMatch(result.content, /include_linked/);
+  assert.equal((await (await query({ q: "CHOP" })).json()).files.length, 1);
+  assert.equal((await query({ q: "CHOP", include_linked: "1" })).status, 503);
+});
+
+test("a named campus must be present in the current listed locations, even if a sibling sorts first", async t => {
+  const { db, d1, query, calls } = fixture();
+  t.after(() => db.close());
+  addReporter(db);
+  const siblingUrl = url + "?related";
+  const sibling = hash(siblingUrl).slice(0, 16);
+  const reporter = { id: "facility:310086", name: "Jefferson Stratford Hospital", ccn: "310086" };
+  const campus = "Jefferson Cherry Hill Hospital";
+  const locations = [{ location: campus, county_fips: "34007" }];
+  db.exec("DELETE FROM commons_entities");
+  const add = db.prepare("INSERT INTO commons_entities VALUES(1,?,?,?)");
+  add.run("hospital", reporter.id, JSON.stringify({ ...reporter, status: "open", short_name: "Jefferson Stratford",
+    price_files: [{ id: sibling }, { id }] }));
+  for (const [key, name] of [[sibling, campus], [id, reporter.name]] as const) {
+    add.run("price-file", key, JSON.stringify({ id: key, source_id: "hospital", ccn: reporter.ccn,
+      locations: [{ location: name }], hospital: { ...reporter, in_region: true } }));
+    db.prepare("INSERT INTO commons_search(name,generation,kind,id) VALUES(?,1,'price-file',?)").run(name, key);
+  }
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.locations',json(?))")
+    .run(JSON.stringify([{ location: reporter.name, county_fips: "34007" }]));
+  db.prepare("INSERT INTO commons_records VALUES('s','hospital-prices','hospital','price-file:b','hospital_price_file','hospital-price-file',NULL,NULL,NULL,'reported','sibling',?,'file',?)")
+    .run(siblingUrl, JSON.stringify({ locations, mrf_url: siblingUrl, sha256: sha, full_price_status: "indexed" }));
+  db.prepare("INSERT INTO code_price_files VALUES(1,?,?,'hospital','s')").run(sibling, sha);
+  const lookup = async (q: string) => (await (await query({ q, include_linked: "1" })).json()).files;
+  const results = await lookup("Jefferson Stratford price list");
+  assert.deepEqual(results.map((f: any) => [f.id, f.matched_hospital.basis]), [[id, "listed_location"], [sibling, "reporting_number"]]);
+  const hits = await shortcuts(d1, "Jefferson Stratford price list", true);
+  assert.equal(hits.length, 2);
+  assert.match(hits[0]!.title, /Stratford/);
+  assert.match(hits[1]!.title, /Cherry Hill/);
+  assert.match(hits[1]!.source, /reporting number/);
+  assert.equal(hits.filter(h => h.source.includes("differ from your bill")).length, 1);
+  const direct = await lookup("Jefferson Cherry Hill charges");
+  assert.equal(direct.length, 1);
+  assert.equal(direct[0].id, sibling);
+  assert.deepEqual(direct[0].matched_hospital, { id: reporter.id, name: reporter.name, basis: "listed_location", ...locations[0] });
+  assert.equal(results[1].matched_hospital.location, null);
+  assert.equal(results[1].matched_hospital.county_fips, null);
+  for (const term of ["Jefferson Cherry Hill prices in New Jersey", "Jefferson Cherry Hill NJ price list", "Jefferson Cherry Hill prices in NJ", "Jefferson Cherry Hill NJ", "Jefferson Cherry Hill"])
+    assert.deepEqual(await lookup(term), direct, term);
+
+  // The index splits "Women & Families" into two words. The reader's "and" is not one of them.
+  const women = "Jefferson Women & Families Hospital";
+  db.exec("SAVEPOINT women");
+  db.prepare("UPDATE commons_entities SET body=json_set(body,'$.locations[0].location',?) WHERE id=?").run(women, sibling);
+  db.prepare("UPDATE commons_search SET name=? WHERE id=?").run(women, sibling);
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.locations[0].location',?) WHERE id='s'").run(women);
+  for (const q of ["Jefferson Women & Families Hospital prices", "Jefferson Women and Families Hospital prices"])
+    assert.deepEqual((await lookup(q)).map((f: any) => f.id), [sibling], q);
+  db.exec("ROLLBACK TO women; RELEASE women");
+
+  // The publisher's capitals do not make its own hospital look like another one.
+  db.exec("SAVEPOINT capitals");
+  db.exec("UPDATE commons_entities SET body=json_set(body,'$.name','JEFFERSON STRATFORD HOSPITAL') WHERE kind='hospital'");
+  const capitals = await shortcuts(d1, "Jefferson Stratford price list", true);
+  assert.doesNotMatch(capitals.find(h => /Stratford/.test(h.title))!.source, /reporting number/);
+  db.exec("ROLLBACK TO capitals; RELEASE capitals");
+
+  // Another site in the same file is outside New Jersey.
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.locations[1]',json(?)) WHERE id='s'")
+    .run(JSON.stringify({ location: "Philadelphia Site", county_fips: "42101" }));
+  assert.deepEqual(await lookup("Jefferson Cherry Hill prices in PA"), []);
+  assert.deepEqual(await lookup("Jefferson Cherry Hill prices Philadelphia"), []);
+  assert.equal(await namedPriceFiles(d1, "Jefferson Cherry Hill prices", false, "42101"), undefined);
+  const [hit] = await shortcuts(d1, "Jefferson Cherry Hill prices NJ", true);
+  assert.match(hit!.title, /Cherry Hill/);
+  assert.match(hit!.source, /2 listed locations/);
+  const original = d1.prepare.bind(d1);
+  d1.prepare = sql => {
+    if (sql.includes("json_each(?) k")) db.exec("UPDATE commons_unified_release SET revision='directory-2'");
+    return original(sql);
+  };
+  assert.deepEqual(await lookup("Jefferson Cherry Hill charges"), []);
+  d1.prepare = original;
+  assert.equal((await lookup("Jefferson Cherry Hill charges")).length, 1);
+  assert.equal((await lookup("Jefferson Cherry Hill charges in Camden County")).length, 1);
+  assert.equal((await lookup("Jefferson Cherry Hill charges in Gloucester County")).length, 0);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.locations[0].location','Another Hospital') WHERE id='s'");
+  assert.deepEqual(await lookup("Jefferson Cherry Hill charges"), []);
+  assert.equal(calls.length, 0);
+});
+
+test("a town must belong to the requested site on both the current profile and the price file", async t => {
+  const { db, d1, calls } = fixture();
+  t.after(() => db.close());
+  const { hospital } = addReporter(db);
+  const location = { location: hospital.name, county_fips: "42101" };
+  const city = { name: hospital.name, city: "Sample Town", county_fips: "42101", kind: "campus" };
+  const sibling = { name: "Sibling Hospital", city: "Other Town", county_fips: "42101", kind: "campus" };
+  const replace = (a: typeof city) => db.prepare("UPDATE commons_entities SET body=? WHERE kind='hospital'")
+    .run(JSON.stringify({ ...hospital, covers: { campuses: [a, sibling] } }));
+  replace(city);
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.locations',json(?))")
+    .run(JSON.stringify([location, { location: sibling.name, county_fips: sibling.county_fips }]));
+  const lookup = (q = "CHOP in Sample Town, PA price file") => namedPriceFiles(d1, q);
+  assert.equal((await lookup())?.files[0]?.matched_hospital?.location, hospital.name);
+  assert.equal((await lookup("CHOP Sample Town prices"))?.files.length, 1);
+  assert.equal((await namedPriceFiles(d1, "CHOP Sample Town PA", true))?.files.length, 1);
+  assert.equal(await lookup("CHOP Sample Town PA"), undefined);
+  assert.equal((await lookup("CHOP price list in Philadelphia County"))?.files.length, 1);
+  for (const term of ["Other Town", "Sample Town NJ", "Another Town", "Sample Town 2024", "Sample Town or Other Town"])
+    assert.equal(await lookup("CHOP in " + term + " posted charges"), undefined, term);
+  for (const bad of [{ ...city, county_fips: "42091" }, { ...city, name: sibling.name }, { ...city, city: sibling.city }, { ...city, kind: "outpatient" }]) {
+    replace(bad);
+    assert.equal(await lookup(), undefined);
+  }
+  replace(city);
+  db.exec("UPDATE commons_records SET fields=json_set(fields,'$.locations[0].location','New Town Hospital')");
+  assert.equal(await lookup(), undefined);
+  assert.deepEqual(calls, []);
+});
+
+test("the file page uses a readable heading and preserves the reported name", async t => {
+  const { db, query, view } = fixture();
+  t.after(() => db.close());
+  const filed = "Sample Hospital, The";
+  db.prepare("UPDATE commons_records SET fields=json_set(fields,'$.hospital_name_as_reported',?)").run(filed);
+  const html = (await view({ file: id })).content;
+  assert.match(html, /<h1>The Sample Hospital<\/h1>/);
+  assert.match(html, /Filed as Sample Hospital, The/);
+  assert.equal((await (await query({ file: id })).json()).file.name, filed);
+  db.exec("UPDATE commons_records SET status='unavailable'");
+  const held = (await view({ file: id })).content;
+  assert.match(held, /<h2>File unavailable<\/h2>/);
+  assert.doesNotMatch(held, /Original price file|Hospital price lookup/);
 });

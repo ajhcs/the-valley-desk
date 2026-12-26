@@ -10,8 +10,8 @@ import { serveDirectorySearch } from "../src/ingest/public-directory-search";
 function fixture() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(`
-    CREATE TABLE commons_unified_release(id INTEGER, generation INTEGER);
-    INSERT INTO commons_unified_release VALUES(1,2);
+    CREATE TABLE commons_unified_release(id INTEGER, generation INTEGER, revision TEXT);
+    INSERT INTO commons_unified_release VALUES(1,2,'directory-2');
     CREATE TABLE commons_entities(generation INTEGER,kind TEXT,id TEXT,body TEXT);
     CREATE TABLE commons_aliases(generation INTEGER,kind TEXT,id TEXT,alias TEXT);
     CREATE VIRTUAL TABLE commons_search USING fts5(name,terms,kind UNINDEXED,generation UNINDEXED,id UNINDEXED);
@@ -246,4 +246,21 @@ test("cost hints withhold unverified hospital files and mismatched groupings", a
     "Jefferson inpatient rates vs Aetna", "Hospital MRI prices under my insurance", "No hospital price lists",
   ]) assert.deepEqual(await shortcuts(db, q, true), [], q);
   assert.match((await ask("papers about Medicare 340B payments")).headers.get("location") ?? "", /kind=publication/);
+});
+
+test("an unverified disclosure request can reach the directory without guessing a file or a county", async t => {
+  const { sql, ask } = fixture();
+  t.after(() => sql.close());
+  for (const q of ["CHOP price list", "Jefferson Cherry Hill price file in PA", "Hospital price files in Camden County and Gloucester County"]) {
+    const response = await ask(q);
+    assert.equal(response.status, 200, q);
+    const page = await response.text();
+    assert.match(page, /href="\/discover\/data\?view=prices">Search all nine counties by hospital or campus name/, q);
+    assert.doesNotMatch(page, /view=prices&amp;(?:file|county)=/, q);
+    assert.match(page, /Search the research directory/);
+  }
+  assert.equal((await ask("CHOP price list", false)).status, 302);
+  assert.match((await ask("papers about hospital price transparency")).headers.get("location") ?? "", /kind=publication/);
+  for (const q of ["No hospital price lists", "Cost estimate from CHOP price list", "Hospital parking price sheet"])
+    assert.doesNotMatch(await (await ask(q)).text(), /Search all nine counties/);
 });

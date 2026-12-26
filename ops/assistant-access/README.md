@@ -25,7 +25,15 @@ The byte limit applies to tools that use the bounded response helpers. Unified c
 
 Responses are `Cache-Control: no-store`, like the pages, so a removal applies on the next call. The one exception is the listing counts in `list_institutions` and `list_topics_and_counties`, which can lag a removal by up to five minutes. They are numbers only. Each call still reads the removal table and the visibility view first, so unreadable removal state fails closed even on a memo hit.
 
-The server card is `Cache-Control: public, max-age=3600`. `tools/list` and `server/discover` tell 2026-07-28 clients they may cache for one hour.
+The server card is `Cache-Control: public, max-age=3600`. On the 2026-07-28 path, `tools/list` and `server/discover` return `ttlMs: 0` so clients can see visibility changes.
+
+### Follow the hospital price directory
+
+Call `query_hospital_prices` with `{}` or filters such as `{"q":"CHOP","access":"indexed"}`. For the directory, follow `next_offset` until it is null. Set `offset` to that value and keep the filters and `directory_sha256` from the first page. On a change, discard the partial result and restart. Count distinct file IDs against `total`. The fingerprint covers the filtered listing. To open the same revision, supply `file` with its individual `sha256`. This digest differs from `directory_sha256`. A listing with a null file digest has no revision to pin.
+
+The same name search in REST is [q=CHOP&include_linked=1](https://thevalleydesk.org/api/data/v1/hospital-prices?q=CHOP&include_linked=1). Omit `include_linked` for literal word matches alone. A verified match gives the reporting hospital's name. For `listed_location`, read the campus from `matched_hospital.location` and `county_fips`. A shared reporting number alone cannot place a charge at a specific campus. An empty result does not establish that the hospital has no disclosure.
+
+Cite the publisher link when available (`full_price_lookup_url`, `mrf_url` or the listed site's `source_page`). To cite the Desk's indexed copy, resolve `links.page` against `https://thevalleydesk.org`. This pins indexed charges to a specific revision. Keep the units, service and plan with any quoted price.
 
 ## Protocol
 

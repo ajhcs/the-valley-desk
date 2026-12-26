@@ -842,14 +842,22 @@ const missingValues = {
   unavailable: ["Unavailable in this review", "Net patient revenue is missing. Check the original report to see whether CMS supplied income figures."],
   excluded: ["Excluded by the Desk", "CMS supplied an income amount. The Desk excludes it when the report has no net patient revenue figure."],
   suppressed: ["Suppressed", "The publisher withheld the estimate. Any published limits still apply."],
+  no_revenue: ["Not calculated", "Net patient revenue is missing, so the Desk has no denominator for this margin."],
+  no_income: ["Not calculated", "CMS left net income blank, so the Desk has no amount to divide."],
+  no_margin: ["Not calculated", "The Desk could not calculate this margin. Check net income and revenue in the original report."],
   bounds_only: ["Limits only", "The source gives a range or a limit without a point estimate."],
   not_reported: ["Not reported", "This release has no value or limits for this record. The notes may explain why."],
 } as const;
 
-function missingValue(row: Record<string, unknown>) {
+function missingValue(row: Record<string, unknown>, measure: string) {
   if (row.suppressed) return missingValues.suppressed;
   if (row.value != null) return null;
   if (row.value_status === "bounds_only") return missingValues.bounds_only;
+  if (measure === costReportMargin) {
+    const marks = String(row.marks).split(" · ");
+    return marks.includes("patient revenue not reported") ? missingValues.no_revenue
+      : marks.includes("not reported") ? missingValues.no_income : missingValues.no_margin;
+  }
   if (/^regional:cms-hospital-cost-report-(?:history|\d{4})$/.test(String(row.dataset_id))) {
     return missingValues[incomeOmission(String(row.marks).split(" · "))];
   }
@@ -859,7 +867,7 @@ function missingValue(row: Record<string, unknown>) {
 function singleAnswer(measure: MeasureRow, row: Record<string, unknown>, showSuppressedRange: boolean) {
   const { scale, qualifier, format } = estimateParts(measure.id, measure.unit);
   const reported = typeof row.value === "number" && !row.suppressed;
-  const missing = missingValue(row);
+  const missing = missingValue(row, measure.id);
   const value = missing ? missing[0] : format(row.value as number);
   const limits = !row.suppressed || showSuppressedRange;
   const low = limits && typeof row.low === "number" ? format(row.low) : "";
@@ -1456,8 +1464,10 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     const result = await query(db, "observations", { filters, fields: ["geo_id", "geo_name", "geo_type", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed", "marks", "value_status"], sort, size: 100, from: (page - 1) * 100 },
       [[{ ...measure, id: measure.dataset_id, title: measure.dataset_title, kind: "observations", row_count: 0 }], releases]);
     const rows = result.observations ?? [];
+    let reviewLoaded = false;
     if (isCostReport && rows.length) {
       const review = await costReportReviews(db, all as never, measure.id.split("/")[1]!, "");
+      reviewLoaded = review.loaded;
       for (const row of rows) {
         const found = review({ geo_id: row.geo_id, period: row.period, other: row.other });
         if (!found) continue;
@@ -1503,7 +1513,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     };
     const table = rows.length ? `<div class="table-scroll"><table class="data-table">
       <thead><tr><th scope="col">${labels.place}</th><th scope="col">${labels.county}</th>${showFacilities ? `<th scope="col">Reviewed facility in ${html(countyLabel(facilityCounty!))} County</th>` : ""}<th scope="col">${periodLabel}</th>${showStrata ? `<th scope="col">${labels.group}</th>` : ""}<th scope="col" class="num">${labels.value}</th>${hasInterval ? '<th scope="col" class="num">Interval</th>' : ""}${hasMarks ? '<th scope="col">Note</th>' : ""}</tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(countyFullByName(String(r.county ?? "")))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || sourceYears || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${missingValue(r)?.[0] ?? html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}${hasMarks ? `<td>${html(String(r.marks || ""))}</td>` : ""}</tr>`).join("")}</tbody>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${html(String(r.geo_name))}</th><td>${html(countyFullByName(String(r.county ?? "")))}</td>${showFacilities ? `<td>${facilities(r)}</td>` : ""}<td>${html(String(r.period || sourceYears || "Period not stated"))}</td>${showStrata ? `<td>${isIrs ? `<a href="${filingLink(String(r.other))}">${strata(r)}</a>` : strata(r)}</td>` : ""}<td class="num">${missingValue(r, measure.id)?.[0] ?? html(fmtMeasure(r.value, measure.unit))}</td>${hasInterval ? `<td class="num">${interval(r)}</td>` : ""}${hasMarks ? `<td>${html(String(r.marks || ""))}</td>` : ""}</tr>`).join("")}</tbody>
     </table></div>` : page > 1 ? "" : facilityReviewed ? "<p>No values match these filters. There is no matching record in this release. Broaden the filters to check what was collected.</p>" : "";
     const answer = !benchmark && rows.length === 1 && result.total === 1 ? singleAnswer(measure, rows[0]!, showsSuppressedRange) : "";
     const extent = measure.period_start ? span(measure.period_start, measure.period_end) : sourceYears || "Period not stated";
@@ -1614,16 +1624,17 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
       ${!answer && !benchmark && activeFilters.length ? `<p class="measure-scope">${activeFilters.map(html).join(" · ")}</p>` : ""}
       ${rows.length && measure.id === costReportMargin && (!answer || !String(single?.marks).includes("net patient revenue alone")) ? `<p class="data-notice"><strong>Check the denominator.</strong> When CMS leaves other income blank, the Desk divides net income by net patient revenue alone. Compare the same fiscal dates. Check the notes before ranking providers.</p>` : ""}
       ${chartBody}
-      ${annualIncome ? `<p class="data-notice"><strong>Two ways to check patient-care income.</strong> This page applies the Desk’s review. When net patient revenue is missing, some reports show a loss and others leave income blank. The annual file links below, including the CSV, JSON and source trace, keep CMS amounts as filed. To see exclusions when net patient revenue is missing, open the <a href="${commonsPath}?view=finances&amp;cms_metric=net-income-from-service-to-patients&amp;cms_rows=all#facilities">reviewed comparison for all providers</a>. Match the provider number, report and dates. Its downloads include <code>review_note</code>.</p>` : ""}
+      ${annualIncome && rows.length && !reviewLoaded ? `<p class="data-notice"><strong>CMS amounts as filed.</strong> The Desk’s review isn’t available for this page right now. When net patient revenue is missing, some reports show a loss equal to operating expense. Check that figure in the same report before using patient-care income.</p>` : ""}
+      ${annualIncome && reviewLoaded ? `<p class="data-notice"><strong>Two ways to check patient-care income.</strong> This page applies the Desk’s review. When net patient revenue is missing, some reports show a loss and others leave income blank. The annual file links below, including the CSV, JSON and source trace, keep CMS amounts as filed. To see exclusions when net patient revenue is missing, open the <a href="${commonsPath}?view=finances&amp;cms_metric=net-income-from-service-to-patients&amp;cms_rows=all#facilities">reviewed comparison for all providers</a>. Match the provider number, report and dates. Its downloads include <code>review_note</code>.</p>` : ""}
       <div class="measure-results"><h2>Observations</h2><span>${result.total.toLocaleString("en-US")}${result.total_is_lower_bound ? "+" : ""} ${result.total === 1 ? "value" : "values"}</span>${downloads}</div>
       ${isIrs ? `<p class="muted">Amounts cover the whole filing organization. <a href="${commonsPath}?view=finances">Hospital finances</a> has a profile for each one.</p>` : ""}
       ${confidence ? `<p class="data-source">Where available, the lower and upper limits give the <a href="${confidence.method_url}">${confidence.level_percent}% confidence interval</a> for the modeled prevalence.</p>` : ""}
       ${figureSource}
       ${scale.factor === 100 && !answer ? '<p class="muted">Charts show percentages. Source observations and downloads use proportions.</p>' : ""}
-      ${!answer && rows.some(missingValue) ? `<details class="measure-raw"><summary>Why values are missing</summary>
-        ${[...new Set(rows.map(missingValue))].map(m => m ? `<p><strong>${m[0]}</strong> · ${m[1]}</p>` : "").join("")}
-        <p>Only reported values enter numeric comparisons. A reported zero counts. ${annualIncome ? "For the reviewed amounts, check <code>value_status</code> and <code>review_note</code> in the comparison download." : "Check <code>value_status</code> and <code>marks</code> in the download for availability and any notes."}</p></details>` : ""}
-      ${(answer || benchmark || mapped) && rows.length ? `<details class="measure-raw"><summary>${scale.factor === 100_000 ? "Source rates per resident" : annualIncome ? "Show reviewed observation" : answer ? "Show raw observation" : hasInterval ? "Show values and intervals" : "Show source observations"}</summary>${table}</details>` : table}${pager}
+      ${!answer && rows.some((r) => missingValue(r, measure.id)) ? `<details class="measure-raw"><summary>Why values are missing</summary>
+        ${[...new Set(rows.map((r) => missingValue(r, measure.id)))].map(m => m ? `<p><strong>${m[0]}</strong> · ${m[1]}</p>` : "").join("")}
+        <p>Only reported values enter numeric comparisons. A reported zero counts. ${annualIncome && reviewLoaded ? "For the reviewed amounts, check <code>value_status</code> and <code>review_note</code> in the comparison download." : "Check <code>value_status</code> and <code>marks</code> in the download for availability and any notes."}</p></details>` : ""}
+      ${(answer || benchmark || mapped) && rows.length ? `<details class="measure-raw"><summary>${scale.factor === 100_000 ? "Source rates per resident" : annualIncome && reviewLoaded ? "Show reviewed observation" : answer ? "Show raw observation" : hasInterval ? "Show values and intervals" : "Show source observations"}</summary>${table}</details>` : table}${pager}
       ${isIrs ? `<details class="use-snippet"><summary>IRS source fields</summary><p>${html(measure.source_field)}</p></details>` : ""}
       <details class="use-snippet"><summary>The same query through the API</summary><pre><code>curl -s ${html(JSON.stringify(apiQuery))}</code></pre></details>`,
     };
