@@ -1,3 +1,4 @@
+import { findEditions } from "./editions";
 import { commonsApi, commonsPath, findMeasures, query as commonsQuery, type CommonsDb } from "../data/commons";
 import { reviewedRecords, reviewSources } from "../data/commons-records";
 import { categoryLabels, historyEvent, historyEvents, historyFilters, serviceLabels, stageLabels } from "../data/commons-history";
@@ -5,7 +6,7 @@ import { provenance } from "../data/commons-provenance";
 import { codeMeaningsData } from "../data/code-meanings";
 import { unifiedData } from "../data/commons-unified";
 import { hospitalPricesApi } from "../data/commons-hospital-prices";
-import { countyNames as commonsCounties, QueryError } from "../data/commons-query";
+import { countyNames as commonsCounties, queryLinks, QueryError } from "../data/commons-query";
 import { datasetUseGuidance, softwareUseGuidance } from "../ingest/directory-use-guidance";
 import { regionalDataApi, regionalDataId, regionalDataPath } from "../ingest/regional-data-contract";
 import { regionalDataEnabled, type PublicRegionalData } from "../ingest/regional-data-read";
@@ -85,6 +86,8 @@ const filters = {
   institution: text("Institution name or id, for example \"Drexel University\". list_institutions returns the names."),
   topic: text("Topic name, for example \"Medical imaging\". list_topics_and_counties returns the names."),
   county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
+  site: text("Study site name, city or ZIP. Requires kind=study. County and recruitment filters apply to the same site.", 120),
+  local_recruiting: { type: "integer", minimum: 1, maximum: 1, description: "With kind=study, set to 1 to require a matching local site marked recruiting. Overall study status alone is insufficient." },
   page: { type: "integer", description: "Page number. Each page holds up to 24 records.", minimum: 1, maximum: limits.maxPage },
 } satisfies Record<string, Property>;
 
@@ -124,7 +127,12 @@ const listing = {
     type: { type: "string" },
     venue: { type: "string" },
     retracted: { type: "boolean" },
-    status: { type: "string" },
+    status: { type: "string", description: "Overall study status only." },
+    overall_status: { type: "string" },
+    matching_sites: { type: "array", description: "Registry sites matching the location and recruitment filters. A null status means unknown. Registry update and source check dates apply to the study.", items: {
+      type: "object", properties: { display_name: { type: "string" }, county: { type: "string" }, status: { type: ["string", "null"] } }, required: ["display_name", "county", "status"],
+    } },
+    source_checked: { type: "string" },
     repository: { type: "string", description: "For a dataset, the repository that holds it." },
     access: { type: "string", description: "For a dataset: Open, Registration or Controlled." },
     how_to_use: { type: "array", description: "Source-grounded use guidance for software or deposited datasets.", items: { type: "object" } },
@@ -139,7 +147,9 @@ const pageSchema = {
     page_size: { type: "integer" },
     total_pages: { type: "integer" },
     total_records: { type: "integer" },
-    truncated: { type: "boolean", description: "True when records were dropped to fit the response size cap." },
+    total_is_lower_bound: { type: "boolean", description: "If true, total_records is a minimum and total_pages covers the searchable window only. Narrow filters for more." },
+    total_works: { type: "integer", description: "Distinct works when counted exactly." },
+    compact: { type: "boolean", description: "Optional details were omitted. Use fetch with each id." },
     browse_url: { type: "string", description: "The same search on the site." },
   },
   required: ["results", "page", "page_size", "total_pages", "total_records"],
@@ -172,6 +182,22 @@ type Tool = {
   invoked: string;
 };
 
+const researchMetadata = filters.kind.enum.map((kind) => ({
+  type: "object",
+  properties: {
+    kind: { const: kind },
+    label: listing.properties.label,
+    dates: listing.properties.dates,
+    ...(kind === "study" ? { overall_status: listing.properties.overall_status, matching_sites: listing.properties.matching_sites } : {}),
+    ...(kind === "project" || kind === "dataset" ? { how_to_use: listing.properties.how_to_use } : {}),
+    ...(kind === "publication" ? { publication_url: { type: "string" } } : {}),
+    ...(kind === "dataset" ? { repository_url: { type: "string" } } : {}),
+  },
+  required: ["kind", "label", "dates"],
+}));
+
+const offsetArgument: Property = { type: "integer", description: "Resume at next_offset using the same filters.", minimum: 0, maximum: 1000000 };
+const offsetFields = { offset: { type: "integer" }, next_offset: { type: ["integer", "null"] }, truncated: { type: "boolean" } };
 const tools: Tool[] = [
   {
     name: "search",
@@ -214,7 +240,7 @@ const tools: Tool[] = [
         title: { type: "string" },
         text: { type: "string", description: "The record as plain text." },
         url: { type: "string", description: "The Valley Desk page for this record. Cite this URL." },
-        metadata: { type: "object", description: "The record's fields, including kind, label and dates." },
+        metadata: { type: "object", oneOf: researchMetadata },
       },
       required: ["id", "title", "text", "url", "metadata"],
     },
@@ -246,7 +272,7 @@ const tools: Tool[] = [
     title: "List institutions",
     description:
       "List the regional institutions in The Valley Desk directory with the number of listings recorded for each. Use a returned name as the institution filter in search.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    inputSchema: { type: "object", properties: { offset: offsetArgument }, additionalProperties: false },
     outputSchema: {
       type: "object",
       properties: {
@@ -255,13 +281,13 @@ const tools: Tool[] = [
           also_known_as: { type: "array", items: { type: "string" } },
           counties: { type: "array", items: { type: "string" } },
         }),
-        truncated: { type: "boolean" },
+        ...offsetFields,
       },
       required: ["institutions"],
     },
-    run: async (_args, context) => {
-      const { institutions, truncated } = await facets(context);
-      return { institutions, ...(truncated ? { truncated } : {}) };
+    run: async (args, context) => {
+      const { institutions } = await facets(context);
+      return arrayPage({ institutions }, "institutions", Number(args.offset ?? 0), context.origin + "/discover/works", limits.listEntries);
     },
     invoking: "Listing institutions",
     invoked: "Listed institutions",
@@ -271,18 +297,58 @@ const tools: Tool[] = [
     title: "List topics and counties",
     description:
       "List the topics and the nine Delaware Valley counties in The Valley Desk directory with the number of listings recorded for each. Use a returned name as the topic or county filter in search.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    inputSchema: { type: "object", properties: { offset: offsetArgument }, additionalProperties: false },
     outputSchema: {
       type: "object",
-      properties: { topics: countSchema({}), counties: countSchema({ state: { type: "string" } }) },
+      properties: { ...offsetFields, topics: countSchema({}), counties: countSchema({ state: { type: "string" } }) },
       required: ["topics", "counties"],
     },
-    run: async (_args, context) => {
+    run: async (args, context) => {
       const { topics, counties: places } = await facets(context);
-      return { topics, counties: places };
+      return arrayPage({ topics, counties: places }, "topics", Number(args.offset ?? 0), context.origin + "/discover/works", limits.listEntries);
     },
     invoking: "Listing topics and counties",
     invoked: "Listed topics and counties",
+  },
+  {
+    name: "find_editions",
+    title: "Find dated answers and interactive graphics",
+    description: "Search The Valley Desk’s published answers and graphics about regional data by keyword or exact ID. Returns up to 10 editions per page. Cite url, edition and source together with scope. Graphic answers describe the opening selection only. Edition labels can differ from observation periods. Follow api for dated metadata and files for downloads.",
+    inputSchema: {
+      type: "object", additionalProperties: false,
+      properties: {
+        q: text("Match all words in titles, IDs, topics, findings, scope or publisher names.", 160),
+        kind: { type: "string", enum: ["answer", "graphic"], description: "Choose research answers or graphics. Omit to search both." },
+        id: text("Exact identifier, such as overdoses or emergency-visits.", 120),
+        edition: text("Exact edition label from a result, such as 2025 or 2026-12-24.", 32),
+        offset: offsetArgument,
+      },
+    },
+    outputSchema: {
+      type: "object", required: ["total", "results", "offset", "next_offset", "truncated"],
+      properties: {
+        ...offsetFields, total: { type: "integer", description: "Number of matching editions across all pages." },
+        results: { type: "array", items: {
+          type: "object", required: ["id", "edition", "kind", "title", "answer", "scope", "source", "url", "api", "files"],
+          properties: {
+            id: { type: "string" }, edition: { type: "string" }, kind: { type: "string", enum: ["answer", "graphic"] },
+            title: { type: "string" }, topic: { type: "string" }, citation: { type: "string" }, answer: { type: "string" }, scope: { type: "string" },
+            latest: { type: "boolean", description: "Whether this is the latest edition of a research answer." },
+            url: { type: "string", description: "Reader page." }, api: { type: "string", description: "Dated citation and evidence." },
+            source: { type: "object", required: ["name", "url"], properties: { name: { type: "string" }, url: { type: "string" } } },
+            files: { type: "array", description: "Evidence downloads. For graphics the manifest lists additional files and checksums.",
+              items: { type: "object", required: ["name", "url"], properties: { name: { type: "string" }, url: { type: "string" } } } },
+          },
+        } },
+      },
+    },
+    run: async (args, { origin }) => {
+      const results = findEditions(origin, args);
+      return arrayPage({ total: results.length, results, offset: 0, next_offset: null, truncated: false },
+        "results", Number(args.offset ?? 0), origin + commonsApi + (args.kind === "graphic" ? "/graphics" : "/answers"), 10);
+    },
+    invoking: "Finding published editions",
+    invoked: "Found published editions",
   },
 ];
 
@@ -334,7 +400,13 @@ const enabledPageSchema = {
 };
 const enabledFetchSchema = {
   ...tools[1].outputSchema,
-  properties: { ...(tools[1].outputSchema.properties as Record<string, unknown>), metadata: { type: "object", description: "Kind-specific record fields. A regional data record includes the fields below; metadata.url is its publisher URL.", properties: { ...regionalListing.properties, url: { type: "string", description: "Publisher resource URL." } } } },
+  properties: { ...(tools[1].outputSchema.properties as Record<string, unknown>), metadata: {
+    type: "object",
+    oneOf: [...researchMetadata, {
+      type: "object", properties: { ...regionalListing.properties, url: { type: "string", description: "Publisher resource URL." } },
+      required: ["kind", "url", "publisher", "how_to_use"],
+    }],
+  } },
 };
 const enabledDescriptions: Record<string, string> = {
   search: "Search The Valley Desk directory of healthcare research (software, publications, clinical studies and research datasets) and regional public data resources for the nine-county Delaware Valley (Philadelphia region). Matches titles, topics, institutions and keywords. Every filter is optional. Returns up to 24 records per page with the site URL and labelled source dates. Research listings carry Verified or Listed evidence labels; regional data resources describe their publisher, geographic coverage and access. For recent work, filter with date_from or date_to and use sort=date.",
@@ -348,7 +420,7 @@ const enabledProperties: Record<string, Property> = { kind: regionalKind, ...dat
 const enabledTools = tools.map((tool): Tool => ({
   ...tool,
   description: enabledDescriptions[tool.name] ?? tool.description,
-  inputSchema: tool.inputSchema.properties.kind
+  inputSchema: tool.inputSchema.properties.kind === filters.kind
     ? {
         ...tool.inputSchema,
         properties: Object.fromEntries(Object.entries(tool.inputSchema.properties).map(([key, value]) => [key, enabledProperties[key] ?? value])),
@@ -366,10 +438,10 @@ export const hasTool = (name: unknown) => tools.some((tool) => tool.name === nam
 
 // The Valley Data Commons: values inside the regional datasets, through the same query layer as
 // /api/data/v1. Listed only where the data database is bound.
-const geoTypes = ["county", "tract", "tract-2010", "tract-group", "block-group", "block-group-2010", "zcta", "place", "planning-district", "city", "facility", "filing-organization"] as const;
+const geoTypes = ["county", "tract", "tract-2010", "tract-group", "block-group", "block-group-2010", "zcta", "place", "planning-district", "city", "municipality", "state", "nation", "facility", "filing-organization"] as const;
 function countyList(value: unknown) {
   if (value === undefined) return undefined;
-  const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, "")).filter(Boolean);
+  const names = String(value).split(",").map((c) => c.trim().replace(/ county$/i, ""));
   const known = Object.values(commonsCounties);
   const found = names.map((n) => known.find((k) => k.toLowerCase() === n.toLowerCase()));
   if (found.some((n) => !n)) throw new ToolError(`counties must be names from: ${known.join(", ")}.`);
@@ -434,10 +506,7 @@ const dataTools: Tool[] = [
       const params = new URLSearchParams({ size: "10" });
       for (const [key, value] of Object.entries(args)) params.set(key, String(value));
       const result = await reviewedRecords(data(context), params);
-      const before = result.records.length;
-      const page = capped(result, "records");
-      if (page.records.length < before) page.next_after = page.records.at(-1)!.id;
-      return page;
+      return cursorPage(result, "records", "id", context.origin + commonsApi + "/records?" + params);
     }),
     invoking: "Reading source records",
     invoked: "Read source records",
@@ -475,15 +544,16 @@ const dataTools: Tool[] = [
     name: "query_data",
     title: "Query values from the regional data commons",
     description:
-      "Return values for one measure from The Valley Desk's regional data commons, filtered by county, geography ID, geography level, period and strata (sex, race or ethnicity, age, other). Get measure_id from find_measures. Each value has its geography, county, period, confidence limits or range where published, and a suppression flag. Cite the returned sources and show their notices.",
+      "Return values for one measure from The Valley Desk's regional data commons, filtered by county, geography ID, geography level, period and strata (sex, race or ethnicity, age, other). Get measure_id from find_measures. Each value has its geography, county, period, confidence limits or range where published, and a suppression flag. Check marks even for reported values. Never add a replaced return to its replacement. For respiratory surveillance, use marks to count one modeled category per health service area, measure and week. Never sum shared water systems across counties or infer unique residents or current household safety. Use page_api for this page and detail_api for all columns. Legacy api carries filters only, with default paging and order. The explorer url is omitted for exact empty filters. Cite the returned sources and show their notices.",
     inputSchema: {
       type: "object",
       properties: {
         measure_id: text("Measure id from find_measures, such as cdc-swc5-untb/sleep-ageadjprv."),
-        counties: text("Comma-separated county names, for example \"Bucks, Camden\". Default: all nine."),
+        counties: text("Comma-separated county names, for example \"Bucks, Camden\". Omit for all available geographies. Filing organizations use mailing county."),
         geo_id: text("Exact geography ID, for example filing-organization:231352166 for CHOP."),
         geo_type: { type: "string", description: "Only this geography level.", enum: geoTypes },
         period: text("Exact period, such as 2023 or 2020-2024."),
+        blank_policy: { type: "string", enum: ["exact"], description: "Match explicitly empty period, sex, race, age and other strings exactly. Without this option empty strings are ignored. Omitted fields are unrestricted." },
         fiscal_end_year: text("Fiscal year-end year, such as 2024, for exact start/end date periods."),
         sex: text("Exact sex stratum."), race: text("Exact race or ethnicity stratum."), age: text("Exact age stratum."), other: text("Exact other stratum."),
         sort: { type: "string", description: "place (default) or value, highest first.", enum: ["place", "value"] },
@@ -493,7 +563,7 @@ const dataTools: Tool[] = [
       required: ["measure_id"],
       additionalProperties: false,
     },
-    outputSchema: { type: "object", properties: { total: { type: "integer" }, observations: { type: "array", items: { type: "object" } }, sources: sourceSchema, url: { type: "string" }, api: { type: "string" } }, required: ["total", "observations", "sources"] },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, observations: { type: "array", items: { type: "object" } }, sources: sourceSchema, url: { type: "string", description: "Explorer selection when representable." }, api: { type: "string", description: "Legacy filters only. Use page_api to reproduce this page." }, page_api: { type: "string" }, detail_api: { type: "string" }, selection: { type: "object" } }, required: ["total", "observations", "sources", "page_api", "detail_api", "selection"] },
     run: (args, context) => guarded(async () => {
       const content: unknown[] = [{ op: "=", content: { field: "measure_id", value: args.measure_id } }];
       const counties = countyList(args.counties);
@@ -502,11 +572,19 @@ const dataTools: Tool[] = [
       for (const field of exactFields) if (args[field] !== undefined) content.push({ op: "=", content: { field, value: args[field] } });
       const size = Number(args.size ?? 100);
       const filters = { op: "and", content };
-      const result = await commonsQuery(data(context), "observations", { filters, size, from: (Number(args.page ?? 1) - 1) * size, sort: args.sort === "value" ? ["value:desc"] : ["geo_name:asc"], fields: ["measure", "unit", "geo_id", "geo_type", "geo_name", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed"] });
+      const request = { filters, size, from: (Number(args.page ?? 1) - 1) * size, sort: args.sort === "value" ? ["value:desc"] : ["geo_name:asc"], fields: ["measure", "unit", "geo_id", "geo_type", "geo_name", "county", "period", "sex", "race", "age", "other", "value", "low", "high", "suppressed", "measure_id", "marks", "value_status"] };
+      const result = await commonsQuery(data(context), "observations", request);
       const params = new URLSearchParams({ measure: String(args.measure_id) });
       for (const c of counties ?? []) params.append("county", c);
       for (const field of exactFields) if (args[field] !== undefined) params.set(field, String(args[field]));
-      return { ...result, url: context.origin + commonsPath + "?" + params, api: context.origin + commonsApi + "/observations?filters=" + encodeURIComponent(JSON.stringify(filters)) };
+      // The explorer treats empty strata as unrestricted. Only link to a
+      // selection it can represent, including for full-selection downloads.
+      const exactBlank = exactFields.some(field => args[field] === "");
+      return {
+        ...result, ...queryLinks(context.origin, "observations", request),
+        ...(!exactBlank && { url: context.origin + commonsPath + "?" + params }),
+        api: context.origin + commonsApi + "/observations?filters=" + encodeURIComponent(JSON.stringify(filters)),
+      };
     }),
     invoking: "Querying regional data",
     invoked: "Queried regional data",
@@ -515,16 +593,16 @@ const dataTools: Tool[] = [
     name: "trace_value",
     title: "Trace a value in the regional data commons",
     description:
-      "Trace one regional data commons value, or a whole measure: the release it came from, the publisher's native row (with a query URL where the publisher's platform allows one), how the loader read and transformed it, its limits, earlier published versions, and which calculations it supports (difference, ratio, sum, per-capita, rank, trend), with the reason when one is not valid. Use measure_id, geo_id, period and strata exactly as query_data returns them. Do not compute a comparison this tool marks invalid.",
+      "Trace one regional data commons value, or a whole measure: the release it came from, the publisher's native row (with a query URL where the publisher's platform allows one), how the loader read and transformed it, its limits, earlier published versions, and which calculations it supports (difference, ratio, sum, per-capita, rank, trend), with the reason when one is not valid. Use measure_id, geo_id, period and strata exactly as query_data returns them. For a whole measure, omit geo_id, period and strata. An explicit release overrides as_of. Do not compute a comparison this tool marks invalid.",
     inputSchema: {
       type: "object",
       properties: {
         measure_id: text("Measure id from find_measures or query_data."),
-        geo_id: text("Exact geography ID of one value, such as county:42101. Needs period."),
+        geo_id: text("Exact geography ID of one value, such as county:42101. Required with a period or strata."),
         period: text("Exact period of the value. Leave it out for a value published without a period, as query_data then returns none."),
         sex: text("Exact sex stratum, if any."), race: text("Exact race or ethnicity stratum, if any."), age: text("Exact age stratum, if any."), other: text("Exact other stratum, if any."),
-        as_of: text("Date, YYYY-MM-DD: answer with the release in force at the end of that day. same_day_releases names any releases loaded the same day.", 10),
-        release: text("Release ID from releases[].id: answer with that release. Use it to read an earlier release loaded the same day."),
+        as_of: text("Use YYYY-MM-DD for the release in force at the end of the day. An explicit release overrides this date. same_day_releases lists releases loaded that day.", 10),
+        release: text("Release ID from releases[].id. Overrides as_of. Use it to read an earlier release loaded the same day."),
       },
       required: ["measure_id"],
       additionalProperties: false,
@@ -546,7 +624,7 @@ const dataTools: Tool[] = [
     name: "query_places",
     title: "List sites from the regional data commons",
     description:
-      "List sites from a regional site dataset in The Valley Desk's data commons, such as Pennsylvania hospitals, New Jersey licensed health care facilities or New Jersey pharmacies offering free naloxone. Filter by county and category. Each site has its name, category, address, county, coordinates when available and public attributes. Find dataset ids with find_measures or the datasets list. Cite the returned sources and show their notices.",
+      "List sites from a regional site dataset in The Valley Desk's data commons, such as Pennsylvania hospitals, New Jersey licensed health care facilities or New Jersey pharmacies offering free naloxone. Filter by county and category. Each site has its name, category, address, county, coordinates when available and public attributes. Find dataset ids with find_measures or the datasets list. For water systems count each PWSID once using distinct_water_systems. Never sum shared systems across counties or infer unique residents or current household safety. Cite the returned sources and show their notices.",
     inputSchema: {
       type: "object",
       properties: {
@@ -559,14 +637,15 @@ const dataTools: Tool[] = [
       required: ["dataset_id"],
       additionalProperties: false,
     },
-    outputSchema: { type: "object", properties: { total: { type: "integer" }, places: { type: "array", items: { type: "object" } }, sources: sourceSchema }, required: ["total", "places", "sources"] },
+    outputSchema: { type: "object", properties: { total: { type: "integer" }, places: { type: "array", items: { type: "object" } }, distinct_water_systems: { type: "integer" }, sources: sourceSchema, selection: { type: "object" }, page_api: { type: "string" }, detail_api: { type: "string" } }, required: ["total", "places", "sources"] },
     run: (args, context) => guarded(async () => {
       const content: unknown[] = [{ op: "=", content: { field: "dataset_id", value: args.dataset_id } }];
       const counties = countyList(args.counties);
       if (counties?.length) content.push({ op: "in", content: { field: "county", value: counties } });
       if (args.category !== undefined) content.push({ op: "=", content: { field: "category", value: args.category } });
       const size = Number(args.size ?? 100);
-      return { ...(await commonsQuery(data(context), "places", { filters: { op: "and", content }, size, from: (Number(args.page ?? 1) - 1) * size, sort: ["name:asc"] })), url: context.origin + commonsPath + "?places=" + encodeURIComponent(String(args.dataset_id)) };
+      const request = { filters: { op: "and", content }, size, from: (Number(args.page ?? 1) - 1) * size, sort: ["name:asc"] };
+      return { ...await commonsQuery(data(context), "places", request), ...queryLinks(context.origin, "places", request), url: context.origin + commonsPath + "?places=" + encodeURIComponent(String(args.dataset_id)) };
     }),
     invoking: "Listing sites",
     invoked: "Listed sites",
@@ -574,11 +653,11 @@ const dataTools: Tool[] = [
   {
     name: "query_history",
     title: "Read reviewed hospital history from the Data Commons",
-    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date evidence that each stage happened became public (knowable_from), any planned date announced in advance (planned, never evidence that it happened) and cited sources. Use as_of to see what had happened and was public on a date; summaries, notes and sources stay the full later record. Cite the event's citation and sources.",
+    description: "Read reviewed changes at Delaware Valley hospital sites: closures, emergency, maternity and inpatient service changes, ownership, network and name changes. Each event separates announcements, service changes, last patients, provider terminations, property sales and contract successions as dated stages with their precision, lists original and receiving sites, competing evidence, the date evidence that each stage happened became public (knowable_from), any planned date announced in advance (planned, never evidence that it happened) and cited sources. Use as_of to see what had happened and was public on a date; summaries, notes and sources stay the full later record. Cite the event's citation and sources. Oversized pages return all event IDs as summaries. For stage details use event_id with the same as_of. Keep size fixed while paging.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
-        event_id: text("Exact event ID from a previous result. Other filters are ignored.", 160),
+        event_id: text("Exact event ID. May be combined with as_of and projection only.", 160),
         site: text("Roster site ID, such as pa:037201 (from the hospital coverage matrix).", 124),
         county: { type: "string", enum: Object.keys(commonsCounties), description: "Limit to one regional county FIPS code." },
         service: { type: "string", enum: Object.keys(serviceLabels), description: "Only events with a stage for this service." },
@@ -587,19 +666,51 @@ const dataTools: Tool[] = [
         as_of: { type: "string", pattern: dayPattern, description: "YYYY-MM-DD. Only stages that had happened or begun, with public evidence, by this date count (as_of_public); a plan or a date range alone never does. Each stage gets as_of_state." },
         date_from: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages reaching this date or later." },
         date_to: { type: "string", pattern: datePattern, description: "YYYY, YYYY-MM or YYYY-MM-DD. Stages starting by this date." },
-        page: { type: "integer", description: "Page number, 10 events per page.", minimum: 1, maximum: 100 },
+        page: { type: "integer", description: "Page number.", minimum: 1, maximum: 1000 },
+        size: { type: "integer", description: "Events per page. Default 10.", minimum: 1, maximum: 10 },
+        projection: { type: "string", enum: ["full", "summary"], description: "Require full details or summaries. Omit to allow automatic summaries for oversized pages." },
       },
     },
-    outputSchema: { type: "object", properties: { total: { type: "integer" }, events: { type: "array", items: { type: "object" } }, next_page: { type: ["integer", "null"] } }, required: ["total", "events"] },
+    outputSchema: {
+      type: "object",
+      properties: {
+        total: { type: "integer" }, next_page: { type: ["integer", "null"] },
+        projection: { enum: ["summary", "full"] },
+        events: { type: "array", items: {
+          type: "object",
+          properties: { event_id: { type: "string" }, title: { type: "string" }, citation: { type: "string" }, page: { type: "string" }, api: { type: "string" } },
+          required: ["event_id", "title", "citation", "page", "api", "date_low", "date_high", "reviewed"],
+        } },
+      },
+      oneOf: [
+        { properties: { projection: { const: "full" }, events: { items: { required: ["stages", "sources"] } } } },
+        { properties: { projection: { const: "summary" }, events: { items: { not: { required: ["stages"] } } } } },
+      ],
+      required: ["total", "events", "next_page", "projection"],
+    },
     run: (args, context) => guarded(async () => {
-      const params = new URLSearchParams({ size: "10" });
-      for (const [key, value] of Object.entries(args)) if (key !== "event_id" && value !== undefined) params.set(key, String(value));
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(args)) if (key !== "projection" && key !== "event_id") params.set(key, String(value));
+      const base = context.origin + commonsApi + "/history";
+      let fallback = base;
+      let result: Awaited<ReturnType<typeof historyEvents>>;
       if (args.event_id !== undefined) {
-        const event = await historyEvent(data(context), String(args.event_id), context.origin, historyFilters(new URLSearchParams(args.as_of ? { as_of: String(args.as_of) } : {})).as_of);
+        only(args, ["event_id", "as_of", "projection"]);
+        const event = await historyEvent(data(context), String(args.event_id), context.origin, historyFilters(params).as_of);
         if (!event) throw new ToolError("No published history event has this ID.");
-        return { total: 1, events: [event], next_page: null };
+        result = { total: 1, page: 1, size: 1, events: [event], next_page: null };
+        fallback = event.api + (params.size ? "?" + params : "");
+      } else {
+        params.set("size", String(args.size ?? 10));
+        result = await historyEvents(data(context), historyFilters(params), context.origin);
+        fallback += "?" + params;
       }
-      return capped(await historyEvents(data(context), historyFilters(params), context.origin), "events");
+      const full = { ...result, projection: "full" };
+      if (args.projection !== "summary" && (args.event_id || args.projection || bytes(full) <= limits.resultBytes)) return bounded(full, fallback);
+      const events = result.events.map(({ event_id, title, date_low, date_high, reviewed, citation, page, api, as_of, as_of_note }) => ({
+        event_id, title, date_low, date_high, reviewed, citation, page, api: api + (as_of ? "?as_of=" + as_of : ""), as_of, as_of_note,
+      }));
+      return bounded({ ...result, projection: "summary", events }, fallback);
     }),
     invoking: "Reading hospital history",
     invoked: "Read hospital history",
@@ -612,7 +723,7 @@ const dataTools: Tool[] = [
       type: "object", additionalProperties: false, required: ["system"],
       properties: {
         system: text("Code system, such as HCPCS, CPT, MS-DRG or NDC (11 digits, no hyphens).", 16),
-        code: text("Exact code. Other filters are ignored.", 16),
+        code: text("Exact code. Use with system alone.", 16),
         prefix: text("Only codes starting with this, such as J92.", 16),
         after: text("next_after from the previous page.", 16),
         size: { type: "integer", description: "Codes per page, 1 to 20.", minimum: 1, maximum: 20 },
@@ -622,6 +733,7 @@ const dataTools: Tool[] = [
     run: (args, context) => guarded(async () => {
       const system = encodeURIComponent(String(args.system));
       if (args.code !== undefined) {
+        only(args, ["system", "code"]);
         const one = await codeMeanings(context, `/codes/${system}/${encodeURIComponent(String(args.code))}`);
         const { system: found, ...meaning } = one;
         return { system: String(found), codes: [meaning], next_after: null };
@@ -629,10 +741,7 @@ const dataTools: Tool[] = [
       const params = new URLSearchParams({ system: String(args.system), size: String(args.size ?? 10) });
       for (const key of ["prefix", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
       const page = await codeMeanings(context, "/codes?" + params) as { system: string; codes: Record<string, unknown>[]; next_after: string | null };
-      const before = page.codes.length;
-      const kept = capped({ system: page.system, codes: page.codes, next_after: page.next_after }, "codes");
-      if (kept.codes.length < before) kept.next_after = String(kept.codes.at(-1)!.code);
-      return kept;
+      return cursorPage({ system: page.system, codes: page.codes, next_after: page.next_after }, "codes", "code", context.origin + commonsApi + "/codes?" + params);
     }),
     invoking: "Looking up codes",
     invoked: "Looked up codes",
@@ -640,27 +749,37 @@ const dataTools: Tool[] = [
   {
     name: "query_drug_prices",
     title: "Compare hospital drug prices with Medicare's payment",
-    description: "Hospital prices for the most-billed Medicare Part B drugs in the Delaware Valley, as ratios to Medicare's Part B payment limit for the same billing unit and quarter (1 = Medicare's limit, ASP plus 6% or 95% of AWP for vaccines; 0.9434 = ASP; 0.7311 = ASP minus 22.5%, Medicare's 2018-2022 340B rate). No arguments: the overview figures and the drug set with regional medians by kind (gross charge, cash, negotiated by Medicare, Medicaid and commercial and other plans; self-pay, Medigap and military lines are never part of a negotiated median). drug: that drug at each hospital, with its Part B limits, coinsurance, estimated cost and each hospital's 340B status. drugs: up to 10 drugs at once, each at every hospital. drug and file: the payer lines behind one hospital's figures. file alone: one price file's header and every drug in it. Never add charges and negotiated rates together; an estimated cost is not an acquisition cost.",
+    description: "Hospital prices for the most-billed Medicare Part B drugs in the Delaware Valley, as ratios to Medicare's Part B payment limit for the same billing unit and quarter (1 = Medicare's limit, ASP plus 6% or 95% of AWP for vaccines; 0.9434 = ASP; 0.7311 = ASP minus 22.5%, Medicare's 2018-2022 340B rate). No arguments: the overview figures and the drug set with regional medians by kind (gross charge, cash, negotiated by Medicare, Medicaid and commercial and other plans; self-pay, Medigap and military lines are never part of a negotiated median). drug: that drug at each hospital, with its Part B limits, coinsurance, estimated cost and each hospital's 340B status. drugs: up to 10 drugs at once. Large comparisons return regional summaries and full_api for the complete JSON download. Use drug for one code at a time to page through its hospital files. drug and file: the payer lines behind one hospital's figures. file alone: one price file's header and every drug in it. Never add charges and negotiated rates together; an estimated cost is not an acquisition cost.",
     inputSchema: {
       type: "object", additionalProperties: false,
       properties: {
+        offset: offsetArgument,
         drug: text("HCPCS code of a drug in the set, such as J9271.", 16),
         file: text("Price file ID (16 hex characters), from a previous result.", 16),
         drugs: text("Up to 10 HCPCS codes separated by commas, such as J9271,J9299. Not with drug or file.", 120),
       },
     },
-    outputSchema: { type: "object", properties: { drugs: { type: "array", items: { type: "object" } }, files: { type: "array", items: { type: "object" } }, lines: { type: "array", items: { type: "object" } } } },
+    outputSchema: { type: "object", properties: { ...offsetFields, projection: { type: "string" }, full_api: { type: "string" }, instructions: { type: "string" }, drugs: { type: "array", items: { type: "object" } }, files: { type: "array", items: { type: "object" } }, lines: { type: "array", items: { type: "object" } } } },
     run: (args, context) => guarded(async () => {
       if (args.drugs !== undefined && (args.drug !== undefined || args.file !== undefined)) throw new ToolError("Give drugs alone, or drug and file.");
       const drug = args.drug === undefined ? undefined : encodeURIComponent(String(args.drug));
       const file = args.file === undefined ? undefined : String(args.file);
+      if (file && !/^[a-f0-9]{16}$/.test(file)) throw new ToolError("file must be a 16-character hexadecimal ID.");
       const path = args.drugs !== undefined ? "/drug-prices?drugs=" + encodeURIComponent(String(args.drugs))
         : drug ? `/drug-prices/${drug}${file ? "/" + file : ""}` : `/drug-prices${file ? "?file=" + file : ""}`;
       const body = await codeMeanings(context, path);
       // The overview's county medians and file index serve the page's filters; the drug list is the answer here.
       if (path === "/drug-prices") { delete body.by_county; delete body.files; }
+      if (args.drugs !== undefined && Array.isArray(body.drugs) && bytes(body) > limits.resultBytes) {
+        // A single nested file list can exceed the response budget. Retain
+        // each code's regional ratios, billing units, quarters and limits.
+        body.drugs = body.drugs.map(({ files, ...summary }) => ({ ...summary, files_omitted: files?.length ?? 0 }));
+        body.projection = "regional";
+        body.full_api = context.origin + commonsApi + path;
+        body.instructions = "Download full_api for all hospital files as JSON. For one drug, call query_drug_prices with drug set to its code and follow next_offset using offset. Add file to inspect its payer lines.";
+      }
       const list = (["lines", "files", "drugs"] as const).find((key) => Array.isArray(body[key]));
-      return list ? capped(body, list) : body;
+      return list ? arrayPage(body, list, Number(args.offset ?? 0), context.origin + commonsApi + path) : body;
     }),
     invoking: "Comparing drug prices",
     invoked: "Compared drug prices",
@@ -681,17 +800,14 @@ const dataTools: Tool[] = [
     },
     outputSchema: { type: "object" },
     run: (args, context) => guarded(async () => {
+      if (!args.section) only(args, []);
+      else if (!args.collection) only(args, ["section"]);
+      else if (args.key) only(args, ["section", "collection", "key"]);
       const params = new URLSearchParams();
       for (const key of ["section", "collection", "key", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
       if (args.collection !== undefined && args.key === undefined) params.set("size", String(args.size ?? 10));
       const body = await codeMeanings(context, "/code-context" + (params.size ? "?" + params : ""));
-      if (Array.isArray(body.items)) {
-        const before = (body.items as unknown[]).length;
-        const kept = capped(body, "items");
-        const items = kept.items as { key: string }[];
-        if (items.length < before) kept.next_after = items.at(-1)!.key;
-        return kept;
-      }
+      if (Array.isArray(body.items)) return cursorPage(body, "items", "key", context.origin + commonsApi + "/code-context?" + params);
       return body;
     }),
     invoking: "Reading price context",
@@ -699,19 +815,20 @@ const dataTools: Tool[] = [
   },
   {
     name: "search_commons",
-    title: "Find anything in the Data Commons by name",
-    description: "Search the Data Commons by name: hospitals and their campuses, price files, counties, 340B covered entities, drugs (brand, generic or HCPCS) and the public titles of billing codes (ICD-10, HCPCS, MS-DRG, HIPPS, CMG, TRICARE DRG, NDC products; never CPT text). Each result has an id and an href for the next tool: get_hospital for hospitals, query_340b for covered entities, query_drug_prices for drugs, lookup_codes for codes.",
+    title: "Find hospitals, datasets, drugs and codes by name",
+    description: "Use find_measures for measures. Search the Data Commons by name for datasets, hospitals and their campuses, price files, counties, 340B covered entities, drugs (brand, generic or HCPCS) and the public titles of billing codes (ICD-10, HCPCS, MS-DRG, HIPPS, CMG, TRICARE DRG, NDC products; never CPT text). Each result has an id and an href for the next tool: get_hospital for hospitals, query_340b for covered entities, query_drug_prices for drugs, lookup_codes for codes.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["q"],
       properties: {
         q: text("Words to find, such as 'jefferson abington', 'keytruda' or 'heart failure'.", 200),
-        kind: { type: "string", description: "Limit to one kind.", enum: ["hospital", "price-file", "county", "340b-entity", "drug", "code"] },
+        kind: { type: "string", description: "Limit to one kind.", enum: ["hospital", "price-file", "county", "340b-entity", "drug", "code", "dataset"] },
         county: { type: "string", description: "One of the nine Delaware Valley counties.", enum: countyNames },
         size: { type: "integer", description: "Results, 1 to 20.", minimum: 1, maximum: 20 },
       },
     },
     outputSchema: { type: "object", properties: { results: { type: "array", items: { type: "object" } } }, required: ["results"] },
     run: (args, context) => guarded(async () => {
+      if (args.kind === "code" && args.county) throw new ToolError("Billing codes have no county filter. Omit county.");
       const params = new URLSearchParams({ q: String(args.q), size: String(args.size ?? 10) });
       for (const key of ["kind", "county"]) if (args[key] !== undefined) params.set(key, String(args[key]));
       return unified(context, "/search?" + params);
@@ -735,6 +852,7 @@ const dataTools: Tool[] = [
     },
     outputSchema: { type: "object" },
     run: (args, context) => guarded(async () => {
+      if (!args.list) only(args, ["id"]);
       const path = "/hospitals/" + encodeURIComponent(String(args.id)) + (args.list ? "/" + args.list : "");
       const params = new URLSearchParams();
       if (args.list) params.set("size", String(args.size ?? 10));
@@ -764,14 +882,17 @@ const dataTools: Tool[] = [
       const params = new URLSearchParams();
       if (args.county !== undefined) params.set("county", String(args.county));
       if (args.view === "entity") {
+        only(args, ["view", "id"]);
         if (args.id === undefined) throw new ToolError("Give id with view=entity.");
         return unified(context, "/340b/entities/" + encodeURIComponent(String(args.id)));
       }
       if (args.view === "events") {
+        only(args, ["view", "kind", "county", "size", "after"]);
         params.set("size", String(args.size ?? 10));
         for (const key of ["kind", "after"]) if (args[key] !== undefined) params.set(key, String(args[key]));
         return unified(context, "/340b/events?" + params);
       }
+      only(args, args.view === "dsh" ? ["view"] : ["view", "county"]);
       return unified(context, (args.view === "dsh" ? "/340b/dsh" : "/340b") + (params.size ? "?" + params : ""));
     }),
     invoking: "Reading 340B data",
@@ -794,6 +915,9 @@ const dataTools: Tool[] = [
     outputSchema: { type: "object" },
     run: (args, context) => guarded(async () => {
       const params = new URLSearchParams();
+      if (!args.file) only(args, ["county"]);
+      else if (args.browse) only(args, ["file", "browse", "page"]);
+      else only(args, ["file", "code"]);
       for (const key of ["file", "browse", "code", "page"]) if (args[key] !== undefined) params.set(key, String(args[key]));
       if (args.county !== undefined) {
         const fips = Object.keys(commonsCounties).find((f) => commonsCounties[f] === args.county);
@@ -803,8 +927,7 @@ const dataTools: Tool[] = [
       const response = await hospitalPricesApi(data(context), params);
       const body = await response.json() as Record<string, unknown>;
       if (response.status !== 200) throw new ToolError(String(body.message ?? body.error ?? "No answer."));
-      const list = (["rows", "files", "codes"] as const).find((key) => Array.isArray(body[key]));
-      return list ? capped(body, list) : body;
+      return bounded(body, context.origin + commonsApi + "/hospital-prices?" + params);
     }),
     invoking: "Reading hospital price files",
     invoked: "Read hospital price files",
@@ -813,13 +936,17 @@ const dataTools: Tool[] = [
 const dataDefinitions = definitions(dataTools);
 
 function validate(schema: InputSchema, input: unknown): Args {
-  if (input === undefined || input === null) input = {};
-  if (typeof input !== "object" || Array.isArray(input)) throw new ToolError("Arguments must be an object.");
+  if (input === undefined) input = {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new ToolError("Arguments must be an object.");
   const args: Args = {};
   for (const [key, raw] of Object.entries(input as Record<string, unknown>)) {
-    const rule = schema.properties[key];
+    const rule = Object.hasOwn(schema.properties, key) && schema.properties[key];
     if (!rule) throw new ToolError(`Unknown argument "${key.slice(0, 40)}". Allowed: ${Object.keys(schema.properties).join(", ") || "none"}.`);
-    if (raw === undefined || raw === null || raw === "") continue;
+    if (raw === "" && ["period", "sex", "race", "age", "other"].includes(key)) {
+      if (schema.properties.blank_policy && String((input as Args).blank_policy).trim().toLowerCase() === "exact") args[key] = "";
+      continue;
+    }
+    if (raw == null || (typeof raw === "string" && !raw.trim())) throw new ToolError(`${key} cannot be blank. Omit it for no filter.`);
     if (rule.type === "integer") {
       const value = typeof raw === "string" && /^\d{1,9}$/.test(raw) ? Number(raw) : raw;
       if (typeof value !== "number" || !Number.isInteger(value) || value < rule.minimum! || value > rule.maximum!) {
@@ -832,17 +959,23 @@ function validate(schema: InputSchema, input: unknown): Args {
     const value = raw.trim();
     if (rule.maxLength && value.length > rule.maxLength) throw new ToolError(`${key} must be at most ${rule.maxLength} characters.`);
     if (rule.enum) {
-      const match = rule.enum.find((option) => option.toLowerCase() === value.toLowerCase().replace(/ county$/, ""));
+      const match = rule.enum.find((option) => option.toLowerCase() === (key === "county" ? value.toLowerCase().replace(/ county$/, "") : value.toLowerCase()));
+      if (!match && key === "kind" && schema.properties.q && rule.enum.includes("dataset")) throw new ToolError(`kind must be one of: ${rule.enum.join(", ")}. For measures use find_measures with query. For datasets use ${commonsApi}/datasets.`);
       if (!match) throw new ToolError(`${key} must be one of: ${rule.enum.join(", ")}.`);
       args[key] = match;
       continue;
     }
-    if (rule.pattern && !(rule.pattern === dayPattern ? value.length === 10 && dateBound(value) : dateBound(value))) {
+    if (rule.pattern && (!dateBound(value) || (rule.pattern === dayPattern && value.length !== 10)
+      || (value.length === 10 && new Date(value + "T00:00:00Z").toISOString().slice(0, 10) !== value))) {
       throw new ToolError(`${key} must be a date written as ${rule.pattern === dayPattern ? "YYYY-MM-DD" : "YYYY, YYYY-MM or YYYY-MM-DD"}.`);
     }
     if (value) args[key] = value;
   }
   for (const key of schema.required ?? []) if (args[key] === undefined) throw new ToolError(`${key} is required.`);
+  for (const key of ["date", "added"]) {
+    const from = args[key + "_from"], to = args[key + "_to"];
+    if (from && to && String(from) > String(to) + "~") throw new ToolError(`${key}_from must not be after ${key}_to.`);
+  }
   return args;
 }
 
@@ -875,7 +1008,7 @@ type ApiListing =
   | { kind: "study"; record: ClinicalStudy }
   | { kind: "dataset"; record: Dataset }
   | { kind: "regional-data"; record: PublicRegionalData };
-function summarize(item: ApiListing, context: ToolContext, refs: Institution[]) {
+function summarize(item: ApiListing, context: ToolContext, refs: Institution[], args: Args = {}) {
   if (item.kind === "regional-data") {
     const d = item.record;
     return present({
@@ -921,6 +1054,13 @@ function summarize(item: ApiListing, context: ToolContext, refs: Institution[]) 
       dates: present({ last_updated: s.last_updated ?? undefined, added: s.added }),
       type: registryLabel(s.type),
       status: registryLabel(s.status),
+      overall_status: registryLabel(s.status),
+      source_checked: s.checked,
+      stale_recruiting: s.stale_recruiting || undefined,
+      // The listings API pairs the site, county and recruiting status. Mixed-kind
+      // county searches only have a directory facet, so scope their sites here.
+      matching_sites: (s.matching_sites ?? s.sites.filter(site => !args.county || site.county === args.county))
+        .map(site => ({ display_name: siteName(site), city: site.city, state: site.state, zip: site.zip, county: site.county, status: site.status ?? null })),
       sponsor: s.sponsor,
       enrollment: s.enrollment ?? undefined,
     });
@@ -978,14 +1118,45 @@ async function unified(context: ToolContext, path: string) {
   return body;
 }
 
-function capped<T extends Record<string, unknown>>(result: T, list: keyof T): T {
-  const entries = result[list] as unknown[];
-  let truncated = false;
-  while (entries.length > 1 && bytes(result) > limits.resultBytes) {
-    entries.pop();
-    truncated = true;
+function only(args: Args, allowed: string[]) {
+  const unexpected = Object.keys(args).filter(key => !allowed.includes(key));
+  if (unexpected.length) throw new ToolError(`Remove ${unexpected.join(", ")} for this lookup. Allowed arguments: ${allowed.join(", ") || "none"}.`);
+}
+
+function bounded<T>(result: T, fallback: string): T {
+  if (bytes(result) > limits.resultBytes) throw new ToolError(`The complete result exceeds ${limits.resultBytes} bytes. Read the full response at ${fallback}`);
+  return result;
+}
+
+// Only cursor-based results may shorten a page. Measure the final cursor and links too.
+function cursorPage(result: Record<string, unknown>, list: string, key: string, fallback: string) {
+  const entries = result[list] as Record<string, unknown>[];
+  if (bytes(result) <= limits.resultBytes) return result;
+  for (let n = entries.length - 1; n > 0; n--) {
+    const next_after = String(entries[n - 1]![key]);
+    const page = { ...result, [list]: entries.slice(0, n), next_after, truncated: true };
+    if ("next" in result) {
+      const url = new URL(fallback);
+      url.searchParams.set("after", next_after);
+      Object.assign(page, { next: url.href });
+    }
+    if (bytes(page) <= limits.resultBytes) return page;
   }
-  return truncated ? { ...result, truncated } : result;
+  return bounded(result, fallback);
+}
+
+function arrayPage(body: Record<string, unknown>, list: string, offset: number, fallback: string, max = Infinity) {
+  const entries = body[list] as unknown[];
+  if (!offset && entries.length <= max && bytes(body) <= limits.resultBytes) return body;
+  if (offset >= entries.length) throw new ToolError("No items at this offset. Restart without offset.");
+  let low = offset, high = Math.min(entries.length, offset + max);
+  const page = (end: number) => ({ ...body, [list]: entries.slice(offset, end), offset, truncated: end < entries.length, next_offset: end < entries.length ? end : null });
+  while (low < high) {
+    const end = Math.ceil((low + high) / 2);
+    if (bytes(page(end)) > limits.resultBytes) high = end - 1;
+    else low = end;
+  }
+  return bounded(page(Math.max(offset + 1, low)), fallback);
 }
 
 async function refsFor(context: ToolContext): Promise<Institution[]> {
@@ -999,6 +1170,7 @@ async function refsFor(context: ToolContext): Promise<Institution[]> {
 
 async function search(args: Args, context: ToolContext, browse = "/discover/works") {
   const params = new URLSearchParams();
+  if ((args.site || args.local_recruiting) && args.kind !== "study") throw new ToolError("Use kind=study with site or local_recruiting.");
   const names = { query: "q", sort: "sort" } as Record<string, string>;
   for (const [key, value] of Object.entries(args)) {
     if (value === undefined) continue;
@@ -1007,7 +1179,11 @@ async function search(args: Args, context: ToolContext, browse = "/discover/work
   const { status, body } = await api(context, "/api/directory/listings?" + params);
   if (status !== 200) throw new Unavailable();
   const refs = await refsFor(context);
-  const results = (body.listings as ApiListing[]).map((item) => summarize(item, context, refs));
+  const listings = body.listings as ApiListing[];
+  if ((args.local_recruiting || args.site) && listings.some(item => item.kind !== "study" || !item.record.matching_sites?.length)) {
+    throw new ToolError("The directory could not confirm a matching local study site. No records were returned.");
+  }
+  const results = listings.map((item) => summarize(item, context, refs, args));
   // The project-only fallback has no date index. Refuse to present unfiltered records as filtered.
   // The source date is the one the directory's activity index holds for each kind.
   const within = (value: string | undefined, key: string) =>
@@ -1021,17 +1197,22 @@ async function search(args: Args, context: ToolContext, browse = "/discover/work
   }
   const view = new URLSearchParams(params);
   if (browse !== "/discover/works") view.delete("sort");
-  return capped(
-    {
-      results,
-      page: body.page as number,
-      page_size: limits.pageSize,
-      total_pages: body.total_pages as number,
-      total_records: body.record_total as number,
-      browse_url: context.origin + browse + (view.size ? "?" + view : ""),
-    },
-    "results",
-  );
+  const page = {
+    results,
+    page: body.page as number,
+    page_size: limits.pageSize,
+    total_pages: body.total_pages as number,
+    total_records: body.record_total as number,
+    ...(body.total_is_lower_bound ? { total_is_lower_bound: true } : { total_works: body.total as number }),
+    browse_url: context.origin + browse + (view.size ? "?" + view : ""),
+  };
+  if (bytes(page) <= limits.resultBytes) return page;
+  const compact = { ...page, compact: true, results: results.map((row) => {
+    if (row.kind === "regional-data") return row;
+    const { id, kind, title, url, label, dates, overall_status, matching_sites, source_checked, stale_recruiting } = row as Record<string, unknown>;
+    return { id, kind, title, url, label, dates, overall_status, matching_sites, source_checked, stale_recruiting };
+  }) };
+  return bounded(compact, context.origin + "/api/directory/listings?" + params);
 }
 
 function recordId(value: string, origin: string) {
@@ -1112,7 +1293,7 @@ async function fetchRecord(value: string, context: ToolContext) {
       first_posted: s.first_posted,
       source_checked: s.checked,
       conditions: s.conditions.slice(0, 20),
-      sites: s.sites.slice(0, 20).map((site) => ({ ...site, display_name: siteName(site) })),
+      sites: s.sites.map((site) => ({ ...site, facility: siteName(site), display_name: siteName(site) })),
       sites_here: s.sites.length,
       sites_total: s.sites_total,
       countries_total: s.countries_total,
@@ -1275,9 +1456,8 @@ async function facets(context: ToolContext) {
       else if (kind !== "county") entries.push({ name: options[kind].get(regional.value) ?? regional.name ?? regional.value, url, listings: regional.n });
     }
     return {
-      institutions: byCount(institutions).slice(0, limits.listEntries),
-      truncated: institutions.length > limits.listEntries,
-      topics: byCount(topics).slice(0, limits.listEntries),
+      institutions: byCount(institutions),
+      topics: byCount(topics),
       counties: countyList,
     };
   }
@@ -1297,33 +1477,30 @@ async function facets(context: ToolContext) {
       .filter((row) => row.field === "institution" && !named.has(row.value))
       .map((row) => ({ id: row.value, name: options.institution.get(row.value) ?? row.value, url: page("institution", row.value), listings: row.n })),
   ]);
-  return capped(
-    {
-      institutions: institutions.slice(0, limits.listEntries).map((entry) => present(entry)),
-      truncated: institutions.length > limits.listEntries,
-      topics: byCount(
-        counts
-          .filter((row) => row.field === "topic")
-          .map((row) => ({ name: options.topic.get(row.value) ?? row.name ?? row.value, url: page("topic", row.value), listings: row.n })),
-      ).slice(0, limits.listEntries),
-      counties: counties.map(({ name, state }) => ({ name, state, url: page("county", facetSlug(name)), listings: count("county", facetSlug(name)) })),
-    },
-    "institutions",
-  );
+  return {
+    institutions: institutions.map((entry) => present(entry)),
+    topics: byCount(
+      counts
+        .filter((row) => row.field === "topic")
+        .map((row) => ({ name: options.topic.get(row.value) ?? row.name ?? row.value, url: page("topic", row.value), listings: row.n })),
+    ),
+    counties: counties.map(({ name, state }) => ({ name, state, url: page("county", facetSlug(name)), listings: count("county", facetSlug(name)) })),
+  };
 }
 
 export async function callTool(name: string, input: unknown, context: ToolContext) {
-  const tool = (tools.find((candidate) => candidate.name === name) ?? dataTools.find((candidate) => candidate.name === name))!;
+  const tool = tools.find((candidate) => candidate.name === name) ?? dataTools.find((candidate) => candidate.name === name);
   const failure = (message: string) => ({ content: [{ type: "text", text: message }], isError: true });
   try {
     // Only kind-bearing tools need a visibility lookup for input validation.
-    if (dataTools.includes(tool) && !context.dataDb) throw new ToolError(`Unknown tool "${name}".`);
-    const schema = tool.inputSchema.properties.kind && await regionalDataEnabled(context.db)
-      ? enabledSchemas.get(name)! : tool.inputSchema;
+    if (!tool || (dataTools.includes(tool) && !context.dataDb)) throw new ToolError(`Unknown tool "${name}".`);
+    const override = enabledSchemas.get(name);
+    const schema = override?.properties.kind === regionalKind && await regionalDataEnabled(context.db) ? override : tool.inputSchema;
     const structuredContent = await tool.run(validate(schema, input), context);
     return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent, isError: false };
   } catch (error) {
     if (error instanceof ToolError) return failure(error.message);
+    if (tool && dataTools.includes(tool)) return failure("The Data Commons is temporarily unavailable. No records were returned. Try again later.");
     // Fail closed: no record data leaves the server when removals or the index cannot be read.
     return failure("The directory is temporarily unavailable. No records were returned. Try again in a few minutes.");
   }

@@ -1,0 +1,14 @@
+{
+  "economy": {
+    "sql": "select county_fips, case record_type when 'business_applications' then json_extract(fields,'$.source_year_label') else substr(period_start,1,4) end year, json_extract(fields,'$.per_capita_personal_income.value') income, json_extract(fields,'$.personal_income.value') total, json_extract(fields,'$.population.value') people, json_extract(fields,'$.current_dollar_gross_domestic_product.value') gdp, json_extract(fields,'$.business_applications.value') apps, case record_type when 'business_applications' then period_start end begins, case record_type when 'business_applications' then period_end end ends from commons_records where track='business-economy' and record_type in ('county_gdp','county_personal_income','business_applications')"
+  },
+  "jobs": {
+    "sql": "select county_fips, substr(period_start,1,4) year, json_extract(fields,'$.industry_code') industry, json_extract(fields,'$.average_annual_pay.value') pay, json_extract(fields,'$.share_of_private_qcew_jobs.value') share, json_extract(fields,'$.employment_annual_average.value') jobs, json_extract(fields,'$.disclosure_code')='N' withheld from commons_records where record_type='employment_and_wages' and ((json_extract(fields,'$.industry_code')='10' and json_extract(fields,'$.ownership_code')='0') or json_extract(fields,'$.industry_code') in ('62','622'))"
+  },
+  "deaths": {
+    "sql": "select county_fips, period year, substr(measure_id,15) measure, case when suppressed=0 then value end value, other kind, suppressed from observations where measure_id in ('cdc-psx4-wq38/drug-overdose-rate','cdc-psx4-wq38/firearm-injury-rate','cdc-psx4-wq38/homicide-rate','cdc-psx4-wq38/suicide-rate','cdc-psx4-wq38/drug-overdose-deaths','cdc-psx4-wq38/firearm-injury-deaths','cdc-psx4-wq38/homicide-deaths','cdc-psx4-wq38/suicide-deaths') and length(period)=4"
+  },
+  "hospitals": {
+    "sql": "with report as (select subject_id, period_start, period_end, json_extract(fields,'$.statistics.\"FTE - Employees on Payroll\"') staff, row_number() over (partition by subject_id order by period_end desc) n from commons_records where record_type='hospital-cost-report-utilization' and json_extract(fields,'$.statistics.\"FTE - Employees on Payroll\"') is not null) select h.id, h.county_fips, h.name, h.beds, r.staff, r.period_start, r.period_end, (h.type in ('veterans','state_institution') or exists (select 1 from commons_records g where g.subject_id=h.id and g.record_type='340b-cost-report-dsh' and json_extract(g.fields,'$.provider_control_type') like 'Governmental%')) government from lab.hospitals h left join report r on r.subject_id=h.id and r.n=1 where h.status='open' order by h.county_fips, r.staff desc"
+  }
+}

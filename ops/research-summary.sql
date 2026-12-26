@@ -40,6 +40,25 @@ CREATE TABLE IF NOT EXISTS research_summary_kinds(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, kind TEXT NOT NULL, works INTEGER NOT NULL,
  first TEXT, last TEXT, added TEXT, n INTEGER NOT NULL,
  PRIMARY KEY(scope_field,scope_value,kind)) WITHOUT ROWID;
+-- The parent roster contributes to journal and pair attribution. Invalidate
+-- prepared lists and rotate 0058's HTTP revision without altering the import
+-- checkpoint. Replaying an identical roster must leave the snapshot intact.
+CREATE TRIGGER IF NOT EXISTS invalidate_snapshot_roster_insert AFTER INSERT ON research_institutions
+BEGIN
+ DELETE FROM research_summary_kinds WHERE scope_field='snapshot' AND scope_value='' AND kind='directory';
+ UPDATE research_summary_kinds SET n=n WHERE scope_field='data' AND scope_value='' AND kind='directory';
+END;
+CREATE TRIGGER IF NOT EXISTS invalidate_snapshot_roster_update AFTER UPDATE ON research_institutions
+WHEN OLD.id IS NOT NEW.id OR OLD.record IS NOT NEW.record
+BEGIN
+ DELETE FROM research_summary_kinds WHERE scope_field='snapshot' AND scope_value='' AND kind='directory';
+ UPDATE research_summary_kinds SET n=n WHERE scope_field='data' AND scope_value='' AND kind='directory';
+END;
+CREATE TRIGGER IF NOT EXISTS invalidate_snapshot_roster_delete AFTER DELETE ON research_institutions
+BEGIN
+ DELETE FROM research_summary_kinds WHERE scope_field='snapshot' AND scope_value='' AND kind='directory';
+ UPDATE research_summary_kinds SET n=n WHERE scope_field='data' AND scope_value='' AND kind='directory';
+END;
 DELETE FROM research_summary_kinds;
 CREATE TABLE research_summary_facets(
  scope_field TEXT NOT NULL, scope_value TEXT NOT NULL, field TEXT NOT NULL, value TEXT NOT NULL, n INTEGER NOT NULL,
@@ -229,6 +248,37 @@ INSERT INTO research_summary_publications VALUES('term-since',date('now','-1 yea
 INSERT INTO research_summary_publications SELECT 'version',id,group_id,1 FROM research_summary_publication_base WHERE group_id<>id;
 INSERT INTO research_summary_publications SELECT 'retracted',id,'',1 FROM research_summary_publication_base WHERE retracted;
 INSERT INTO research_summary_publications VALUES('versions-kept','','',1);
+-- Journal drawing. The edition marker lives in the rebuilt summary, so an older
+-- refresh disables the extra lookup. Keep unchanged rows between refreshes.
+CREATE TABLE IF NOT EXISTS research_journal_works(
+ id TEXT PRIMARY KEY, published TEXT NOT NULL, venue TEXT COLLATE NOCASE, topic TEXT NOT NULL,
+ title TEXT NOT NULL, type TEXT, authors INTEGER, terms TEXT NOT NULL, roots TEXT NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS research_journal_venue ON research_journal_works(venue,published);
+DELETE FROM research_journal_works WHERE NOT EXISTS (
+ SELECT 1 FROM research_summary_publication_base b WHERE b.id=research_journal_works.id AND b.group_id=b.id
+ AND NOT b.retracted AND b.published BETWEEN '2023' AND date('now'));
+INSERT INTO research_journal_works
+WITH families AS MATERIALIZED (
+ SELECT id, CASE id WHEN 'saint-mary-langhorne' THEN 'trinity-health-mid-atlantic'
+ WHEN 'university-of-the-sciences' THEN 'saint-josephs-university'
+ ELSE coalesce(json_extract(record,'$.parent'),id) END root FROM research_institutions
+), mentions AS MATERIALIZED (
+ SELECT b.group_id,json_group_array(DISTINCT r.root ORDER BY r.root) roots
+ FROM research_summary_publication_base b JOIN research_facets f ON f.id=b.id AND f.field='institution'
+ JOIN families r ON r.id=f.value
+ WHERE NOT b.retracted AND b.published BETWEEN '2023' AND date('now') GROUP BY b.group_id
+)
+SELECT b.id,b.published,b.venue,l.topic,l.title,json_extract(l.record,'$.type'),json_extract(l.record,'$.author_count'),
+ coalesce(json_extract(l.record,'$.terms'),'[]'),coalesce(m.roots,'[]')
+FROM research_summary_publication_base b JOIN research_listings l ON l.id=b.id LEFT JOIN mentions m ON m.group_id=b.id
+WHERE b.group_id=b.id AND NOT b.retracted AND b.published BETWEEN '2023' AND date('now')
+ON CONFLICT(id) DO UPDATE SET published=excluded.published,venue=excluded.venue,topic=excluded.topic,
+ title=excluded.title,type=excluded.type,authors=excluded.authors,terms=excluded.terms,roots=excluded.roots
+WHERE (published,venue COLLATE BINARY,topic,title,type,authors,terms,roots) IS NOT
+ (excluded.published,excluded.venue,excluded.topic,excluded.title,excluded.type,excluded.authors,excluded.terms,excluded.roots);
+INSERT INTO research_summary_publications SELECT 'journal-index',first,date('now'),1 FROM research_summary_kinds
+ WHERE scope_field='snapshot' AND scope_value='' AND kind='directory';
+-- End journal drawing.
 -- Written last for this table: the pages read it only once the total is there.
 INSERT INTO research_summary_publications SELECT 'total','','',count(DISTINCT group_id) FROM research_summary_publication_base;
 DROP TABLE research_summary_publication_base;

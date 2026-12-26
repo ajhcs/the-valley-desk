@@ -585,6 +585,43 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     if (asset) return asset;
   }
 
+  // An incident with a graphic must not require reverting to a reader
+  // that predates the study-label or reporting-unit corrections.
+  const editionRoute = /^\/(?:discover\/data|api\/data\/v1)\/(graphics|answers)(?:\/|$)/.exec(path);
+  if (editionRoute && env.DIRECTORY_PUBLIC_ENABLED !== "true") return new Response(null, { status: 404 });
+  if (env.DIRECTORY_PUBLIC_ENABLED === "true" && env.COMMONS_GRAPHICS_PAUSED === "true"
+    && (editionRoute?.[1] === "graphics" || /^\/(?:graphic-assets|graphic-resources)\//.test(path))) {
+    const message = "Graphics are temporarily unavailable. Please try again in ten minutes.";
+    const headers = { "cache-control": "no-store", "retry-after": "600", "access-control-allow-origin": "*" };
+    if (method === "HEAD") return new Response(null, { status: 503, headers });
+    if (path.startsWith("/api/")) return Response.json({ error: message }, { status: 503, headers });
+    return new Response(message, { status: 503, headers });
+  }
+
+  // Checked, dated public files. These routes read only the static asset
+  // binding, so their cost never depends on the number of data rows.
+  if (/^\/(?:graphic-assets|graphic-resources|data-answers)\//.test(path)) {
+    if (env.DIRECTORY_PUBLIC_ENABLED !== "true") return new Response(null, { status: 404 });
+    const access = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, HEAD, OPTIONS" };
+    if (method === "OPTIONS") return new Response(null, { status: 204, headers: { ...access, "access-control-allow-headers": "Range, If-None-Match" } });
+    if (!["GET", "HEAD"].includes(method)) return new Response(null, { status: 405, headers: { ...access, allow: "GET, HEAD, OPTIONS" } });
+    const asset = await env.ASSETS.fetch(request);
+    const headers = new Headers(asset.headers);
+    for (const [k, v] of Object.entries(access)) headers.set(k, v);
+    if (asset.ok || asset.status === 304) {
+      const type = new Map([
+        ["json", "application/json"], ["geojson", "application/geo+json"], ["csv", "text/csv; charset=utf-8"],
+        ["parquet", "application/vnd.apache.parquet"], ["sqlite", "application/vnd.sqlite3"],
+        ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+        ["zip", "application/zip"], ["sql", "text/plain; charset=utf-8"],
+      ]).get(path.split(".").pop());
+      if (type) headers.set("content-type", type);
+      headers.set("cache-control", /^\/graphic-assets\/\d{4}-\d\d-\d\d\/shared-[A-Z0-9]+\.js$/.test(path)
+        ? "public, max-age=31536000, immutable" : "public, max-age=300, must-revalidate");
+    }
+    return new Response(asset.body, { status: asset.status, headers });
+  }
+
   if (path === directoryNotificationPath) return handleDirectoryNotification(request, env);
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path.startsWith("/mcp") || path.startsWith("/discover/connect") || path === "/discover/terms" || path === "/discover/terms/" || path.startsWith("/.well-known/openai-"))) {
@@ -623,6 +660,19 @@ async function handleFetch(request, env, origin, nonce, ctx) {
     const { serveDirectorySearch } = await import("./src/ingest/public-directory-search.ts");
     const nav = method === "GET" || method === "HEAD" ? await publicNav(env) : {};
     return serveDirectorySearch(request, env.VALLEY_DATA_DB, origin, nonce, nav, env.CF_VERSION_METADATA?.id);
+  }
+
+  if (editionRoute) {
+    const api = path.startsWith("/api/");
+    if (editionRoute[1] === "answers") {
+      const { serveDataAnswer, answerApi } = await import("./src/data/commons-answers.ts");
+      if (api) return answerApi(request, origin);
+      return serveDataAnswer(request, origin, nonce, method === "GET" ? await publicNav(env) : {}, env.CF_VERSION_METADATA?.id);
+    }
+    const { graphicIndex, graphicApi, serveGraphic } = await import("./src/data/commons-editions.ts");
+    if (api) return graphicApi(request, origin);
+    const nav = method === "GET" && stripSlash(path) === graphicIndex ? await publicNav(env) : {};
+    return serveGraphic(request, origin, nonce, nav, env.CF_VERSION_METADATA?.id);
   }
 
   if (env.DIRECTORY_PUBLIC_ENABLED === "true" && (path === "/api/data/v1" || path.startsWith("/api/data/v1/") || path === "/discover/data" || path === "/discover/data/")) {

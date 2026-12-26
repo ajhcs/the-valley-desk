@@ -82,15 +82,16 @@ function connectPage(origin: string, tools: Awaited<ReturnType<typeof definition
     </section>
     <section id="tools">
       <h2>What an assistant can do</h2>
+      <p>Ask “What changed between the two Philadelphia overdose estimates?” Use <code>find_editions</code> with <code>{"id":"overdoses"}</code> to compare dated <a href="/discover/data/answers">research answers</a>. Search <a href="/discover/data/graphics">graphics</a> with <code>{"kind":"graphic","q":"hospital"}</code>. Each finding includes its scope, source and evidence downloads.</p>
       <details class="desk-protocol"><summary>Available tools (${tools.length})</summary>
       <dl class="definition-list definition-list-stacked">${tools
-        .map((tool) => `<div><dt><code>${html(tool.name)}</code> · ${html(tool.title)}</dt><dd>${html(tool.description)}</dd></div>`)
+        .map((tool) => `<div><dt><code>${html(tool.name)}</code> · ${html(tool.title)}</dt><dd>${html(tool.description)}<details><summary>Arguments and result format</summary>${json({ input: tool.inputSchema, output: tool.outputSchema })}</details></dd></div>`)
         .join("")}</dl></details>
       <p>Results carry their Valley Desk URL and relevant dates. Research listings include a <a href="/discover/methodology#regional-evidence">Verified or Listed</a> evidence label. Removed listings are never returned. If removal records cannot be read, the tools return an error and no records, as the pages do.</p>
     </section>
     <section id="limits">
       <h2>Limits</h2>
-      <p>Results come ${limits.pageSize} to a page, up to page ${limits.maxPage.toLocaleString("en")}. A response is capped near ${Math.round(limits.resultBytes / 1000)} kB and a request at ${Math.round(maxRequestBytes / 1024)} kB. Bylines show the first ${limits.bylineNames} names. Tool calls are limited to 60 a minute per IP address. Listing counts in the two list tools can lag by up to ${limits.facetMemoMs / 60_000} minutes. Responses are not cached. The tools search research listings and regional data resources. They do not search by author.</p>
+      <p>Directory searches return up to ${limits.pageSize} to a page, up to page ${limits.maxPage.toLocaleString("en")}. Requests are limited to ${Math.round(maxRequestBytes / 1024)} KiB. Directory searches and hospital history pages allow ${Math.round(limits.resultBytes / 1000)} kB of structured data. Large pages may use summaries. The full response includes a second copy as text. Keep page size and filters fixed when paging and restart after a data update. Other tools specify their own limits. Bylines show the first ${limits.bylineNames} names. Tool calls are limited to 60 a minute per IP address. Listing counts in the two list tools can lag by up to ${limits.facetMemoMs / 60_000} minutes. Responses are not cached. The tools search research listings and regional data resources. They do not search by author.</p>
     </section>
     ${restSection(origin)}
     <section id="in-browser">
@@ -119,6 +120,7 @@ function restSection(origin: string) {
   return `<section id="rest">
       <h2>JSON API</h2>
       <p>The directory’s records are also plain JSON over HTTPS. The API is read-only and needs no account or key. Every response carries <code>Access-Control-Allow-Origin: *</code>, so a web page on any site can call it, and <code>OPTIONS</code> answers CORS preflight requests. Responses are not cached, so a removal takes effect on the next request. The <a href="${openApiPath}">OpenAPI 3.1 description</a> lists every route, parameter and response field, and <a href="/llms.txt">llms.txt</a> summarizes the site for language models.</p>
+      <p>Read dated findings at <a href="/api/data/v1/answers"><code>GET /api/data/v1/answers</code></a> and <a href="/api/data/v1/graphics"><code>GET /api/data/v1/graphics</code></a>. Follow an edition’s <code>api</code> link for a citation. Answer records list evidence files. Each graphic includes its opening data and a manifest with checksums.</p>
       <details class="desk-protocol"><summary>Routes, query parameters and responses</summary>
       <h3>Routes</h3>
       <dl class="definition-list definition-list-stacked">${routes}</dl>

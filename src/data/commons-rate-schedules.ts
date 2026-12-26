@@ -161,7 +161,9 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
         <h2 id="rate-schedule-finding">${html(schedule.hospital)} and ${html(schedule.payer)}</h2>
         <p>Both files list ${count(schedule.shared_codes)} ${schedule.shared_codes === 1 ? "type" : "types"} of inpatient stay.
         ${html(gapFinding)}${ratioFinding ? ` ${html(ratioFinding)}.` : ""}</p>
-        <p>The files cannot tell us why the rates differ, whether they describe the same network or what a patient would pay. This is one hospital and one insurer; no other pair is shown until the network and contract are confirmed.</p>
+        <p>The hospital updated its file on ${html(source.date)} and the insurer on ${html(payer.date)}. Each shared billing code counts once, regardless of how many people had that stay. The dates describe the files. Contract dates remain unknown.</p>
+        <p>These posted amounts cannot establish a common contract, an actual payment or what a patient would owe.</p>
+        ${qcc ? `<p>All 202 recurring differences come from hospital fee schedules. Ten other codes pair a hospital daily rate with an insurer bundle. They remain in the 239 shared codes and outside the recurring count.</p>` : ""}
         ${ruleLine ? `<p>${html(ruleLine)}</p>` : ""}
 
       </section>
@@ -189,6 +191,7 @@ export function renderRateSchedule(schedule: Schedule, params: URLSearchParams) 
           ${qcc ? `<dt>QCC comparison</dt><dd>${externalLink(qcc.fileUrl, "QCC in-network file")}<br>${html(qcc.date)}<br>provider group ${qcc.groupId}<br>${externalLink(qcc.indexUrl, "Lower Merion Personal Choice index")}</dd>` : ""}
         </dl>
         ${gapFinding ? "<p>The recurring gap counts codes with one posted dollar amount per source whose differences round to the same whole dollar.</p>" : ""}
+        ${qcc ? `<p>Subtract the hospital amount from the insurer amount before rounding to the nearest dollar. At the original precision, 79 differences fall within five cents of the recurring gap, 12 within one cent and none match it exactly. The filings do not establish that the bundles cover the same services.</p>` : ""}
         ${ratioExplanation ? `<p>${html(ratioExplanation)}</p>` : ""}
         <p>Pricing similarities leave the network assignment and contract terms unverified.</p>
         ${qcc ? "<p>The table uses an Independence in-network file posted for members of other Blue plans and listed in the Highmark Blue Shield index.</p>" : ""}

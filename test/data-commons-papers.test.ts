@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import worker from "../worker.js";
+import { pairPath } from "../src/ingest/public-directory-publications";
 import { papersDrawing } from "../src/data/drawing-papers";
 
 /** Two institutions, eight papers of this year and the last. One is a preprint with its article, linked both ways as the loader does; one is retracted. */
@@ -17,6 +19,10 @@ test("the drawing of shared papers counts a preprint and its article once, befor
     const first = JSON.parse(execFileSync("python3", ["ops/research-fixture.py", "--institutions"], { encoding: "utf8" })), second = { id: "aa-college", name: "Fictional Delta College", aliases: [], parent: null, kind: "university", ror: null, homepage: "https://example.org/college", outside: true, sites: [] };
     const papers = execFileSync("python3", ["ops/research-fixture.py", "--count", "8"], { encoding: "utf8", maxBuffer: 1 << 26 }).trim().split("\n").map((line, i) => ({ ...JSON.parse(line), title: `Paper number ${i} on sepsis`, type: "article", published: new Date(Date.now() - (i + 1) * 40 * 86400000).toISOString().slice(0, 10), institutions: i < 5 ? [first.id, second.id] : [first.id], retracted: i === 4, published_as: null, preprint_of: null }));
     Object.assign(papers[1], { type: "preprint", published_as: papers[0].id }); papers[0].preprint_of = papers[1].id;
+    // A single author naming both, two authors naming one each, and one work split across versions.
+    Object.assign(papers[2], { author_count: 1, authors: [{ ...papers[2].authors[0], institutions: [first.id, second.id] }] });
+    Object.assign(papers[3], { author_count: 2, authors: [first.id, second.id].map((id, i) => ({ ...papers[3].authors[i], institutions: [id] })) });
+    papers[0].institutions = [first.id]; papers[1].institutions = [second.id];
     writeFileSync(join(dir, "p"), papers.map((p) => JSON.stringify(p)).join("\n") + "\n"); writeFileSync(join(dir, "i"), [first, second].map((r) => JSON.stringify(r)).join("\n") + "\n");
     sqlite.exec(execFileSync("python3", ["ops/load-research.py", "--publications", join(dir, "p"), "--institutions", join(dir, "i")], { encoding: "utf8", maxBuffer: 1 << 26 }));
     await assert.rejects(ask(), "no lists, no picture");
@@ -28,6 +34,30 @@ test("the drawing of shared papers counts a preprint and its article once, befor
     assert.equal(sum(after.sizes["*"]), 6, "eight papers, one a second version and one retracted"); assert.equal(sum(after.wholes["*"]), 3); assert.equal(sum(after.pairs.map((p: number[]) => sum(p.slice(3)))), 3);
     const list = await ask("pair", pair, "0"); assert.deepEqual(list.papers.map((p: string[]) => p[0]), [0, 2, 3].map((i) => papers[i].id), "the article stands for both, newest first");
     assert.deepEqual((await ask("words", pair, "0")).words.map((w: string[]) => w[0]), list.papers.map((p: string[]) => p[0])); assert.equal(await ask("paper", papers[4].id), undefined, "a retracted paper is not shown");
+
+    const page = async (path: string) => {
+      const response = await worker.fetch(new Request("https://thevalleydesk.org" + path), {
+        DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db,
+      }, {});
+      assert.equal(response.status, 200);
+      return response.text();
+    };
+    const path = pairPath("institution", first.id, second.id);
+    const main = await page("/discover/connections");
+    assert.match(main, /January 2023 through/);
+    assert.match(main, /data-drawing="papers"/);
+    assert.match(main, /3 shared publications/);
+    const table = await page("/discover/connections?view=table");
+    assert.doesNotMatch(table, /data-drawing="papers"/);
+    assert.match(table, /3 shared publications/);
+    assert.ok(table.includes(path.replaceAll("&", "&amp;")));
+    const detail = await page(path);
+    assert.match(detail, /A co-mention does not establish collaboration/);
+    assert.deepEqual([...detail.matchAll(/Paper number (\d+) on sepsis/g)].map(m => papers[Number(m[1])].id), list.papers.map((p: string[]) => p[0]));
+    const allYears = await page("/discover/connections?period=all");
+    assert.doesNotMatch(allYears, /data-drawing="papers"/);
+    assert.ok(allYears.includes((path + "&period=all").replaceAll("&", "&amp;")));
+    assert.match(await page(path + "&period=all"), /4 shared publications/);
 
     // The preprint of a retracted article goes with it, and a removed paper stays out after the next refresh.
     const refresh = () => sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
@@ -47,6 +77,17 @@ test("the drawing of shared papers counts a preprint and its article once, befor
     const both = "cooper-health~temple-health"; assert.equal((await ask("trials")).asked, 2); assert.equal((await ask("trials", both)).studies.length, 2);
     sqlite.exec("INSERT INTO study_removals(id) VALUES('NCT05000001')"); refresh();
     assert.equal((await ask("trials")).asked, 1); assert.deepEqual((await ask("trials", both)).studies.map((s: string[]) => s[0]), ["NCT05000002"]);
+
+    // Neither historical records nor advance-dated publications enter the default pair.
+    for (const [i, date] of [[2, "2022-12-31"], [3, "2099-01-01"]] as const) {
+      sqlite.prepare("UPDATE research_listings SET activity=?,record=json_set(record,'$.published',?) WHERE id=?").run(date, date, papers[i].id);
+    }
+    refresh();
+    assert.equal((await ask("pair", pair, "0")).all, 1);
+    assert.match(await page(path), /1 shared publication/);
+    assert.match(await page(path + "&period=all"), /4 shared publications/);
+    for (const i of [2, 3]) sqlite.prepare("UPDATE research_listings SET activity=?,record=json_set(record,'$.published',?) WHERE id=?").run(papers[i].published, papers[i].published, papers[i].id);
+    refresh();
 
     // As the live database is until the first refresh with this file.
     sqlite.exec("DELETE FROM research_summary_publications WHERE field IN ('version','retracted','versions-kept')");

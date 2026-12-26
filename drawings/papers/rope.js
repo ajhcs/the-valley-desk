@@ -3,7 +3,7 @@
 export const SUBJECTS = ["Biomedical and life sciences", "Neuroscience", "Public health", "Clinical care", "Disease research", "Medical imaging", "Research data", "Other science", "Rehabilitation and accessibility"];
 export const mix = (a, b, t) => a + (b - a) * t;
 const ctx = document.createElement("canvas").getContext("2d"), seen = new Map();
-export const wide = (text, weight = 500, px = 13) => { const k = `${weight}${px}${text}`; if (!seen.has(k)) { ctx.font = `${weight} ${px}px "Desk Plex"`; seen.set(k, ctx.measureText(text).width); } return seen.get(k); };
+export const wide = (text, weight = 500, px = 13) => { const k = `${weight}${px}${text}`; if (!seen.has(k)) { ctx.font = `${weight} ${px}px "Desk Plex", "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif`; seen.set(k, ctx.measureText(text).width); } return seen.get(k); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** The axis of a closed rope, always read from left to right. */

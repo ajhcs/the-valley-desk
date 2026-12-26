@@ -1,0 +1,14 @@
+{
+  "deaths": {
+    "sql": "select substr(geo_id,25) d, cast(period as integer) y, replace(replace(other,' · Final',''),' · Preliminary','') c, value n, suppressed held, other like '%Preliminary%' early from observations where measure_id='philadelphia-vital-mortality/count-of-deaths' and geo_id like 'planning-district:%' and sex='All sexes' and race='All races/ethnicities' and age='All ages'"
+  },
+  "city": {
+    "sql": "select cast(period as integer) y, other c, value n, marks='preliminary' early from observations where measure_id='philadelphia-vital-citywide/count-of-deaths' and geo_id='county:42101' and (sex='' or (sex='Male' and other='Prostate cancer')) and race='' and age='' and value is not null"
+  },
+  "districts": {
+    "sql": "select substr(id,25) id, name from geographies where type='planning-district' order by name"
+  },
+  "sources": {
+    "sql": "select id, title, publisher, source_url, source_updated, notice from datasets where id in ('regional:philadelphia-vital-mortality','regional:philadelphia-vital-citywide')"
+  }
+}

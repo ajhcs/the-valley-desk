@@ -1,0 +1,5 @@
+{
+  "groups": {
+    "sql": "select code, json_extract(body,'$.files') files, json_extract(body,'$.versions.42.title') t42, json_extract(body,'$.versions.42.mdc') m42, cast(nullif(nullif(json_extract(body,'$.versions.42.weight'),''),'.') as real) w42, json_extract(body,'$.versions.43.title') t43, json_extract(body,'$.versions.43.mdc') m43, cast(nullif(nullif(json_extract(body,'$.versions.43.weight'),''),'.') as real) w43, json_extract(body,'$.versions.44.title') t44, json_extract(body,'$.versions.44.mdc') m44, cast(nullif(nullif(json_extract(body,'$.versions.44.weight'),''),'.') as real) w44 from code_meanings where system='MS-DRG' and (json_extract(body,'$.versions.42') is not null or json_extract(body,'$.versions.43') is not null or json_extract(body,'$.versions.44') is not null) order by code"
+  }
+}

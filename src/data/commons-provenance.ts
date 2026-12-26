@@ -4,18 +4,19 @@
 import { html } from "../ingest/public-directory-ui";
 import { regionalDataPath } from "../ingest/regional-data-contract";
 import type { CommonsDb } from "./commons";
-import { displayUnit, rankingMeta, rankingsDocumentation } from "./commons-units";
+import { displayUnit, rankingMeta, rankingsDocumentation, reportingUnit } from "./commons-units";
 import { QueryError } from "./commons-query";
 import { boundaryOf, geographyStatus, measureProfile, measureRules, scopeLabels, unitLabels, type MeasureProfile, type Verdict } from "./commons-validity";
 
 const api = "/api/data/v1/provenance";
+export const datasetProvenanceUrl = (origin: string, id: string) => origin + api + "?dataset_id=" + encodeURIComponent(id);
 export const provenanceParams = ["measure_id", "dataset_id", "geo_id", "period", "sex", "race", "age", "other", "as_of", "release"] as const;
 /** The query parameters, as the OpenAPI document lists them. */
 export const provenanceParameters: { name: (typeof provenanceParams)[number]; description: string; example?: string }[] = [
   { name: "measure_id", description: "Measure ID, as /measures returns it. Without geo_id, describes the measure: source, native row fields, transformation, limits and the calculations it supports.", example: "cdc-swc5-untb/sleep-ageadjprv" },
   { name: "dataset_id", description: "Dataset ID. Alone, returns the dataset's release history." },
-  { name: "geo_id", description: "Geography ID of one value, such as county:42101. Needs period.", example: "county:42101" },
-  { name: "period", description: "Period of the value, exactly as published in observations.", example: "2022" },
+  { name: "geo_id", description: "Geography ID of one value, such as county:42101. Needs measure_id and period.", example: "county:42101" },
+  { name: "period", description: "Requires geo_id. Use the exact period from observations, including period= for an undated value.", example: "2022" },
   { name: "sex", description: "Sex group of the value, when it has one." },
   { name: "race", description: "Race or ethnicity group of the value, when it has one." },
   { name: "age", description: "Age group of the value, when it has one." },
@@ -115,6 +116,7 @@ function comparabilityOf(profile: MeasureProfile, geoType?: string) {
   const verdicts = measureRules(profile, geoType);
   const geo = geoType ? geographyStatus(geoType) : null;
   return {
+    reporting_unit: reportingUnit(profile.dataset_id),
     scope: profile.scope, scope_definition: scopeLabels[profile.scope] ?? null, unit_class: profile.unit_class, unit_class_label: unitLabels[profile.unit_class],
     period_kind: profile.period_kind, series: profile.series, edition: profile.edition || null,
     ...(geoType ? { geography: { type: geoType, boundary: boundaryOf(geoType), status: geo?.status ?? "unreviewed", ...(geo?.note ? { note: geo.note } : {}) } } : {}),
@@ -136,9 +138,19 @@ function notYetRecorded(first: Release | undefined) {
 
 /** GET /api/data/v1/provenance */
 export async function provenance(db: CommonsDb, params: URLSearchParams, origin: string) {
-  for (const name of params.keys()) if (!(provenanceParams as readonly string[]).includes(name)) throw new QueryError(`Unknown parameter ${name}. Use ${provenanceParams.join(", ")}.`);
+  for (const name of new Set(params.keys())) {
+    if (!(provenanceParams as readonly string[]).includes(name)) throw new QueryError(`Unknown parameter ${name}. Use ${provenanceParams.join(", ")}.`);
+    if (new Set(params.getAll(name)).size > 1) throw new QueryError(`Conflicting "${name}" parameters. Supply one value key and release.`);
+  }
   const measureId = params.get("measure_id"), asOfParam = params.get("as_of"), releaseId = params.get("release");
-  if (asOfParam !== null && !/^\d{4}-\d{2}-\d{2}$/.test(asOfParam)) throw new QueryError("as_of must be a date, YYYY-MM-DD.");
+  if (asOfParam !== null) {
+    const day = new Date(asOfParam + "T00:00:00Z");
+    // Date normalizes some impossible dates, such as February 31, into the next month.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfParam) || !Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== asOfParam)
+      throw new QueryError("as_of must be a calendar date, YYYY-MM-DD.");
+  }
+  const key = keyFrom(params);
+  if (key && !measureId?.trim()) throw new QueryError("A value needs measure_id, geo_id and period (and any groups).");
   if (releaseId !== null && !/^regional:[a-z0-9-]+@[A-Za-z0-9._-]+$/.test(releaseId)) throw new QueryError("release must be a release ID, such as regional:cdc-swc5-untb@2026-12-05-0123abcd.");
   const measure = measureId ? (await rows<{ id: string; dataset_id: string; label: string; unit: string; source_field: string; geo_types: string }>(db,
     "SELECT id,dataset_id,label,unit,source_field,geo_types FROM measures WHERE id=?", measureId))[0] : undefined;
@@ -182,10 +194,9 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
   const profile = measureProfile(measureId, datasetId, unit);
   const ranking = rankingMeta(measureId);
   const display = displayUnit(measureId, unit);
-  const key = keyFrom(params);
   let geo: { type: string; name: string } | undefined;
-  if (key.geo_id) geo = (await rows<{ type: string; name: string }>(db, "SELECT type,name FROM geographies WHERE id=?", key.geo_id))[0];
-  const geoType = geo?.type ?? (key.geo_id ? key.geo_id.split(":")[0] : undefined);
+  if (key) geo = (await rows<{ type: string; name: string }>(db, "SELECT type,name FROM geographies WHERE id=?", key.geo_id))[0];
+  const geoType = geo?.type ?? key?.geo_id.split(":")[0];
   const locator = description ? JSON.parse(description.locator) as Locator : null;
   const out: Record<string, unknown> = {
     ...base,
@@ -198,14 +209,13 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
     } : null,
     comparability: comparabilityOf(profile, geoType),
   };
-  if (!key.geo_id) return out;
-  if (key.period === null) throw new QueryError("A value needs geo_id and period (and any groups).");
+  if (!key) return out;
   const fullKey: Key = { geo_id: key.geo_id, geo_type: geoType ?? "", geo_name: geo?.name ?? "", period: key.period, sex: key.sex, race: key.race, age: key.age, other: key.other };
   const keyArgs = [measureId, fullKey.geo_id, fullKey.period, fullKey.sex, fullKey.race, fullKey.age, fullKey.other];
   const keySql = "measure_id=? AND geo_id=? AND period=? AND sex=? AND race=? AND age=? AND other=?";
-  const [now] = await rows<{ value: number | null; low: number | null; high: number | null; suppressed: number; marks: string }>(db, `SELECT value,low,high,suppressed,marks FROM observations WHERE ${keySql}`, ...keyArgs);
+  const [now] = await rows<{ value: number | null; low: number | null; high: number | null; suppressed: number; marks: string }>(db, `SELECT CASE WHEN suppressed=0 THEN value END AS value,low,high,suppressed,marks FROM observations WHERE ${keySql}`, ...keyArgs);
   const versions = recorded ? await rows<{ release_seq: number; release_id: string; value: number | null; low: number | null; high: number | null; suppressed: number; marks: string; absent: number }>(db,
-    `SELECT release_seq,release_id,value,low,high,suppressed,marks,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
+    `SELECT release_seq,release_id,CASE WHEN suppressed=0 THEN value END AS value,low,high,suppressed,marks,absent FROM commons_value_versions WHERE ${keySql} ORDER BY release_seq`, ...keyArgs) : [];
   // The value in force for a release is the first kept version at or after it, else the current value.
   // A withdrawal keeps every value of the withdrawn release, so a release at or before one reads no
   // further than it: a key a later reload added did not exist then.
@@ -235,8 +245,10 @@ export async function provenance(db: CommonsDb, params: URLSearchParams, origin:
 }
 
 function keyFrom(params: URLSearchParams) {
-  return { geo_id: params.get("geo_id"), period: params.get("period"), ...Object.fromEntries(strata.map((s) => [s, params.get(s) ?? ""])) } as
-    { geo_id: string | null; period: string | null; sex: string; race: string; age: string; other: string };
+  const geo_id = params.get("geo_id"), period = params.get("period");
+  if (geo_id === null && period === null && !strata.some(name => params.has(name))) return null;
+  if (!geo_id?.trim() || period === null) throw new QueryError("A value needs geo_id and period (and any groups). Use period= for an undated value.");
+  return { geo_id, period, sex: params.get("sex") ?? "", race: params.get("race") ?? "", age: params.get("age") ?? "", other: params.get("other") ?? "" };
 }
 
 /** The link to a value's provenance, for tables, downloads and the assistant. */

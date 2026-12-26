@@ -2,6 +2,7 @@ import { html } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
 import { missingReviewedSchema } from "./commons-records";
 import { countyFull, countyNames } from "./commons-query";
+import { explorerReturn } from "./commons-measure-comparison";
 import { disclosure } from "./commons-provenance";
 import { check, measureProfile, scopeLabels } from "./commons-validity";
 
@@ -247,10 +248,11 @@ export async function comparisonView(db: CommonsDb, url: URL) {
   });
   const subheading = selected.slug === "business-applications" ? ` · ${html(comparison.periodLabel)}` : "";
   // Each number opens the underlying reviewed record, with publisher evidence and a source locator.
-  return { status: 200, title: heading, content: `<div class="comparison-page"><h1>${heading}</h1>
+  return { status: 200, title: heading, content: `<div class="comparison-page">${explorerReturn(params)}<h1>${heading}</h1>
     <nav class="comparison-menu" aria-label="Comparison presets">${comparison.presets.map((p) => `<a href="${html(comparisonUrl(p.slug, p.years.includes(comparison.year) ? comparison.year : undefined, first, second))}"${p.slug === selected.slug ? ' aria-current="page"' : ""}>${html(p.label)}</a>`).join("")}</nav>
     <h2>${html(selected.title)}</h2><p class="comparison-meta">${html(selected.unit)} · ${html(comparison.year)}${subheading} · ${reported} of ${counties.length} counties reporting</p>
     <form class="comparison-controls" method="get" action="${path}"><input type="hidden" name="view" value="comparisons"><input type="hidden" name="compare" value="${selected.slug}">
+    ${params.has("from_explorer") ? `<input type="hidden" name="from_explorer" value="${html(params.get("from_explorer")!)}">` : ""}
     ${countySelect("left", "First county", first)}${countySelect("right", "Second county", second)}
     <label>Year<select name="year">${years.map((y) => `<option${y === comparison.year ? " selected" : ""}>${y}</option>`).join("")}</select></label><button type="submit">Compare</button></form>
     <dl class="comparison-focus">${focusTile(left)}${focusTile(right)}<div><dt>${first === second ? "Difference" : `<span class="difference-short" aria-hidden="true">Difference</span><span class="difference-long">${html(countyFull(left.fips) + " minus " + countyFull(right.fips))}</span>`}</dt><dd>${gapLabel}</dd></div></dl>

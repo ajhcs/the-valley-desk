@@ -1,0 +1,8 @@
+{
+  "counts": {
+    "sql": "select case when measure_id like 'cdc-%' then 'cdc' else 'pa' end src, measure_id like '%-rate' rate, county_fips c, period p, value v, suppressed w, other o from observations where measure_id in ('cdc-psx4-wq38/drug-overdose-deaths','cdc-psx4-wq38/drug-overdose-rate','pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths') and geo_id like 'county:%' order by 1,2,3,4"
+  },
+  "sources": {
+    "sql": "select id, title, publisher, source_url url, notice, source_updated up from datasets where id in ('regional:cdc-psx4-wq38','regional:pa-estimated-drug-overdose-deaths')"
+  }
+}

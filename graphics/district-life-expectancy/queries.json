@@ -1,0 +1,14 @@
+{
+  "life": {
+    "sql": "select substr(o.geo_id,instr(o.geo_id,'42101-')+6) id, cast(o.period as integer) year, max(case when o.sex='Female' then o.value end) women, max(case when o.sex='Male' then o.value end) men, max(case when o.sex='Female' then o.low end) women_low, max(case when o.sex='Female' then o.high end) women_high, max(case when o.sex='Male' then o.low end) men_low, max(case when o.sex='Male' then o.high end) men_high, max(o.suppressed) withheld, max(o.other like '%Preliminary%') early from observations o where o.measure_id='philadelphia-vital-mortality/life-expectancy-at-birth' and o.geo_id like 'planning-district:%' and o.race='All races/ethnicities' and o.age='At birth' group by 1,2 order by 1,2"
+  },
+  "names": {
+    "sql": "select substr(id,instr(id,'42101-')+6) id, name from geographies where type='planning-district' order by name"
+  },
+  "source": {
+    "sql": "select id, title, publisher, source_url url, notice, source_updated updated from datasets where id in ('regional:philadelphia-vital-mortality','regional:philadelphia-vital-citywide') order by id desc"
+  },
+  "city": {
+    "sql": "select cast(period as integer) year, max(case when sex='Female' then value end) women, max(case when sex='Male' then value end) men, max(marks like '%preliminary%') early from observations where measure_id='philadelphia-vital-citywide/life-expectancy' and geo_id='county:42101' and race='' and age='At birth' and other='All causes' and sex in ('Female','Male') group by 1 order by 1"
+  }
+}

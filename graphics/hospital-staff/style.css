@@ -1,0 +1,54 @@
+body { overflow-x: hidden; }
+main { position: relative; width: 100%; max-width: none; padding: 0; --k-margin: var(--m); overflow: clip; }
+#head { position: absolute; z-index: 2; left: var(--m); top: 34px; pointer-events: none; } #head :is(button, a, dd) { pointer-events: auto; }
+.low #head { top: 22px; }
+h1 { font-size: var(--t-4); line-height: 1.16; letter-spacing: -.032em; width: max-content; max-width: calc(var(--page, 100vw) - 2 * var(--m)); } h1 > span { display: block; font-weight: 400; } .every h1 > span { display: inline; }
+h1 b { font-weight: 600; } .in { color: var(--viz-1); } .out { color: var(--viz-2); }
+#filed { width: max-content; max-width: calc(var(--page, 100vw) - 2 * var(--m)); margin-top: 14px; font-size: var(--t-2); line-height: 1.4; } .low #filed { margin-top: 10px; }
+#answer { display: flex; gap: 34px; width: max-content; margin-top: 28px; } #answer[hidden] { display: none; } .low #answer { margin-top: 14px; gap: 32px; } .every #answer { margin: 0; }
+.fig { font-size: var(--t-2); line-height: 1.4; color: var(--text); } .fig b { display: block; font-size: var(--t-4); font-weight: 600; line-height: 1.1; letter-spacing: -.03em; } .fig.in b { color: var(--viz-1); } .fig.out b { color: var(--viz-2); } .fig span { display: block; } .fig .when { font-size: var(--t-1); } .low .fig b { font-size: var(--t-3); }
+#card { width: 430px; margin-top: 22px; } #card h2 { display: flex; align-items: center; gap: 9px; font-size: var(--t-3); line-height: 1.25; } #card h2 .pal { flex: none; transform: scale(1.25); margin-left: 2px; }
+#card .fact { font-size: var(--t-2); font-weight: 600; margin-top: 3px; } #card dl { margin-top: 12px; font-size: var(--t-2); line-height: 1.38; } #card dl > div { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; padding: 3px 0; } #card dt { font-size: var(--t-1); line-height: 1.7; font-weight: 600; } #card dd { margin: 0; } .low #card dl { font-size: var(--t-1); line-height: 1.5; margin-top: 6px; } .low #card dt { line-height: 1.5; } .low #card { width: 396px; margin-top: 12px; }
+#card .acts { display: flex; gap: 22px; margin-top: 6px; } #card .acts button { min-height: 32px; }
+
+#stage { width: 100%; } #plan { display: block; overflow: visible; } #plan text { font-size: 13px; }
+.wall .old { fill: var(--paper); stroke: var(--text); stroke-width: var(--thin); } .wall .new { fill: var(--text); stroke: var(--text); stroke-width: var(--thin); } .wall .later { fill: var(--text); stroke: var(--text); stroke-width: var(--thin); }
+.months text { font-weight: 500; paint-order: stroke; } .rule { stroke: var(--text); stroke-width: 1; } #plan .months :is(.on-new, .on-later) { fill: var(--paper); }
+.event { cursor: pointer; --c: var(--viz-1); outline: none; } .event.out { --c: var(--viz-2); }
+.way { fill: none; stroke: var(--c); stroke-linecap: butt; } .ticks { stroke: var(--text); stroke-opacity: .35; stroke-width: 1; } .brackets { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.shoulders, .crown { fill: var(--c); stroke: var(--paper); stroke-width: 0; } .crown { stroke-width: 1.3; }
+.pal { flex: none; overflow: visible; } .pal :is(.shoulders, .crown).in { fill: var(--viz-1); } .pal :is(.shoulders, .crown).out { fill: var(--viz-2); } :is(.shoulders, .crown).open { fill: var(--paper); stroke: var(--text); stroke-width: 1.3; } .ev-mark .crown.open { fill: var(--card); }
+.hit { fill: transparent; } .body, .way, .name { transition: none; }
+#plan .who { font-size: 16px; font-weight: 600; } #plan .role { font-size: 13px; } #plan .day { font-weight: 600; } #plan .side { font-weight: 600; }
+#glow { fill: var(--viz-soft); } .event:focus-visible > .hit { stroke: var(--accent); stroke-width: 2; }
+.has-on .event:not(.is-on, .is-pair, .is-at) :is(.way, .body) { fill-opacity: .28; stroke-opacity: .28; } .has-on .event:not(.is-on, .is-pair, .is-at) :is(.shoulders, .crown) { stroke-opacity: 0; } .has-on .event:not(.is-on, .is-pair, .is-at) .name { fill-opacity: .55; } .has-on .event.is-on .way { stroke-width: 4px !important; } .has-on .event.is-on .body { filter: none; }
+.has-on #heads { fill-opacity: .55; }
+#plan .head { font-weight: 600; } #plan .head.in { fill: var(--viz-1); } #plan .head.out { fill: var(--viz-2); }
+#plan .big { font-size: 16px; font-weight: 600; } #plan .edge { font-weight: 500; }
+.part { cursor: pointer; outline: none; } #plan .tag { font-size: 13px; font-weight: 600; } #plan .tag.in { fill: var(--viz-1); } #plan .tag.out { fill: var(--viz-2); } .part :is(.shoulders, .crown).fresh, .bareRow :is(.shoulders, .crown).fresh { stroke: var(--viz-1); fill: var(--viz-soft); } :is(.part, .bareRow) :is(.shoulders, .crown).lost { stroke: var(--viz-2); } .part:hover .hit { fill: var(--viz-soft); } .part:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+.org { cursor: pointer; outline: none; } #plan .org .name { font-size: 16px; font-weight: 400; } #plan .org.is-on .name { font-weight: 600; } .org:hover .hit { fill: color-mix(in srgb, var(--viz-1) 10%, transparent); } .org:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+#plan .tally { font-size: 16px; font-weight: 600; } #plan .tally.in, #plan .tally .in { fill: var(--viz-1); } #plan .tally.out, #plan .tally .out { fill: var(--viz-2); } #plan .crowd { font-weight: 600; fill: var(--viz-1); } #plan :is(.new-owner, .off) { font-size: 13px; font-weight: 600; } #plan .org .none, #plan .tally .none { font-size: 13px; font-weight: 500; }
+
+#foot { position: absolute; left: var(--m); right: calc(var(--m) + 190px); bottom: 18px; display: flex; align-items: center; gap: 8px 30px; font-size: var(--t-1); font-weight: 500; }
+#all, #between { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: var(--t-2); font-weight: 600; color: var(--accent); cursor: pointer; white-space: nowrap; } #all:hover span, #between:hover span { text-decoration: underline; text-underline-offset: .2em; } #all:focus-visible, #between:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#all svg path, #between svg path { fill: none; stroke-width: 1.6; } #between .mini { stroke-width: 3; } #between .in, #between .out { stroke-width: 2.4; } #all .mini, #between .mini { stroke: var(--text); } .mini-wall { fill: none; stroke: var(--text); stroke-width: 1.4; } .mini-wall.solid { fill: var(--text); } #between path.in { stroke: var(--viz-1); } #all path.in { stroke: var(--viz-1); stroke-width: 1.8; fill: none; } #all path.out, #between path.out { stroke: var(--viz-2); }
+.shown { display: flex; align-items: baseline; gap: 9px; white-space: nowrap; } #show { font-size: var(--t-2); font-weight: 600; }
+.grow { flex: 1; } .pick { display: grid; grid-template-columns: minmax(0, 1fr) 62px 48px; gap: 12px; font-size: var(--t-2); } .pick small { display: block; font-size: var(--t-1); font-weight: 500; color: var(--text); } .pick .in, .pick .out { font-size: var(--t-1); font-weight: 600; text-align: right; } .pick .undated { grid-column: 2 / 4; font-size: var(--t-1); font-weight: 500; text-align: right; } #hospitals { width: 480px; } #hospitals .none { padding: 12px 20px; }
+
+.phone #head { position: relative; left: 0; top: 0; padding: 18px 16px 0; } .phone h1 { font-size: 1.75rem; width: auto; } .phone :is(#answer, #card) { width: auto; margin-top: 14px; }
+.phone #stage { margin-top: 0; } .phone #foot { position: relative; left: 0; right: 0; bottom: 0; flex-wrap: wrap; padding: 6px 16px 66px; } .phone #filed { width: auto; margin-top: 12px; } .phone .fig { flex: 1; } .phone #answer { gap: 20px; }
+.bareRow { all: unset; display: block; min-height: 44px; margin-top: 12px; font-size: var(--t-2); font-weight: 600; cursor: pointer; } .bareRow span { display: block; } .bareRow svg { display: block; margin-top: 6px; } .bareRow .tag { font-size: var(--t-1); } #goneRow { margin-top: 4px; } .bareRow:focus-visible { outline: 2px solid var(--accent); }
+@media (forced-colors: active) { .way { stroke: CanvasText; } }
+
+.docked #head { z-index: 30; } .docked #card { position: fixed; left: 0; bottom: 0; margin: 0; padding: 14px var(--m) 12px; max-height: 48vh; overflow-y: auto; pointer-events: auto; background: var(--card); box-shadow: 0 -8px 26px light-dark(rgb(0 0 0 / .13), rgb(0 0 0 / .5)); } .docked:not(.phone) #card dl { max-width: 760px; } .docked.phone #card dl { margin-top: 6px; font-size: var(--t-1); line-height: 1.5; } .docked.phone #card dt { line-height: 1.5; } .docked.phone #card .acts button { min-height: 40px; }
+
+.sort { padding: 14px 20px 4px; font-size: var(--t-1); font-weight: 600; } #years { width: 380px; max-width: 100%; } #year { font: inherit; font-weight: 600; } .every #filed { margin-bottom: 0; }
+#goneRow svg { margin-top: 1px; }
+
+/* A person’s line may pass behind the count of undated people: the words stay clear of it. */
+.part text { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
+
+#monthkey { display: inline-flex; align-items: center; gap: 8px; margin-left: 26px; font-size: var(--t-1); font-weight: 500; white-space: nowrap; } .phone #monthkey { display: flex; margin: 8px 0 0; }
+.listed:not(.phone) .shown > span { display: none; } /* the open list says how many it holds */
+
+@media (max-width: 1240px) { #page:not(.phone) .shown > span { display: none; } } /* no room for it beside the corner icons */

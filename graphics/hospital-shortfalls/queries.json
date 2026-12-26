@@ -1,0 +1,11 @@
+{
+  "amounts": {
+    "sql": "with m as materialized (select id, case when instr(source_field,' | ')>0 then substr(source_field,1,instr(source_field,' | ')-1) else source_field end f from measures where dataset_id='regional:irs-990-hospital-filings') select o.other id, max(case when m.f in ('IRS990/CYTotalRevenueAmt','IRS990/TotalRevenueCurrentYear') then o.value end) revenue, max(case when m.f in ('IRS990/CYTotalExpensesAmt','IRS990/TotalExpensesCurrentYear') then o.value end) expenses, max(case when m.f in ('IRS990/CYRevenuesLessExpensesAmt','IRS990/RevenuesLessExpensesCY') then o.value end) surplus, max(case when m.f in ('IRS990/CYInvestmentIncomeAmt','IRS990/InvestmentIncomeCurrentYear') then o.value end) invest from m cross join observations o on o.measure_id=m.id and o.geo_id like 'filing-organization:%' where m.f in ('IRS990/CYTotalRevenueAmt','IRS990/TotalRevenueCurrentYear','IRS990/CYTotalExpensesAmt','IRS990/TotalExpensesCurrentYear','IRS990/CYRevenuesLessExpensesAmt','IRS990/RevenuesLessExpensesCY','IRS990/CYInvestmentIncomeAmt','IRS990/InvestmentIncomeCurrentYear') group by o.other"
+  },
+  "filings": {
+    "sql": "with m as materialized (select id from measures where dataset_id='regional:irs-990-hospital-filings' and (source_field like 'IRS990/CYTotalRevenueAmt%' or source_field like 'IRS990/TotalRevenueCurrentYear%')), x as materialized (select distinct o.other id from m cross join observations o on o.measure_id=m.id where o.marks like '%replaced by a later return%') select r.source_record_id id, substr(r.reporter_id,18) ein, r.period_start s, r.period_end e, r.source_url url, r.source_record_id in (select id from x) replaced from institution_reports r where r.source='regional:irs-990-hospital-filings'"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url, notice, loaded from datasets where id='regional:irs-990-hospital-filings'"
+  }
+}

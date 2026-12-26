@@ -1,21 +1,19 @@
 // What the page says beside the drawing: the answer, the key, the list of every eligible pair, the places a search can start from, and the files.
 import { h, s, COUNTIES, properName } from "../shared/page.js";
-import { list, gap, figure, agree, say, who, download, copyId } from "../shared/evidence.js";
+import { list, gap, figure, say, download, copyId } from "../shared/evidence.js";
 import { openSheet, closeSheet, find } from "../shared/corner.js";
-import { MEASURES, FEW, WIDE, SHORTEST } from "./people.js";
+import { MEASURES, FEW, WIDE, SHORTEST, gapText, status, reason, method } from "./people.js";
 import { gapTo } from "./ground.js";
 
 const MILE = 14.48, POINTS = "percentage points";
 export const KINDS = { "": "any boundary", road: "a road", water: "a river, creek or lake", rail: "a railway", line: "a municipal line alone", other: "no single feature" };
 const KIND = { road: "Road", water: "River, creek or lake", rail: "Railway", line: "Municipal line, no road, water or railway along most of it", other: "No one road, river, railway or municipal line along most of it" };
-export const TESTS = { 99: "99% sure there is a gap", 90: "90% sure there is a gap", within: "Gap no larger than survey error", none: "Too few people surveyed" };
+export const TESTS = { 99: "Above 99% margin", 90: "Above 90% margin", within: "Within 90% margin", none: "Comparison withheld" };
 export const ages = (what, age) => MEASURES[what].ages[age].replace(/^[A-Z]/, (c) => c.toLowerCase()).replace(/^all ages$/, "all ages");
 /** "people in poverty", "people 19 to 34". */
 const counted = (age, what) => (age === "all" ? "people" : `people ${ages(what, age)}`);
-const having = { poverty: "in poverty", uninsured: "with no insurance", disability: "with a disability" };
 export const nameOf = (b) => b.name || { road: "Unnamed road", water: "Unnamed water", rail: "Railway", line: "Municipal line" }[b.kind] || "Tract line";
-/** The three figures of a pair, one decimal, the gap following from the two shares shown. */
-export const figures = (x) => (x.d === 0 ? { apart: `0.0 ${POINTS}` } : agree(x.H.p, x.L.p, { unit: "%", least: 1, most: 1, apart: POINTS }));
+export const figures = (x) => ({ apart: `${gapText(x)} ${POINTS}` });
 export const give = (m) => `±${one(m)}`;
 /** A tract's number as the Census Bureau writes it: 42101036902 is 369.02. */
 export const tractNumber = (id) => { const n = Number(id.slice(5, 9)), d = id.slice(9); return d === "00" ? String(n) : `${n}.${d}`; };
@@ -27,15 +25,20 @@ export const duo = (ground, x) => (ground.tracts[x.hi].town === ground.tracts[x.
 export const short = (ground, x) => (ground.tracts[x.hi].town === ground.tracts[x.lo].town ? duo(ground, x) : `${ground.tracts[x.hi].town} | ${ground.tracts[x.lo].town}`);
 /** Every rate and gap has one decimal, zero too. */
 export const one = (v, unit = "") => (v === 0 ? `0.0${unit}` : figure(v, unit, 1));
-const why = (r) => (r.d < FEW ? `under ${FEW} people counted` : `survey error ${r.moe < WIDE + .05 ? "" : `${give(r.moe)}, `}over ${WIDE} points`);
-
+export const count = (n) => n === null ? "—" : figure(n);
+export const estimate = (r) => r.p === null ? "" : `${one(r.p, "%")}${r.moe === null ? "" : " " + give(r.moe)}`;
+const describe = (r) => [estimate(r), reason(r)].filter(Boolean).join(", ");
 /* ---------- the answer ---------- */
 const across = (b) => (b.name.startsWith("Beside ") ? `, ${b.name.replace("B", "b")}` : b.name || b.kind !== "other" ? `, across ${/^(City|County|Municipal|Unnamed|Rail)/.test(nameOf(b)) ? `the ${nameOf(b).toLowerCase()}` : `${/(River|Canal)$/.test(b.name) ? "the " : ""}${b.name}`}` : "");
 /** One line for each side and one for the gap. first: the kind of boundary this pair leads, when it is the largest gap of that kind and not of all. */
 export function line(x, ground, v, { brief = false, first = "" } = {}) {
   const row = (parts) => { const l = say`${parts.map((t) => (/^[\d±<]/.test(t) ? t : say([t])))}`; return { text: l.text, el: h("span", { class: "b-line" }, l.nodes) }; };
-  const side = (r, i) => { const name = called(ground, i), of = [`${figure(r.n)} of ${figure(r.d)}`, ` ${counted(v.age, v.what)}`], l = row(r.ok ? [`${one(r.p, "%")} ${give(r.moe)}`, ...(brief ? [] : [", ", ...of])] : ["No reliable rate, ", why(r), ...(brief || r.d < 1 ? [] : [", ", ...of])]); return { text: `${name}: ${l.text}. `, el: h("span", { class: "b-one" }, h("b", {}, name), l.el) }; };
-  const all = [side(x.H, x.hi), side(x.L, x.lo), ...(x.gap === null ? [] : [row([figures(x).apart, " apart, ", give(x.m), `${x.test === "within" ? ", no larger than its survey error" : ""}${across(x.b)}${first ? `, the largest gap across ${KINDS[first]}` : ""}`])])];
+  const side = (r, i) => {
+    const name = called(ground, i);
+    const l = row([describe(r), ...(brief ? [] : [", ", `${count(r.n)} of ${count(r.d)}`, ` estimated ${counted(v.age, v.what)}`])]);
+    return { text: `${name}: ${l.text}. `, el: h("span", { class: "b-one" }, h("b", {}, name), l.el) };
+  };
+  const all = [side(x.H, x.hi), side(x.L, x.lo), ...(x.gap === null ? [row([status(x)])] : [row([figures(x).apart, " apart, ", give(x.m), `${x.test === "within" ? ", no larger than its survey error" : ""}${across(x.b)}${first ? `, the largest gap across ${KINDS[first]}` : ""}`])])];
   return { nodes: all.map((l) => l.el), text: all.map((l) => l.text).join("") };
 }
 
@@ -47,18 +50,19 @@ export function counts(x, ground, v, shade, extra = () => ({})) {
     const { young, ranks } = extra(i);
     return h("tbody", { ...(ranks?.length > 2 ? { id: "often" } : {}) },
       h("tr", { class: "b-name" }, h("th", { colspan: 3, scope: "rowgroup" }, h("i", { class: r.ok ? "" : "b-hatch", style: r.ok ? { background: shade(r.p) } : {} }), h("span", {}, h("b", {}, `${ground.tracts[i].town},`), " ", h("b", {}, `tract ${tractNumber(ground.ids[i])}`), ranks?.length > 2 ? h("small", {}, ` also rank ${ranks.join(", ")}`) : null))),
-      h("tr", {}, cell(figure(r.n)), cell(figure(r.d)), cell(r.moe === null ? "" : give(r.moe))),
+      h("tr", {}, cell(count(r.n)), cell(count(r.d)), cell(estimate(r) || "—")),
+      !r.ok ? h("tr", { class: "b-warning" }, h("td", { colspan: 3 }, reason(r))) : null,
       young ? h("tr", { class: "b-part" }, cell(figure(young)), h("td", { colspan: 2 }, "aged 18 to 24")) : null);
   };
-  return h("table", { class: "b-count" }, h("thead", {}, h("tr", {}, [HEADS[v.what], "Counted", "Survey error"].map((t) => h("th", { scope: "col" }, t)))), side(x.H, x.hi), side(x.L, x.lo));
+  return h("table", { class: "b-count" }, h("thead", {}, h("tr", {}, [HEADS[v.what], "Est. pop.", "Rate ± margin"].map((t) => h("th", { scope: "col" }, t)))), side(x.H, x.hi), side(x.L, x.lo));
 }
 /** The sentence to cite: both sides in full, the gap, its rank, what is left out and who published it. */
 export function cite(x, ground, d, { place, ranked }) {
   const { what, age } = d, of = counted(age, what), full = (i) => `${called(ground, i)} (GEOID ${ground.ids[i]}, ${COUNTIES[ground.tracts[i].county]} County)`;
-  const side = (r, i) => `${full(i)}: ${r.ok ? `${one(r.p, "%")} ${give(r.moe)} points, ${figure(r.n)} of ${figure(r.d)} ${of}` : `no reliable rate, ${why(r)}`}`;
+  const side = (r, i) => `${full(i)}: ${describe(r)}, ${count(r.n)} of ${count(r.d)} estimated ${of}`;
   return [`${{ poverty: "People in poverty", uninsured: "People with no insurance", disability: "People with a disability" }[what]}, ${ages(what, age)}, in two adjacent census tracts, January 2020 to December 2024. ${side(x.H, x.hi)}. ${side(x.L, x.lo)}.`,
-    x.gap === null ? "No gap is given." : `${across(x.b) ? `${across(x.b).slice(2).replace(/^./, (c) => c.toUpperCase())}, the` : "The"} gap is ${figures(x).apart}, ${give(x.m)}${x.test === "within" ? ", no larger than its survey error" : ""}${x.rank ? `, ${x.tied ? "tied at " : ""}rank ${figure(x.rank)} of ${figure(d.n)} ${ranked}${ranked ? "" : "gaps "}larger than survey error in ${place}${d.kind ? `, across ${KINDS[d.kind]}` : ""}` : ", not ranked"}.`,
-    `Survey errors are 90% margins. Ranked pairs leave out tracts with under ${FEW} people counted or a survey error over ${WIDE} points, and gaps within their survey error. U.S. Census Bureau, American Community Survey 5-year estimates, 2020–24.`].join(" ");
+    x.gap === null ? `${nameOf(x.b)}. ${status(x)}.${ranked ? " Ring ordered " + ranked.trim() + "." : ""}` : `${across(x.b) ? `${across(x.b).slice(2).replace(/^./, (c) => c.toUpperCase())}, the` : "The"} gap is ${figures(x).apart}, ${give(x.m)}${x.test === "within" ? ", no larger than its survey error" : ""}${x.rank ? `, ${x.tied ? "tied at " : ""}rank ${figure(x.rank)} of ${figure(d.n)} ${ranked}${ranked ? "" : "gaps "}larger than survey error in ${place}${d.kind ? `, across ${KINDS[d.kind]}` : ""}` : ", not ranked"}.`,
+    `${method(x.H)}.${ranked ? " Ranking method uses " + method(d.base0[x.hi]) + "." : ""} Individual 90% margins cannot establish rank. Ranked pairs leave out tracts with an estimated population below ${FEW} or a survey error over ${WIDE} points, and gaps within their survey error. U.S. Census Bureau, American Community Survey 5-year estimates, 2020–24.`].join(" ");
 }
 
 /* ---------- the marks, for the key and the list ---------- */
@@ -77,7 +81,7 @@ export const mark = (kind) => ({
 }[kind]());
 /** Only what is in the drawing now, and only what does not name itself there: the streets and creeks carry their own names. tests: the tests of the bars on the ring; seen: what lies under the glass; ten: the length of ten points on the ring, in pixels. */
 export const keyItems = (tests, seen, ten) => [
-  ["99", TESTS[99]], ["90", tests.has("99") ? "90% sure" : TESTS[90]], ["within", TESTS.within], ["none", TESTS.none], ["length", "10 points"], ["clinic", "Health center"], ["left", "Park, airport, base or yard"],
+  ["99", TESTS[99]], ["90", TESTS[90]], ["within", TESTS.within], ["none", TESTS.none], ["length", "10 points"], ["clinic", "Health center"], ["left", "Park, airport, base or yard"],
 ].filter(([id]) => id === "length" || tests.has(id) || seen.has(id)).map(([id, name]) => ({ id, name, still: true, mark: id === "length" ? s("svg", { viewBox: `0 0 ${ten} 16`, width: ten, height: 16, "aria-hidden": "true" }, s("path", { d: `M.75 3V13M${ten - .75} 3V13M.75 8H${ten - .75}`, fill: "none", stroke: "currentColor", "stroke-width": 1.5 })) : mark(id) }));
 
 /* ---------- places a search can start from ---------- */
@@ -109,34 +113,40 @@ export function finder({ places, pick }) {
 }
 
 /* ---------- the list ---------- */
-const NO = gap("na", "too few people surveyed");
+const missing = gap("na", "Unavailable");
+const withheld = (r) => gap("na", status(r));
 const COLUMNS = (ground, away) => [
   { id: "pair", head: "Adjacent tracts", value: (r) => duo(ground, r), means: "the side with the higher rate first; each tract is named by the neighborhood or municipality that holds most of it" },
   ...(away ? [{ id: "away", head: "Distance", unit: "miles", decimals: 1, first: "up", order: ["nearest first", "farthest first"], value: (r) => miles(r.b, away), means: `straight line from ${away.name} to the nearest point of the boundary` }] : []),
-  { id: "gap", head: "Gap", unit: "points", decimals: 1, value: (r) => (r.gap === null ? NO : r.gap), show: (v, r) => one(r.d), means: "percentage points between the two rates, unrounded here; the page shows the difference between the rates as shown" },
-  { id: "margin", head: "Survey error", unit: "points", decimals: 1, first: "up", order: ["most precise first", "least precise first"], value: (r) => (r.m === null ? NO : r.m), show: (v) => give(v), means: "plus or minus on the gap, a 90% margin of error" },
+  { id: "gap", head: "Gap", unit: "points", decimals: 1, value: (r) => (r.gap === null ? withheld(r) : r.gap), show: (v, r) => gapText(r), means: "percentage points between the two rates, unrounded here; the page rounds the final difference" },
+  { id: "margin", head: "Survey error", unit: "points", decimals: 1, first: "up", order: ["most precise first", "least precise first"], value: (r) => (r.m === null ? withheld(r) : r.m), show: (v) => give(v), means: "plus or minus on the gap, a 90% margin of error" },
   { id: "rank", head: "Rank", first: "up", value: (r) => r.rank ?? gap("na", "not ranked"), show: (v, r) => `${figure(v)}${r.tied ? ", tied" : ""}`, means: "place among all gaps larger than survey error, largest unrounded gap first; equal gaps share a rank" },
   { id: "name", head: "Boundary", value: (r) => nameOf(r.b) },
   { id: "kind", head: "Follows", record: true, value: (r) => KIND[r.b.kind], means: "the feature the Census line file gives for more than half of the boundary's length" },
   { id: "town", head: "Municipal line", record: true, value: (r) => (r.b.municipal ? "Yes" : "No") },
-  { id: "test", head: "How sure", record: true, value: (r) => TESTS[r.test] },
+  { id: "test", head: "Comparison", record: true, value: status },
   { id: "long", head: "Shared boundary", unit: "miles", decimals: 1, record: true, value: (r) => r.b.miles },
 ];
 /** The columns of the file: all of the list's, and each side in full. */
-const FILE = (c, ground, all) => [...c, { head: "Gap as shown", unit: "points", value: (r) => (r.gap === null ? NO : r.d) }, ...[["Higher side", "H", "hi"], ["Lower side", "L", "lo"]].flatMap(([n, k, i]) => [
+const FILE = (c, ground, all) => [...c, { head: "Margin method", value: (r) => method(r.H) }, { head: "Gap as shown", unit: "points", value: (r) => (r.gap === null ? withheld(r) : r.d === 0 && r.gap > 0 ? gapText(r) : r.d) }, ...[["Higher side", "H", "hi"], ["Lower side", "L", "lo"]].flatMap(([n, k, i]) => [
   { head: `${n}, tract GEOID`, value: (r) => `tract ${ground.ids[r[i]]}` }, { head: `${n}, name`, value: (r) => ground.tracts[r[i]].town },
-  { head: `${n}, rate`, unit: "%", value: (r) => (r[k].ok ? r[k].p : gap("na", `no reliable rate: ${r[k].d < FEW ? `under ${FEW} people counted` : `survey error over ${WIDE} points`}`)) }, { head: `${n}, survey error of the rate`, unit: "points", value: (r) => (r[k].ok ? r[k].moe : NO) }, { head: `${n}, people affected`, value: (r) => r[k].n }, { head: `${n}, people counted`, value: (r) => r[k].d }, { head: `${n}, all ages counted`, value: (r) => all[r[i]].d },
+  { head: `${n}, rate`, unit: "%", value: (r) => r[k].p ?? missing },
+  { head: `${n}, survey error of the rate`, unit: "points", value: (r) => r[k].moe ?? missing },
+  { head: `${n}, eligibility`, value: (r) => reason(r[k]) || "Eligible" },
+  { head: `${n}, people affected`, value: (r) => r[k].n ?? missing },
+  { head: `${n}, estimated population`, value: (r) => r[k].d ?? missing },
+  { head: `${n}, all ages estimated population`, value: (r) => all[r[i]].d ?? missing },
 ])];
 export function pairs({ away, ground, now, clinics, benefits, dataset, onchoose, onpoint, where, one: save1, young, shares }) {
   const cols = COLUMNS(ground, away), short = cols.filter((c) => !c.record), long = cols.filter((c) => c.record);
-  const person = (x, r, i, all) => { const { what, age } = now(), t = ground.ids[i], n = h("div", { class: "b-tract" }, h("b", {}, called(ground, i)), h("p", {}, r.p === null ? "No people counted" : r.ok ? `${one(r.p, "%")} ${having[what]}, ${give(r.moe)} points` : `No reliable rate: ${why(r)}`), h("p", {}, `${figure(r.n)} of ${figure(r.d)} ${counted(age, what)}`), age === "all" ? null : h("p", {}, `${figure(all[i].d)} people of all ages counted`), young(i) ? h("p", {}, young(i)) : null, h("p", { class: "ev-ids" }, copyId(t, "GEOID"))); return n; };
+  const person = (x, r, i, all) => { const { what, age } = now(), t = ground.ids[i], n = h("div", { class: "b-tract" }, h("b", {}, called(ground, i)), h("p", {}, describe(r)), h("p", {}, `${count(r.n)} of ${count(r.d)} estimated ${counted(age, what)}`), age === "all" ? null : h("p", {}, `All ages, estimated population ${count(all[i].d)}`), young(i) ? h("p", {}, young(i)) : null, h("p", { class: "ev-ids" }, copyId(t, "GEOID"))); return n; };
   const place = ({ q, d }) => h("li", {}, h("b", {}, q.name), ` ${figure(d, "miles", 1)}, ${[q.address, q.city].filter(Boolean).join(", ")}`);
   const table = list({
     name: "Adjacent census tracts", things: ["pair", "pairs"], columns: short, keep: true, sort: away ? ["away", "up"] : ["gap", "down"], mark: (r) => mark(r.test), where,
     search: (r) => [ground.ids[r.b.a], ground.ids[r.b.b], tractNumber(ground.ids[r.b.a]), tractNumber(ground.ids[r.b.b]), KIND[r.b.kind]], onchoose, onpoint,
     record: (r) => {
       const { total } = now(), c = closestTo(r.b, clinics, 3), help = r.b.ca === "42101" || r.b.cb === "42101" ? closestTo(r.b, benefits, 2) : [], tr = dataset().split("/").at(-1);
-      return { facts: long.map((c) => [c.head, c.value(r), c.unit, c]), more: h("div", { class: "b-more" }, h("div", { class: "b-two" }, person(r, r.H, r.hi, total), person(r, r.L, r.lo, total)), shares(r).map((t) => h("p", {}, t)), h("p", {}, "A gap does not show what caused it."), h("h3", {}, "Nearest health centers"), h("ul", {}, c.map(place)), help.length ? [h("h3", {}, "Nearest benefits offices"), h("ul", {}, help.map(place))] : null, h("p", {}, h("button", { type: "button", class: "ev-act", onclick: () => save1(r) }, "Download this pair"))),
+      return { facts: long.map((c) => [c.head, c.value(r), c.unit, c]), more: h("div", { class: "b-more" }, h("div", { class: "b-two" }, person(r, r.H, r.hi, total), person(r, r.L, r.lo, total)), shares(r).map((t) => h("p", {}, t)), h("p", {}, method(r.H) + ". A gap does not show what caused it."), h("h3", {}, "Nearest health centers"), h("ul", {}, c.map(place)), help.length ? [h("h3", {}, "Nearest benefits offices"), h("ul", {}, help.map(place))] : null, h("p", {}, h("button", { type: "button", class: "ev-act", onclick: () => save1(r) }, "Download this pair"))),
         links: [["Census table for both tracts", `https://data.census.gov/table/ACSDT5Y2024.${tr}?g=1400000US${ground.ids[r.b.a]},1400000US${ground.ids[r.b.b]}`], ["Health centers, HRSA", "https://data.hrsa.gov/topics/health-centers/"], ...(help.length ? [["Benefits offices, OpenDataPhilly", "https://opendataphilly.org/datasets/free-food-and-meal-sites/"]] : [])] };
     },
   });
@@ -144,10 +154,10 @@ export function pairs({ away, ground, now, clinics, benefits, dataset, onchoose,
 }
 /** The file. rows are the pairs, or one of them. */
 export function save({ file, rows, cols, ground, total, choices, shown, source, clinics, benefits, dates, pair }) {
-  const near = (all, n, name, means) => Array.from({ length: n }, (_, k) => { const at = (r) => closestTo(r.b, all, n)[k], head = n > 1 ? `${name} ${k + 1}` : name; return [{ head, value: (r) => at(r).q.name, ...(k ? {} : { means }) }, ...(pair ? [{ head: `${head}, address`, value: (r) => [at(r).q.address, at(r).q.city, at(r).q.zip].filter(Boolean).join(", ") }] : []), { head: `${head}, distance`, unit: "miles", value: (r) => at(r).d, ...(k ? {} : { means: "straight line from the nearest point of the boundary" }) }]; }).flat();
+  const near = (all, n, name, means) => Array.from({ length: n }, (_, k) => { const at = (r) => closestTo(r.b, all, n)[k], head = n > 1 ? `${name} ${k + 1}` : name; return [{ head, value: (r) => at(r)?.q.name ?? missing, ...(k ? {} : { means }) }, ...(pair ? [{ head: `${head}, address`, value: (r) => !at(r) ? missing : [at(r).q.address, at(r).q.city, at(r).q.zip].filter(Boolean).join(", ") }] : []), { head: `${head}, distance`, unit: "miles", value: (r) => at(r)?.d ?? missing, ...(k ? {} : { means: "straight line from the nearest point of the boundary" }) }]; }).flat();
   const inCity = rows.some((r) => r.b.ca === "42101" || r.b.cb === "42101");
   download({ file, what: "Rates in adjacent census tracts, and the gap between them", choices, shown, dates: `American Community Survey 5-year estimates, January 1, 2020 to December 31, 2024. Tract lines of 2020. ${dates}`,
-    definitions: ["Survey errors are 90% margins of error", "99% sure and 90% sure: the strictest test of the gap that it passes", `Reliable rate: at least ${FEW} people counted and a survey error of ${WIDE} points or less`, `Ranked pair: two tracts that share at least ${SHORTEST} miles of boundary, a reliable rate on both sides, and a gap larger than its survey error. Tracts of parks, airports, bases and yards, and pairs across the Delaware River, are left out`, "A gap between two tracts does not say what caused it"], source,
+    definitions: ["Survey errors are 90% margins of error", "Individual tests do not establish rank. Ranks order selected examples by unrounded gap", `Reliable rate: estimated population at least ${FEW} and a survey error of ${WIDE} points or less`, `Ranked pair: two tracts that share at least ${SHORTEST} miles of boundary, a reliable rate on both sides, and a gap larger than its survey error. Tracts of parks, airports, bases and yards, and pairs across the Delaware River, are left out`, "A gap between two tracts does not say what caused it"], source,
     columns: [...FILE(cols, ground, total), ...near(clinics, pair ? 3 : 1, "Nearest health center", "HRSA-funded or look-alike site; other clinics are not in this data"), ...(pair && inCity ? near(benefits, 2, "Nearest benefits office", "City of Philadelphia public benefits site; there are none in this data for the other counties") : [])], rows });
 }
 /** Which boundaries the ring holds, with how many there are of each, and how the glass gets from one to the next. */

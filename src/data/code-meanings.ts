@@ -1,7 +1,8 @@
 import type { CommonsDb } from "./commons";
 import { activeCodeFilings, groupCodeFilings, missingFilingSchema, type Posting } from "./commons-code-filings";
 import { limitOverview, limitRegional } from "./drug-price-minimum";
-import { QueryError, toCsv } from "./commons-query";
+import { countyAudit, countyComparison, filingContext } from "./drug-county-comparison";
+import { countyNames, QueryError, toCsv } from "./commons-query";
 import displayNames from "../../scripts/regional-data/code-meanings/drugs/display-names.json" with { type: "json" };
 import { cacheKey, defaultCache, forCache, fromCache, type CacheStore } from "../ingest/public-directory-cache";
 
@@ -331,7 +332,7 @@ const drugPageGeneration = "COALESCE(json_type(r.about,'$.page_rows') IN ('integ
 /** One database round trip for SSR. The release, page and any dependent rows come from one snapshot. */
 async function drugPricePageRows(db: CommonsDb, join: string, payload: string, extra: string, ...args: unknown[]) {
   // Separate result rows keep large, compressed page chunks inside D1's per-row limit.
-  const sql = `SELECT 0 AS part,'' AS key,${payload} AS body,
+  const sql = `SELECT 0 AS part,r.revision AS key,${payload} AS body,
     ${drugPageGeneration} AND json_type(r.about,'$.bands') IS NOT NULL AS published
     FROM code_meaning_release r
     ${join}
@@ -393,12 +394,12 @@ export async function readDrugPricePage(db: CommonsDb, drug: string | undefined,
   const extra = result.filter((row): row is typeof row & Body => row.part === 1 && row.body !== null)
     .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
   if (drug && file) {
-    return { status: 200 as const, body: { ...parse(row), ...payerLinesPage(extra) } };
+    return { status: 200 as const, body: { ...filingContext(parse(row), head.key), ...payerLinesPage(extra) } };
   }
   if (!head.published) return { status: 503 as const };
   if (drug) return { status: 200 as const, body: drugPage(await parsePage(row), origin) };
   const body = await parsePage(row, async (count) => contextChunks(extra, count));
-  if (!file) return { status: 200 as const, body: overviewPage(body) };
+  if (!file) return { status: 200 as const, body: { ...overviewPage(body), county_audit: countyAudit(body.county_audit, head.key) } };
   const page = drugFilePage(body);
   return { status: 200 as const, body: { ...page.head, file, drugs: page.drugs } };
 }
@@ -407,9 +408,13 @@ function payerLinesPage(lines: Body[]) {
   return { lines: lines.slice(0, lineLimit).map(parse), truncated: lines.length > lineLimit };
 }
 
-async function drugPrices(db: CommonsDb, generation: number, about: Record<string, unknown>, route: string, params: URLSearchParams, origin: string) {
+async function drugPrices(db: CommonsDb, generation: number, revision: string, about: Record<string, unknown>, route: string, params: URLSearchParams, origin: string) {
   const parts = route.split("/").slice(2).map(decodeURIComponent);
   const { references, rule, band, bands, plan_groups } = about;
+  const county = params.get("county");
+  if (county !== null && (!Object.hasOwn(countyNames, county) || parts.length || params.has("file") || params.has("drugs"))) {
+    throw new QueryError("Use a regional county FIPS code with the drug overview.");
+  }
   // A generation staged with page rows serves each drug page from one row; an older one is read row by row.
   const pages = about.page_rows === 1;
   if (!parts.length) {
@@ -451,10 +456,19 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
     }
     const overview = pages ? await contextRow(db, generation, "drug-overview", "", "") : undefined;
     if (overview) {
-      const page = overviewPage(await parseContextPage(db, generation, "drug-overview", "", "", overview));
+      const raw = await parseContextPage(db, generation, "drug-overview", "", "", overview);
+      const { county_audit: audit, ...regional } = raw;
+      const page = overviewPage(regional);
+      if (county) {
+        if (!page.by_county[county]) return notFound("No county comparison for this release.");
+        const data = countyComparison({ ...page, county_audit: countyAudit(audit, revision) }, county);
+        return wantsCsv(params) ? csvOf(data.comparisons, ["county", "code", "brand", "publisher_names", "median", "reason"], "drug-prices-" + county)
+          : answer({ revision, ...data, references });
+      }
       if (wantsCsv(params)) return csvOf(page.drugs, ["rank", "code", "brand", "generic"], "drug-prices");
       return answer({ ...page, references, rule, band, bands, plan_groups });
     }
+    if (county) return notFound("No county comparison for this release.");
     // Key order, then rank order here: sorting fifty rows in SQL doubles the rows read.
     const drugs = await rows<Body & { rank: number }>(db, "SELECT rank,body FROM drug_price_drugs WHERE generation=? ORDER BY drug", generation);
     const list = await Promise.all(drugs.sort((a, b) => a.rank - b.rank).map((row) => parsePage(row)));
@@ -483,7 +497,7 @@ async function drugPrices(db: CommonsDb, generation: number, about: Record<strin
   const lines = await rows<Body>(db, "SELECT body FROM drug_price_lines WHERE generation=? AND drug=? AND file=? ORDER BY seq LIMIT ?", generation, code, file, lineLimit + 1);
   const page = payerLinesPage(lines);
   if (wantsCsv(params)) return csvOf(page.lines, ["seq", "payer", "plan", "plan_type", "kind", "ratio"], `drug-prices-${code}-${file}`);
-  return answer({ ...parse(head), ...fileLinks(origin, undefined, file), ...page, references });
+  return answer({ ...filingContext(parse(head), revision), ...fileLinks(origin, undefined, file), ...page, references });
 }
 
 async function context(db: CommonsDb, generation: number, about: Record<string, unknown>, params: URLSearchParams, origin: string) {
@@ -527,13 +541,14 @@ async function dispatch(db: CommonsDb, current: Release, route: string, url: URL
       codes: origin + "/api/data/v1/codes?system=HCPCS&prefix=J92",
       code: origin + "/api/data/v1/codes/HCPCS/J9271",
       drug_prices: origin + "/api/data/v1/drug-prices",
+      county_drug_prices: origin + "/api/data/v1/drug-prices?county=42101",
       drug: origin + "/api/data/v1/drug-prices/J9271",
       drugs: origin + "/api/data/v1/drug-prices?drugs=J9271,J9299",
       context: origin + "/api/data/v1/code-context",
     } });
   }
   if (route === "/codes" || route.startsWith("/codes/")) return codes(db, current.generation, about, route, url.searchParams, origin);
-  if (route === "/drug-prices" || route.startsWith("/drug-prices/")) return drugPrices(db, current.generation, about, route, url.searchParams, origin);
+  if (route === "/drug-prices" || route.startsWith("/drug-prices/")) return drugPrices(db, current.generation, current.revision, about, route, url.searchParams, origin);
   if (route === "/code-context") return context(db, current.generation, about, url.searchParams, origin);
   return notFound("Unknown code meaning route.");
 }
@@ -583,6 +598,7 @@ export function codeMeaningsMapping() {
       "/codes?system=&prefix=&after=&size=": "Codes of one system in key order (size at most 100; continue with next_after). prefix narrows to codes starting with it.",
       "/codes/{system}/{code}": "One code: outcomes across files, validity dates, public descriptor where licensing allows (never CPT text), RBCS category, crosswalks, FDA and RxNorm names, ASP payment limits.",
       "/drug-prices": "The overview page in one row: band figures (negotiated median drug, drugs below 1x, files and payer lines), the Part B limit index by quarter, the drug set (top Part B drugs by 2024 spending) with regional medians by kind and plan type and the estimated-cost range, negotiated medians by county, and the price files for a filter. format=csv lists the drugs.",
+      "/drug-prices?county=": "Use county FIPS for one row per drug with publisher names, negotiated median, missing reasons, eligible filing IDs, the reviewed Kindred grouping and the filing-only comparison. JSON includes the filing and review evidence. format=csv lists the comparisons.",
       "/drug-prices?file=": "One hospital price file in one row: publisher, file date, how amounts were read, CCN, drug cost-to-charge, quality, estimated-cost summary, 340B status from the OPAIS CCN mapping (never inferred from a missing DSH value), and every drug it lists in rank order with its rollup.",
       "/drug-prices?drugs=a,b,…": "Up to 10 drugs, each with every hospital file (the same body as /drug-prices/{drug}), in one keyed read. missing names codes not in the drug set.",
       "/drug-prices/{drug}": "One drug's page in one row: descriptor (HCPCS only, never CPT text), RBCS category, Part B limits and coinsurance by quarter, how many listed amounts were compared and why the rest were not, NDCs, and each hospital file rolled up by kind (gross, cash, negotiated by Medicare, Medicaid and commercial and other plans) with its estimated cost and 340B status.",

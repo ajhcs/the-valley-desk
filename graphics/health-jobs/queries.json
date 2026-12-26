@@ -1,0 +1,8 @@
+{
+  "economy": {
+    "sql": "select county_fips c, substr(period_start,1,4) y, record_type t, source_record_id id, source_url url, json_extract(fields,'$.release_vintage') rel, case record_type when 'county_gdp' then json_extract(fields,'$.current_dollar_gross_domestic_product.value')*1000 else json_extract(fields,'$.personal_income.value')*1000 end v, json_extract(fields,'$.population.value') pop from commons_records where record_type in ('county_gdp','county_personal_income') and subject_type='county'"
+  },
+  "jobs": {
+    "sql": "select county_fips c, substr(period_start,1,4) y, json_extract(fields,'$.industry_code') k, source_record_id id, source_url url, json_extract(fields,'$.source_last_modified') up, json_extract(fields,'$.employment_annual_average.value') v, json_extract(fields,'$.average_annual_pay.value') pay, json_extract(fields,'$.establishments_annual_average.value') n from commons_records where record_type='employment_and_wages' and subject_type='county' and json_extract(fields,'$.ownership_code')='5' and json_extract(fields,'$.industry_code') in ('10','62','621','622','623','624')"
+  }
+}

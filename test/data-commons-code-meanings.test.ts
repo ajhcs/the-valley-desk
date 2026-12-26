@@ -331,7 +331,7 @@ test("page-row CSV exports keep one line per drug or file", async t => {
 });
 
 test("query_drug_prices reads several drugs and the overview from page rows", async t => {
-  const { db } = fixture(t, true, true);
+  const { db, sql } = fixture(t, true, true);
   const env = { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: db };
   const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} };
   const call = async (args: Record<string, unknown>) => {
@@ -348,6 +348,23 @@ test("query_drug_prices reads several drugs and the overview from page rows", as
   assert.equal(overview.structuredContent.drugs.length, 2);
   assert.equal(overview.structuredContent.by_county, undefined);
   assert.equal((await call({ drugs: "J9271", drug: "J9271" })).isError, true);
+  const large = pageRows("current").j9271;
+  large.files = Array.from({ length: 220 }, () => large.files[0]);
+  sql.prepare("UPDATE drug_price_drugs SET body=? WHERE generation=2 AND drug='J9271'").run(body(large));
+  const compact = await call({ drugs: "J9271,J0897" });
+  assert.equal(compact.isError, false);
+  assert.ok(Buffer.byteLength(compact.content[0].text) <= 60000);
+  const summary = compact.structuredContent;
+  assert.equal(summary.projection, "regional");
+  assert.deepEqual(summary.drugs.map((d: { code: string }) => d.code), ["J9271", "J0897"]);
+  assert.equal(summary.drugs[0].files, undefined);
+  assert.equal(summary.drugs[0].files_omitted, 220);
+  assert.equal(summary.drugs[0].latest_limit.payment_limit, "61.536");
+  assert.equal(new URL(summary.full_api).searchParams.get("drugs"), "J9271,J0897");
+  assert.match(summary.instructions, /next_offset/);
+  const detailed = await call({ drug: "J9271" });
+  assert.equal(detailed.isError, false);
+  assert.ok(detailed.structuredContent.next_offset > 0);
 });
 
 test("compressed drug pages preserve JSON and CSV with the same keyed reads", async t => {

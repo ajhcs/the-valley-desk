@@ -7,6 +7,8 @@ const path = "/discover/data";
 /** The tools of the workspace. The first opens at the commons address itself. */
 const tools = [
   ["explore", "County explorer", path, "regional"],
+  ["graphics", "Graphics", path + "/graphics", "compare-counties"],
+  ["answers", "Research questions", path + "/answers", "dataset"],
   ["comparisons", "Two counties", `${path}?view=comparisons`, "compare-counties"],
   ["neighborhoods", "Neighborhoods", `${path}?view=neighborhoods`, "public-health"],
   ["measures", "Measures", `${path}?view=measures`, "hospital-finances"],
@@ -30,11 +32,13 @@ export function commonsNavigation(section: string, hospital = false, research = 
   const links = (isEvidence ? evidence : tools).filter(([id]) => research || id !== "research")
     .map(([id, name, href, glyph]) =>
       `<a href="${html(href)}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}${name}</a>`).join("");
+  const selected = (isEvidence ? evidence : tools).find(([id]) => id === current)?.[1] ?? "";
+  const navigation = isEvidence ? links : sectionChoices("Data tools", selected, links);
   return `<div class="commons-navigation">
     <nav class="commons-sections" aria-label="Data Commons">${areas.map(([id, name, href]) =>
       `<a href="${href}"${area === id ? ' aria-current="location"' : ""}>${name}</a>`).join("")}</nav>
     ${hospital && !isEvidence ? hospitalNavigation(section, county)
-      : `<nav class="commons-tabs" aria-label="${isEvidence ? "Data coverage" : "Regional data"}">${links}</nav>`}
+      : `<nav class="commons-tabs" aria-label="${isEvidence ? "Data coverage" : "Regional data"}">${navigation}</nav>`}
   </div>`;
 }
 

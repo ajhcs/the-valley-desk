@@ -1,0 +1,108 @@
+main { width: min(100%, 1520px); padding: 0; }
+.stage { --k-margin: var(--m); position: relative; min-height: 100vh; user-select: none; -webkit-user-select: none; }
+.probe { position: absolute; transition: none !important; }
+.lo { --c: var(--viz-1); } .hi { --c: var(--viz-2); } .eq { --c: var(--text); }
+
+/* The title. The hospital's name is the peg the line hangs from. */
+.head { position: sticky; top: 0; z-index: 3; height: var(--head); background: var(--paper); }
+.head > svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+h1 { position: absolute; inset: var(--pad) 0 auto; display: grid; justify-items: start; margin: 0; font-size: var(--t-4); font-weight: 600; white-space: nowrap; pointer-events: none; } h1 .k-word { pointer-events: auto; }
+.lead { display: block; width: max-content; line-height: 46px; }
+.unit, .vs { font-weight: 400; } .unit:empty { display: none; }
+.from { font-size: var(--t-5); height: 72px; }
+.brief .lead { line-height: 40px; padding-bottom: 6px; } .brief .from { font-size: var(--t-4); height: 44px; }
+.small .from { font-size: var(--t-4); height: 48px; } .long .lead { font-size: var(--t-3); } .longer .lead { font-size: var(--t-3); line-height: 1.2; width: min-content; min-width: 340px; white-space: normal; text-align: center; }
+h1 .k-word { letter-spacing: -.02em; white-space: nowrap; } .longer .drug { white-space: normal; } .tail { white-space: nowrap; }
+text.num { font-size: var(--t-1); fill: var(--text); } text.way { font-size: var(--t-3); font-weight: 600; letter-spacing: -.01em; fill: var(--c); dominant-baseline: central; }
+.kind { position: absolute; left: 0; margin-top: -16px; line-height: 32px; font-size: var(--t-3); font-weight: 400; letter-spacing: -.01em; white-space: nowrap; }
+.sub, .one { position: absolute; left: 0; font-size: var(--t-1); line-height: 18px; white-space: nowrap; } .one { font-weight: 600; font-size: var(--t-2); line-height: 20px; }
+.note { position: absolute; left: var(--m); bottom: 8px; margin: 0; font-size: var(--t-1); line-height: 20px; color: var(--text); white-space: nowrap; }
+h1.inline { height: 46px; } .snug h1.inline { height: 36px; } .inline > * { grid-area: 1 / 1; } .inline .from { font-size: var(--t-4); height: 40px; line-height: 40px; } .snug :is(.lead, .from) { font-size: var(--t-3); line-height: 28px; } .snug .lead { padding-bottom: 6px; } .snug .from { height: 28px; } .snug .inline .lead { line-height: 30px; } .snug .inline .from { font-size: var(--t-3); height: 30px; line-height: 30px; }
+.which { position: absolute; left: var(--m); bottom: 32px; font-size: var(--t-2); font-weight: 600; white-space: nowrap; }
+
+/* The answer, beside the title. */
+.told { position: absolute; left: var(--m); top: calc(var(--pad) + 4px); user-select: text; -webkit-user-select: text; transition: opacity var(--k-quick); }
+.facts { border-collapse: collapse; margin: 0; font-variant-numeric: tabular-nums; } .facts :is(th, td) { padding: 0 0 0 20px; border: 0; background: none; color: var(--text); font-size: var(--t-1); font-weight: 400; line-height: 22px; letter-spacing: 0; text-align: right; text-transform: none; white-space: nowrap; }
+.facts :is(th, td):first-child { padding-left: 0; text-align: left; } .facts tbody tr:not(.more) th { font-size: var(--t-2); font-weight: 600; } .facts .big { font-size: var(--t-2); font-weight: 600; } .facts tbody tr:not(.more) :is(th, td) { line-height: 24px; } .told[hidden], .facts[hidden] { display: none; }
+.acts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; } .acts:empty { display: none; }
+.tight .facts :is(th, td), .tight .facts tbody tr:not(.more) :is(th, td) { line-height: 19px; } :is(.tight, .phone) .facts :is(th, td) + :is(th, td) { padding-left: 14px; } .tight .acts { gap: 4px 14px; margin-top: 4px; font-size: var(--t-1); line-height: 18px; } .tight .acts .ev-act { font-size: inherit; } .snug .which { bottom: 26px; } .snug .note { bottom: 4px; }
+.pulling .told, .choosing .told, .pulling .foot .ev-key { opacity: 0; }
+
+/* The rows */
+.body { position: relative; overflow: clip; }
+.body > svg, .body > canvas { position: absolute; top: 0; } .body > svg { left: 0; overflow: visible; pointer-events: none; }
+.cloth { fill: var(--c); fill-opacity: .13; } .band { fill: var(--viz-soft); }
+.string { fill: none; stroke: var(--c); stroke-width: 3; } .hand .string { stroke-dasharray: 4 3; } .cased { fill: none; stroke: var(--paper); stroke-width: 8; } .thin .cased { stroke: none; } .thin .string { stroke-width: 2; }
+.bead { fill: none; stroke: var(--c); stroke-width: 5; } .thin .bead { stroke-width: 4; } .bead.past { fill: var(--c); stroke-width: 1.5; stroke-linejoin: round; }
+.rope { fill: none; stroke: var(--text); stroke-width: 2; } .bob, .knot, .ways { fill: var(--text); } .knot { stroke: var(--paper); stroke-width: 2; }
+.money text { fill: var(--text); font-size: var(--t-2); font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 7px; stroke-linejoin: round; }
+.money { opacity: 0; transition: opacity .06s; } .money.on { opacity: 1; transition: opacity .16s; }
+.cursor { fill: none; stroke: var(--accent); stroke-width: 2; }
+.part { letter-spacing: normal; position: absolute; left: var(--m); right: var(--m); top: 0; pointer-events: none; margin: 0; font-size: var(--t-1); font-weight: 600; line-height: 26px; }
+.col { position: absolute; right: 76px; font-weight: 400; } .brief .part { line-height: 22px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { position: absolute; top: 0; left: 0; right: 0; } .main { position: relative; height: var(--p); }
+.name { position: absolute; left: var(--m); top: 0; height: 100%; padding: 0; border: 0; background: none; font-size: var(--t-2); line-height: var(--p); white-space: nowrap; cursor: pointer; text-align: left; }
+.name::before { content: ""; position: absolute; inset: 0 -12px; min-width: 200px; }
+.stage:not(.held) .name:hover, .aim .name, .at .name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.base .name, .on .name { font-weight: 600; } .base .name { cursor: default; text-decoration: none; } .pulling .base .name { font-weight: 400; } .aim .name { font-weight: 600; }
+.v, .n { position: absolute; top: 0; line-height: var(--p); white-space: nowrap; font-variant-numeric: tabular-nums; } .v { right: var(--m); font-size: var(--t-2); font-weight: 600; color: var(--c, var(--text)); } .n { right: calc(var(--m) + 76px); font-size: var(--t-1); }
+.v.none { font-weight: 400; } .off .n { right: calc(var(--m) + 92px); } .pulling :is(.v, .n, .num) { opacity: .15; } .v, .n, .num { transition: opacity var(--k-quick); }
+.n i, .told-once { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-style: normal; }
+.lanes { overflow: hidden; } .lanes p { position: relative; margin: 0; height: var(--lane); line-height: var(--lane); font-size: var(--t-1); } .of { position: absolute; left: calc(var(--m) + 16px); } .lanes :is(.v, .n) { line-height: var(--lane); font-size: var(--t-1); }
+.plot { position: absolute; top: 0; z-index: 1; cursor: crosshair; touch-action: pan-y; }
+.plot.grab { cursor: grab; } .pulling, .pulling * { cursor: grabbing !important; }
+.plot:focus-visible { outline: 0; }
+.weight { position: absolute; left: 0; top: 0; z-index: 2; width: 72px; height: 58px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; transform-origin: 50% 0; }
+.weight svg { display: block; } .ways { transition: transform var(--k-quick); transform-origin: 36px 21px; } .weight:hover .ways { transform: scaleX(1.14); } .pulling .ways { opacity: 0; }
+.does { position: absolute; left: 76px; top: 12px; line-height: 18px; font-size: var(--t-1); white-space: nowrap; color: var(--accent); font-weight: 600; } .weight:hover .does { text-decoration: underline 1px; text-underline-offset: .22em; } .pulling .does, .choosing .does { opacity: 0; }
+.weight:focus-visible { outline: 0; } .keys .weight:focus-visible { outline: 2px solid var(--accent); }
+/* Choosing the reference from the title: the drawing falls back and the names stand forward. */
+.body > :is(canvas, svg) { transition: filter var(--k-glide), opacity var(--k-glide); } .choosing .body > :is(canvas, svg), .choosing :is(.v, .n, .lanes) { opacity: .12 !important; }
+.choosing .plot { pointer-events: none; } .choosing .name { font-weight: 600; }
+
+/* Under the drawing: who is not in it, and what its marks are called. */
+.foot { position: absolute; left: var(--m); top: 10px; width: calc(50% - var(--m)); display: grid; gap: 2px; justify-items: start; } .outs { font-size: var(--t-2); } .tight .foot { top: 4px; }
+.foot.held { left: 0; top: 0; z-index: 1; width: 100%; min-height: 92px; box-sizing: border-box; padding: 6px var(--m) 4px; background: var(--paper); border-top: 1px solid var(--line); }
+.foot .ev-key { font-size: var(--t-1); } .foot .ev-key ul { gap: 0 16px; max-width: var(--left); } .foot .ev-item { min-height: 24px; gap: 6px; } .snug .foot .ev-key ul { gap: 0 9px; } .snug .foot .ev-item { gap: 3px; } .ink { fill: var(--c); }
+
+/* Lists */
+.drugs { width: 380px; max-width: 100%; } .drugs .k-row { flex-wrap: wrap; gap: 0 8px; } .drugs .k-row b { font-weight: 500; } .list { outline: 0; }
+.two { justify-content: space-between; } .two b { font-weight: inherit; }
+.mini { fill: none; stroke: var(--c); stroke-width: 2.5; } .mini.eq { stroke-width: 1.5; }
+.money .onband { stroke: var(--viz-soft); }
+.kinds { width: min(900px, 100vw - 26px); } .kinds .k-across { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); } .kinds .k-item { white-space: normal; min-width: 0; padding-inline: 4px; } .ins span { white-space: nowrap; } .ins { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .same { margin: 8px 20px 4px; font-weight: 600; }
+.rates table { width: 100%; border-collapse: collapse; } .rates caption { text-align: left; font-weight: 600; padding-bottom: 4px; } .rates :is(th, td) { padding: 4px 0 4px 12px; border: 0; background: none; font-size: var(--t-2); font-weight: 400; text-align: right; vertical-align: top; letter-spacing: 0; text-transform: none; color: var(--text); } .rates th:first-child { padding-left: 0; text-align: left; } .rates thead th { font-weight: 600; font-size: var(--t-1); }
+
+/* A phone: the name stands over its own row, and the answer stays along the foot. */
+.phone { padding-bottom: calc(var(--told, 120px) + 64px); } .phone .lead { font-size: var(--t-3); line-height: 30px; } .phone .long .lead, .phone .longer .lead { font-size: var(--t-2); } .phone .longer .lead { line-height: 1.25; min-width: 94vw; }
+.phone .from { font-size: var(--t-4); height: 48px; } .phone .small .from { font-size: var(--t-3); height: 34px; }
+.phone text.way, .phone .kind { font-size: var(--t-2); } .phone.pulling .sides { opacity: 0; } .phone .which { top: 48px; bottom: auto; height: 32px; line-height: 28px; }
+.phone .name { height: 22px; font-size: var(--t-1); line-height: 22px; } .phone .name::before { inset: -4px -12px -2px; } .phone :is(.v, .n) { font-size: var(--t-1); line-height: 22px; } .phone .n { right: calc(var(--m) + 56px); } .phone .part { line-height: 24px; margin-top: 8px; background: var(--paper); z-index: 1; padding-right: 8px; }
+.phone .main :is(.name, .v, .n) { text-shadow: 2px 0 1px var(--paper), -2px 0 1px var(--paper), 0 2px 1px var(--paper), 0 -2px 1px var(--paper), 0 0 3px var(--paper), 0 0 4px var(--paper); }
+.phone .money text { font-size: var(--t-1); stroke-width: 5px; } .phone .bead:not(.past) { stroke-width: 4; } .phone .string { stroke-width: 2.5; }
+.phone .told { position: fixed; z-index: 5; left: 0; right: 0; top: auto; bottom: 0; padding: 10px 20px 12px; background: var(--paper); border-top: 1px solid var(--line); } html.k-foot .phone .told { display: none; }
+.phone .foot { top: 62px; width: auto; right: var(--m); } .phone .foot .ev-key { margin-top: 6px; } .phone .foot .ev-key ul { max-width: none; } .phone .k-corner { bottom: calc(var(--told, 120px) + 8px); }
+.phone .of { left: var(--m); }
+@media (prefers-reduced-motion: reduce) { body, .stage, .stage * { transition: none !important; } }
+.phone .rows { position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none; } .phone .name { pointer-events: auto; scroll-margin: 230px 0 200px; } .phone .name::before { inset: -8px -12px -4px; } .phone .which { z-index: 2; scroll-margin-top: 200px; } .phone .part { z-index: 2; }
+.phone .acts .ev-act { min-height: 40px; } .phone .acts { margin: 0 0 -8px; }
+.phone .base .n { visibility: hidden; }
+.phone .note { top: 80px; bottom: auto; line-height: 18px; background: var(--paper); z-index: 1; }
+.phone .n i { position: static; width: auto; height: auto; clip-path: none; } .phone .col:not(.alike) { display: none; }
+.absent { position: absolute; left: var(--m); right: var(--m); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 48px; list-style: none; margin: 0; padding: 0; } .absent:empty { display: none; }
+.absent li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); } .absent li span + span { font-size: var(--t-1); white-space: nowrap; }
+/* While the key is held at the foot of the window, the corner stands beside it. */
+.stage:not(.phone):has(.foot.held) .k-corner { position: fixed; z-index: 3; left: auto; bottom: 14px; right: calc(max(0px, (100vw - var(--k-list, 0px) - 1520px) / 2) + var(--k-list, 0px) + var(--m) - 11px); }
+
+/* Which drugs are compared: one press between the two, over the figures they change. */
+.pick { position: absolute; right: var(--m); bottom: 32px; display: flex; gap: 20px; } .pick[hidden] { display: none; } .near .pick { bottom: auto; top: calc(var(--pad) + 4px); display: grid; gap: 2px; justify-items: end; }
+.pick button { all: unset; position: relative; cursor: pointer; font-size: var(--t-2); line-height: 22px; white-space: nowrap; color: var(--accent); text-decoration: underline 1px; text-underline-offset: .22em; } .pick button::before { content: ""; position: absolute; inset: -9px -8px; } .near .pick button::before { inset: -1px -8px; }
+.pick button[aria-pressed=true] { color: var(--text); font-weight: 600; text-decoration: none; box-shadow: 0 2px 0 var(--text); } .pick button:hover { text-decoration-thickness: 2px; } .pick button:disabled { cursor: default; color: var(--text); text-decoration: none; } .pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.phone .pick { top: 0; bottom: auto; left: var(--m); right: var(--m); justify-content: space-between; z-index: 2; } .phone .pick button { line-height: 40px; box-shadow: none; } .phone .pick button[aria-pressed=true] { text-decoration: underline 2px; }
+/* Each hospital's own drugs, and beside that median the one on the same drugs. */
+.alike { position: absolute; top: 0; right: var(--m); line-height: var(--p); font-size: var(--t-2); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--c, var(--text)); } .part .alike { right: 0; font-size: inherit; line-height: inherit; color: var(--text); } .part b, .part span { font-weight: inherit; background: var(--paper); } .part .col { font-weight: 400; }
+.each .v { right: calc(var(--m) + 66px); } .each .n { right: calc(var(--m) + 142px); } .each .col:not(.alike) { right: 142px; } .each .off .v { right: var(--m); } .each .lanes :is(.v, .n) { transform: none; } .pulling .alike, .choosing .alike { opacity: .12; }
+.few .cased { stroke-width: 9; } .few .string { stroke-width: 1.5; } .ends text { fill: var(--c, var(--text)); font-size: var(--t-1); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } .ends { opacity: 0; } .ends.on { opacity: 1; transition: opacity .2s; } .choosing .ends, .pulling .ends { opacity: 0; }
+.phone .part > span:first-child > * { display: block; line-height: 20px; } .phone .alike { font-size: var(--t-1); line-height: 22px; text-shadow: inherit; } .phone.each .v { right: calc(var(--m) + 50px); } .phone.each .n { right: calc(var(--m) + 94px); } .phone.each .off .v { right: var(--m); }
+.lead-in { fill: none; stroke: var(--c); stroke-width: 1.5; }

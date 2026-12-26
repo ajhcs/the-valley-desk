@@ -67,7 +67,7 @@ def refresh(d1, *, write=False, force=False):
 
     for row in stale:
         run(statements(row["part"], row["track"], row["source"]), "stored answers")
-    if stale:
+    if stale or not ready:
         run(GONE, "stored answers of removed sources")
         run(MARK, "history mark")
     left = d1.rows(STALE, "stored answer versions")

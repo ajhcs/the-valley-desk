@@ -21,7 +21,7 @@ export const instructionsFor = (regional: boolean) =>
   (regional
     ? "The Valley Desk lists healthcare research (software projects, publications, clinical studies and research datasets) and regional public data resources for the nine-county Delaware Valley. "
     : "The Valley Desk lists healthcare research software projects, publications, clinical studies and research datasets connected to the nine-county Delaware Valley. ") +
-  "Use search to find records, fetch for one record, whats_new for recent additions to the directory, and the two list tools for filter values. Cite each record's url. " +
+  "Use search to find records, fetch for one record, whats_new for recent additions to the directory, and the two list tools for filter values. Use find_editions for dated research answers and interactive graphics. Cite each record's url. " +
   evidenceGuide +
   (regional ? " Regional data resources carry no label; they describe their publisher, geographic coverage, access and how to use them. " : " ") +
   dateGuide;

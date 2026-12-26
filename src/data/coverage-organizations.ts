@@ -11,7 +11,7 @@ type Subject = { id: string; name: string; county: string; kind: string; reporte
 
 const subjectFilter = "r.subject_type NOT IN ('county','publisher','bond-issue','organization-return','research-project','hospital_price_file')";
 
-// The key holds every source's revision, so a load makes a new one.
+// Every caller checks the source revisions and correction generation before sharing.
 const keptSeconds = 86_400;
 
 type OrganizationKind = { track: string; kind: string };

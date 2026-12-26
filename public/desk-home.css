@@ -82,7 +82,8 @@
 .home-matrix td > span, .home-matrix td a span { padding: .55rem .4rem; }
 .home-matrix td a span { display: block; color: var(--accent); }
 .home-matrix tr:focus-within, .home-matrix tbody tr:hover { background: var(--surface); }
-.home-commons ul { list-style: none; margin-top: 1.1rem; padding: 0; }
+.home-data-links { line-height: 1.5; margin: .65rem 0 0; font-size: .98rem; }
+.home-commons ul { list-style: none; margin-top: .3rem; padding: 0; }
 .directory-site .home-commons li a { display: block; padding-block: .95rem; font: 500 1.15rem/1.4 var(--serif); text-wrap: pretty; }
 
 @media (max-width: 65rem) {

@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "sql": "select 'state' office, county_fips c, cast(period as integer) y, value n, 0 early, null rate from observations where measure_id='pa-estimated-drug-overdose-deaths/any-drug-overdose-deaths' and value is not null union all select 'cdc', substr(d.geo_id,8), case when length(d.period)=4 then cast(d.period as integer) else 2026 end, d.value, 0, (select r.value from observations r where r.measure_id='cdc-psx4-wq38/drug-overdose-rate' and r.geo_id=d.geo_id and r.period=d.period) from observations d where d.measure_id='cdc-psx4-wq38/drug-overdose-deaths' and d.value is not null union all select 'drugs', '42101', cast(period as integer), value, 0, null from observations where measure_id='philadelphia-health-of-the-city/count-drug-overdose-deaths-by-drugs-involved' and other='Total' and value is not null union all select 'cause', '42101', cast(period as integer), value, 0, null from observations where measure_id='philadelphia-health-of-the-city/count-deaths' and other='Drug overdoses' and sex='All sexes' and race='All races/ethnicities' and age='All ages' and value is not null union all select 'vital', '42101', cast(period as integer), value, marks like '%preliminary%', null from observations where measure_id='philadelphia-vital-citywide/count-of-deaths' and other='Drug overdose (unintentional)' and sex='' and race='' and age='' and value is not null order by 1,2,3"
+  },
+  "parts": {
+    "sql": "select 'vital' office, cast(period as integer) y, substr(geo_id,25) name, value n, suppressed held from observations where measure_id='philadelphia-vital-mortality/count-of-deaths' and other like 'Drug overdose%' and age='All ages' union all select 'drugs', cast(period as integer), other, value, suppressed from observations where measure_id='philadelphia-health-of-the-city/count-drug-overdose-deaths-by-drugs-involved' and other<>'Total' order by 1,2,3"
+  },
+  "sources": {
+    "sql": "select id, publisher, source_url, citation from datasets where id in ('regional:pa-estimated-drug-overdose-deaths','regional:cdc-psx4-wq38','regional:philadelphia-health-of-the-city','regional:philadelphia-vital-citywide')"
+  }
+}

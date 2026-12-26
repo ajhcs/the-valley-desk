@@ -1,0 +1,11 @@
+{
+  "hospitals": {
+    "sql": "select id, type, ccn, county_fips c, city from lab.hospitals where status='open' order by id"
+  },
+  "values": {
+    "sql": "select r.subject_id h, json_extract(r.fields,'$.measure_id') m, json_extract(r.fields,'$.value') v, coalesce(json_extract(r.fields,'$.source_details.Denominator'),json_extract(r.fields,'$.source_details.Sample'),json_extract(r.fields,'$.source_details.\"Number of Completed Surveys\"')) n, json_extract(r.fields,'$.footnotes') f, case when json_extract(r.fields,'$.measure_id')='SM_7' then json_extract(r.fields,'$.source_value') else json_extract(r.fields,'$.source_details.Category') end said, r.period_start ps, r.period_end pe, r.source_url u from commons_records r join lab.hospitals h on h.id=r.subject_id and h.status='open' where r.track='hospital-quality' and r.source_id in ('cms-hospital-timely-care-2026-11','cms-hospital-complications-deaths-2026-11','cms-hospital-maternal-health-2026-11','cms-hospital-patient-experience-2026-11','cms-hospital-overall-stars-2026-11','cms-hospital-readmissions-2026-11') and json_extract(r.fields,'$.measure_id') in ('OP_18b','OP_22','SEP_1','MORT_30_AMI','MORT_30_HF','COMP_HIP_KNEE','PC_02','PC_07b','SM_7','H_COMP_1_A_P','H_COMP_3_A_P','H_CLEAN_HSP_A_P','H_REST_QUIET_HSP_A_P','H_COMP_6_Y_P','READM_30_AMI','READM_30_HF','READM_30_HIP_KNEE','hospital-overall-rating')"
+  },
+  "sources": {
+    "sql": "select title, publisher, url, source_id id from commons_sources where track='hospital-quality' and source_id in ('cms-hospital-timely-care-2026-11','cms-hospital-complications-deaths-2026-11','cms-hospital-maternal-health-2026-11','cms-hospital-patient-experience-2026-11','cms-hospital-overall-stars-2026-11') union all select title, publisher, source_url, id from datasets where id='regional:cms-hospital-readmissions-2026-11' order by 1"
+  }
+}

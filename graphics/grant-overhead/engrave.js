@@ -1,0 +1,3 @@
+// The engraving on a note: turned loops, as on a banknote, drawn once at radius 100.
+const loop = (inner, outer, petals, turn) => { const n = 360; let d = ""; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, r = (inner + outer) / 2 + ((outer - inner) / 2) * Math.cos(petals * a + turn); d += `${i ? "L" : "M"}${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`; } return `${d}Z`; };
+export const rosette = [0, 1, 2, 3, 4].map((i) => loop(62, 100, 18, (i * 2 * Math.PI) / 5)).join("") + [0, 1, 2, 3].map((i) => loop(30, 72, 12, (i * Math.PI) / 2)).join("") + [0, 1, 2].map((i) => loop(4, 36, 8, (i * 2 * Math.PI) / 3)).join("");

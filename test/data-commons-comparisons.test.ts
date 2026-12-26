@@ -101,6 +101,10 @@ test("a shared county pair reproduces the signed difference and links both years
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2025%3A5%3A62/);
   assert.match(view.content, /view=records&amp;id=business-economy%3Aqcew%3A42017%3A2024%3A5%3A62/);
   assert.match(view.content, /9 of 9 counties reporting/);
+  const original = new URL(request);
+  original.searchParams.set("from_explorer", "view=explore&a=life&b=series%3Ahealth-care-jobs&county=42017&right=42029&chart=relate&period=2025");
+  const returned = await comparisonView(d1, original);
+  assert.match(returned.content, /view=explore&amp;a=life&amp;b=series%3Ahealth-care-jobs&amp;county=42017&amp;right=42029&amp;chart=relate&amp;period=2025">Back to the county explorer/);
   request.searchParams.set("right", "42017");
   assert.match((await comparisonView(d1, request)).content, /Choose a different second county/);
   request.searchParams.set("right", "invalid");

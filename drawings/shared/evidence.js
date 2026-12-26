@@ -216,6 +216,7 @@ export function list({ name, things = ["row", "rows"], columns, sort = [columns[
   const scroll = h("div", { class: "ev-scroll", id: `${uid}-grid`, role: "grid", "aria-label": name, "aria-multiselectable": "false" }, h("div", { class: "ev-top", role: "rowgroup" }, heads), body, none);
   const more = h("p", { class: "ev-more", hidden: true }), lead = (all) => { more.replaceChildren(...all.map((x) => (x instanceof Node ? x : link(x[0], x[1])))); more.hidden = !all.length; }; lead(links);
   const el = h("section", { class: "ev-list", "aria-label": name, tabindex: "-1", hidden: true }, h("div", { class: "ev-find" }, line.el, size, shut), h("div", { class: "ev-says" }, tally, sorted, notes), more, scroll);
+  let returnView = null;
   const seek = (t) => { line.input.value = words = t; }, forget = () => { parked.delete(forget); if (!words || keepSearch) return; seek(""); arrange(); onsearch?.(""); };
 
   /* what a cell says */
@@ -351,11 +352,21 @@ export function list({ name, things = ["row", "rows"], columns, sort = [columns[
   sorted.addEventListener("click", () => openSheet(sorted, h("div", { "aria-label": "Order", role: "dialog" }, columns.flatMap((c) => { const ways = c.first === "up" || (!c.first && kind(c) === "text") ? ["up", "down"] : ["down", "up"]; return ways.map((w) => h("button", { type: "button", class: "k-row", "aria-pressed": String(c.id === sort[0] && w === sort[1]), onclick: () => { closeSheet(true); order(c.id, w); } }, `${c.head}, ${orders(c)[w === "down" ? 1 : 0]}`)); }))));
   heads.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) order(b.dataset.col, b.dataset.next); });
   let wait; line.input.addEventListener("input", () => { words = line.input.value; focused = null; arrange(); scroll.scrollTop = 0; lay(); onsearch?.(words); clearTimeout(wait); wait = setTimeout(() => announce(view.length ? tally.textContent : none.textContent), 500); });
-  line.input.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (words) { seek(""); arrange(); lay(); onsearch?.(""); } else api.close(true); } else if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (view.length) step(0); } else if (e.key !== "Tab") e.stopPropagation(); });
+  line.input.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (words && !returnView) { seek(""); arrange(); lay(); onsearch?.(""); } else api.close(true); } else if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (view.length) step(0); } else if (e.key !== "Tab") e.stopPropagation(); });
   line.input.addEventListener("focus", () => { if (mode === "foot" && !fine.matches && !full) { full = true; room(); } });
   function step(i) { const r = view[Math.max(0, Math.min(view.length - 1, i))]; if (!r) return; focused = r.id; bring(r.id); paint(); live.get(r.id)?.focus({ preventScroll: true, focusVisible: true }); }
   body.addEventListener("click", (e) => { const r = e.target.closest(".ev-row"); if (!r || String(getSelection())) return; r.focus({ preventScroll: true, focusVisible: false }); press(r.row.id); });
   el.addEventListener("keydown", (e) => {
+    // Keep keyboard navigation in the list while allowing pointer use of the drawing.
+    if (returnView && e.key === "Tab" && !sheetOpen()) {
+      const stops = [...el.querySelectorAll("button, input, select, textarea, a[href], [tabindex]")]
+        .filter((node) => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length);
+      if (e.target === (e.shiftKey ? stops[0] : stops.at(-1))) {
+        e.preventDefault();
+        (e.shiftKey ? stops.at(-1) : stops[0]).focus();
+      }
+      return;
+    }
     const row = e.target.closest?.(".ev-row"), i = row ? at.get(row.row.id) : -1, page = Math.max(1, Math.floor(scroll.clientHeight / 44) - 2);
     if (e.key === "Escape" && !sheetOpen()) { e.preventDefault(); e.stopPropagation(); if (e.target.closest?.(".ev-record")) { live.get(opened)?.focus(); return; } return api.close(true); }
     if (!row || e.altKey || e.ctrlKey || e.metaKey) return; const to = { ArrowDown: i + 1, ArrowUp: i - 1, PageDown: i + page, PageUp: Math.max(0, i - page), Home: 0, End: view.length - 1 }[e.key];
@@ -396,11 +407,26 @@ export function list({ name, things = ["row", "rows"], columns, sort = [columns[
     choose(id) { const next = [id ?? []].flat(), now = next.at(-1) ?? null; if (String(next) === String(chosen) && now === (opened ?? now)) return; chosen = next; if (now !== opened) { opened = now; cardTall = 0; fixes.clear(); } holding(() => { note(); if (isOpen) { glide(); lay(); if (now !== null) bring(now, "middle"); } }); },
     /** From the drawing: the row under the hand. It is tinted if it is in sight; the list does not scroll. */
     point(id) { hint(id ?? null); },
-    open(from, { quiet = false } = {}) {
+    open(from, { quiet = false, keyboardList = false } = {}) {
+      if (!isOpen && keyboardList) returnView = { left: scrollX, top: scrollY, behavior: "instant" };
       if (shown && shown !== api) shown.close(false, true); parked.delete(forget); by = from ?? api.opener; if (isOpen) return; isOpen = true; shown = api; if (!el.isConnected) layer().append(el); el.hidden = false; by?.setAttribute("aria-expanded", "true"); arrange(); room();
-      if (opened !== null) { bring(opened, "middle"); reveal(opened); } document.fonts?.ready.then(() => { if (isOpen) holding(() => { inked.clear(); measure(); lay(); if (opened !== null) bring(opened, "middle"); }); }); if (!quiet) (fine.matches ? line.input : el).focus({ preventScroll: true, focusVisible: false }); api.onopen?.(true);
+      if (opened !== null) { bring(opened, "middle"); reveal(opened); } document.fonts?.ready.then(() => { if (isOpen) holding(() => { inked.clear(); measure(); lay(); if (opened !== null) bring(opened, "middle"); }); }); if (!quiet) (keyboardList || fine.matches ? line.input : el).focus({ preventScroll: true }); api.onopen?.(true);
     },
-    close(back = false, replaced = false) { if (!isOpen) return; const inside = el.contains(document.activeElement); isOpen = false; if (replaced) parked.add(forget); else for (const f of [forget, ...parked]) f(); full = false; shown = null; closeSheet(); el.hidden = true; by?.setAttribute("aria-expanded", "false"); room(); hint(null); if ((back || inside) && by?.isConnected) by.focus({ preventScroll: true, focusVisible: back && !fine.matches ? false : undefined }); api.onopen?.(false); },
+    close(back = false, replaced = false) { if (!isOpen) return;
+      const opener = by, viewport = returnView;
+      const inside = el.contains(document.activeElement); isOpen = false; if (replaced) parked.add(forget); else for (const f of [forget, ...parked]) f(); full = false; shown = null; closeSheet(); el.hidden = true; by?.setAttribute("aria-expanded", "false"); room(); hint(null);
+      returnView = null;
+      api.onopen?.(false);
+      if (!replaced && (back || inside) && opener?.isConnected) {
+        // The title hides its list button while open. Let the page restore it first.
+        if (viewport) requestAnimationFrame(() => {
+          if (shown) return;
+          opener.focus({ preventScroll: true });
+          window.scrollTo(viewport);
+        });
+        else opener.focus({ preventScroll: true });
+      }
+    },
     toggle(from) { isOpen ? api.close(true) : api.open(from); }, onopen: null,
   };
   return api;

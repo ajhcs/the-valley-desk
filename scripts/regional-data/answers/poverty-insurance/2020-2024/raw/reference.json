@@ -1,0 +1,436 @@
+{
+  "shell_url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/ACS20245YR_Table_Shells.txt",
+  "shell_sha256": "5b46f4af873744a415c4974204010db976e2a61ff916674732f81c496a6b517d",
+  "definitions_sha256": "6a76f5cc5981df1310c4693ebe794cf8cf1d678aed38b917d7fc9c13a3c711d5",
+  "adult_below_screen": {
+    "passes": 371,
+    "wide": 575,
+    "under100": 467,
+    "zero_den": 36
+  },
+  "adult_counties": {
+    "34005": {
+      "Under 1.00 of poverty threshold": {
+        "den": 15560,
+        "den_moe": 1399,
+        "num": 2364,
+        "num_moe": 473,
+        "status": "passes",
+        "pct": 15.1928,
+        "moe_pp": 2.71565
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 7295,
+        "den_moe": 1074,
+        "num": 927,
+        "num_moe": 311,
+        "status": "passes",
+        "pct": 12.70733,
+        "moe_pp": 3.83077
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 13947,
+        "den_moe": 1419,
+        "num": 1823,
+        "num_moe": 471,
+        "status": "passes",
+        "pct": 13.07091,
+        "moe_pp": 3.1042
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 65455,
+        "den_moe": 2663,
+        "num": 5199,
+        "num_moe": 785,
+        "status": "passes",
+        "pct": 7.94286,
+        "moe_pp": 1.15494
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 166939,
+        "den_moe": 3261,
+        "num": 4063,
+        "num_moe": 567,
+        "status": "passes",
+        "pct": 2.43382,
+        "moe_pp": 0.3363
+      }
+    },
+    "34007": {
+      "Under 1.00 of poverty threshold": {
+        "den": 33242,
+        "den_moe": 1855,
+        "num": 5844,
+        "num_moe": 731,
+        "status": "passes",
+        "pct": 17.58017,
+        "moe_pp": 1.96807
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 12944,
+        "den_moe": 1328,
+        "num": 2088,
+        "num_moe": 516,
+        "status": "passes",
+        "pct": 16.13103,
+        "moe_pp": 3.62663
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 22563,
+        "den_moe": 1581,
+        "num": 4488,
+        "num_moe": 705,
+        "status": "passes",
+        "pct": 19.89097,
+        "moe_pp": 2.7965
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 85320,
+        "den_moe": 3014,
+        "num": 10120,
+        "num_moe": 1185,
+        "status": "passes",
+        "pct": 11.86123,
+        "moe_pp": 1.32418
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 157489,
+        "den_moe": 2865,
+        "num": 5243,
+        "num_moe": 780,
+        "status": "passes",
+        "pct": 3.32912,
+        "moe_pp": 0.49156
+      }
+    },
+    "34015": {
+      "Under 1.00 of poverty threshold": {
+        "den": 13217,
+        "den_moe": 1003,
+        "num": 1744,
+        "num_moe": 406,
+        "status": "passes",
+        "pct": 13.19513,
+        "moe_pp": 2.90401
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 5356,
+        "den_moe": 780,
+        "num": 731,
+        "num_moe": 279,
+        "status": "passes",
+        "pct": 13.64824,
+        "moe_pp": 4.815
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 10052,
+        "den_moe": 1223,
+        "num": 1508,
+        "num_moe": 421,
+        "status": "passes",
+        "pct": 15.00199,
+        "moe_pp": 3.76957
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 43775,
+        "den_moe": 2151,
+        "num": 3760,
+        "num_moe": 621,
+        "status": "passes",
+        "pct": 8.58938,
+        "moe_pp": 1.35438
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 108938,
+        "den_moe": 2795,
+        "num": 3147,
+        "num_moe": 630,
+        "status": "passes",
+        "pct": 2.8888,
+        "moe_pp": 0.57354
+      }
+    },
+    "34021": {
+      "Under 1.00 of poverty threshold": {
+        "den": 20779,
+        "den_moe": 1838,
+        "num": 4983,
+        "num_moe": 825,
+        "status": "passes",
+        "pct": 23.98094,
+        "moe_pp": 3.35621
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 8309,
+        "den_moe": 1038,
+        "num": 2276,
+        "num_moe": 473,
+        "status": "passes",
+        "pct": 27.39198,
+        "moe_pp": 4.54932
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 16862,
+        "den_moe": 1733,
+        "num": 6015,
+        "num_moe": 1112,
+        "status": "passes",
+        "pct": 35.67193,
+        "moe_pp": 5.48171
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 47760,
+        "den_moe": 3027,
+        "num": 7312,
+        "num_moe": 1108,
+        "status": "passes",
+        "pct": 15.30988,
+        "moe_pp": 2.10726
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 126983,
+        "den_moe": 2828,
+        "num": 4036,
+        "num_moe": 772,
+        "status": "passes",
+        "pct": 3.17838,
+        "moe_pp": 0.60382
+      }
+    },
+    "42017": {
+      "Under 1.00 of poverty threshold": {
+        "den": 21303,
+        "den_moe": 1537,
+        "num": 3537,
+        "num_moe": 699,
+        "status": "passes",
+        "pct": 16.6033,
+        "moe_pp": 3.05474
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 8784,
+        "den_moe": 1061,
+        "num": 1057,
+        "num_moe": 412,
+        "status": "passes",
+        "pct": 12.03324,
+        "moe_pp": 4.45946
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 18007,
+        "den_moe": 1586,
+        "num": 2667,
+        "num_moe": 587,
+        "status": "passes",
+        "pct": 14.81091,
+        "moe_pp": 2.98745
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 83125,
+        "den_moe": 2916,
+        "num": 7555,
+        "num_moe": 971,
+        "status": "passes",
+        "pct": 9.08872,
+        "moe_pp": 1.12377
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 243297,
+        "den_moe": 3236,
+        "num": 6904,
+        "num_moe": 824,
+        "status": "passes",
+        "pct": 2.83768,
+        "moe_pp": 0.33657
+      }
+    },
+    "42029": {
+      "Under 1.00 of poverty threshold": {
+        "den": 17841,
+        "den_moe": 1380,
+        "num": 2409,
+        "num_moe": 542,
+        "status": "passes",
+        "pct": 13.50261,
+        "moe_pp": 2.85277
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 8309,
+        "den_moe": 1094,
+        "num": 1283,
+        "num_moe": 336,
+        "status": "passes",
+        "pct": 15.44109,
+        "moe_pp": 3.49559
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 14472,
+        "den_moe": 1508,
+        "num": 2345,
+        "num_moe": 652,
+        "status": "passes",
+        "pct": 16.2037,
+        "moe_pp": 4.17689
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 61811,
+        "den_moe": 2427,
+        "num": 6051,
+        "num_moe": 817,
+        "status": "passes",
+        "pct": 9.78952,
+        "moe_pp": 1.26465
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 211808,
+        "den_moe": 2471,
+        "num": 5362,
+        "num_moe": 861,
+        "status": "passes",
+        "pct": 2.53154,
+        "moe_pp": 0.40543
+      }
+    },
+    "42045": {
+      "Under 1.00 of poverty threshold": {
+        "den": 30550,
+        "den_moe": 1889,
+        "num": 3652,
+        "num_moe": 507,
+        "status": "passes",
+        "pct": 11.95417,
+        "moe_pp": 1.48588
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 11874,
+        "den_moe": 1237,
+        "num": 1191,
+        "num_moe": 322,
+        "status": "passes",
+        "pct": 10.03032,
+        "moe_pp": 2.5024
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 24186,
+        "den_moe": 1670,
+        "num": 3322,
+        "num_moe": 776,
+        "status": "passes",
+        "pct": 13.73522,
+        "moe_pp": 3.0651
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 85244,
+        "den_moe": 2697,
+        "num": 7572,
+        "num_moe": 944,
+        "status": "passes",
+        "pct": 8.88274,
+        "moe_pp": 1.07116
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 175041,
+        "den_moe": 3147,
+        "num": 5144,
+        "num_moe": 617,
+        "status": "passes",
+        "pct": 2.93874,
+        "moe_pp": 0.34851
+      }
+    },
+    "42091": {
+      "Under 1.00 of poverty threshold": {
+        "den": 28395,
+        "den_moe": 1980,
+        "num": 4919,
+        "num_moe": 791,
+        "status": "passes",
+        "pct": 17.32347,
+        "moe_pp": 2.51016
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 13113,
+        "den_moe": 1511,
+        "num": 1849,
+        "num_moe": 486,
+        "status": "passes",
+        "pct": 14.10051,
+        "moe_pp": 3.33111
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 25231,
+        "den_moe": 1828,
+        "num": 3838,
+        "num_moe": 759,
+        "status": "passes",
+        "pct": 15.21145,
+        "moe_pp": 2.79906
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 105098,
+        "den_moe": 3837,
+        "num": 8361,
+        "num_moe": 829,
+        "status": "passes",
+        "pct": 7.95543,
+        "moe_pp": 0.73337
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 324992,
+        "den_moe": 4077,
+        "num": 7516,
+        "num_moe": 949,
+        "status": "passes",
+        "pct": 2.31267,
+        "moe_pp": 0.29056
+      }
+    },
+    "42101": {
+      "Under 1.00 of poverty threshold": {
+        "den": 180993,
+        "den_moe": 6350,
+        "num": 23551,
+        "num_moe": 2215,
+        "status": "passes",
+        "pct": 13.01211,
+        "moe_pp": 1.13547
+      },
+      "1.00 to 1.37 of poverty threshold": {
+        "den": 60063,
+        "den_moe": 3173,
+        "num": 8502,
+        "num_moe": 1322,
+        "status": "passes",
+        "pct": 14.15514,
+        "moe_pp": 2.0701
+      },
+      "1.38 to 1.99 of poverty threshold": {
+        "den": 99754,
+        "den_moe": 3996,
+        "num": 14354,
+        "num_moe": 1816,
+        "status": "passes",
+        "pct": 14.3894,
+        "moe_pp": 1.72681
+      },
+      "2.00 to 3.99 of poverty threshold": {
+        "den": 271646,
+        "den_moe": 6191,
+        "num": 29848,
+        "num_moe": 2180,
+        "status": "passes",
+        "pct": 10.98783,
+        "moe_pp": 0.76244
+      },
+      "4.00 of poverty threshold and over": {
+        "den": 350817,
+        "den_moe": 6325,
+        "num": 16126,
+        "num_moe": 1634,
+        "status": "passes",
+        "pct": 4.5967,
+        "moe_pp": 0.45834
+      }
+    }
+  }
+}

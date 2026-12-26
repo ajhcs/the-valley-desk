@@ -1,6 +1,8 @@
 {
  "about": "Reviewed comparison rules for the Commons. Each published value has a scope (who or what is counted), a unit class and a period kind. src/data/commons-validity.ts applies these with the geography boundaries in geography.json and the release combinations in releases.json, and every view withholds an operation the data cannot support with a one-line reason.",
  "scopes": {
+  "public-water-system": "Whole public water systems listed for each county served. Systems can repeat across counties and populations can overlap.",
+  "health-service-area": "CDC modeled categories for a Health Service Area. Multiple county labels can select the same area.",
   "population": "Residents of a geography, as the publisher counts or estimates them.",
   "households": "Households in a geography.",
   "area": "A characteristic of a place, such as an index score or a store count, not a count of its residents.",
@@ -304,7 +306,7 @@
    "period_kind": "calendar-year"
   },
   "regional:nj-respiratory-ed-county-nssp": {
-   "scope": "population",
+   "scope": "health-service-area",
    "period_kind": "week"
   },
   "regional:nj-respiratory-lab-county": {
@@ -408,11 +410,11 @@
    "period_kind": "calendar-year"
   },
   "regional:sdwa-drinking-water-county": {
-   "scope": "area",
-   "period_kind": "calendar-year"
+   "scope": "public-water-system",
+   "period_kind": "release-snapshot"
   },
   "regional:sdwa-drinking-water-systems": {
-   "scope": "site",
+   "scope": "public-water-system",
    "period_kind": "release-snapshot"
   },
   "regional:wqp-water-quality-results": {

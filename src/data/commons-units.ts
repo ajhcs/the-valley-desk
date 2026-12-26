@@ -185,3 +185,24 @@ export function observationValue(value: number, { unit, factor }: ReturnType<typ
   if (unit === "years") return concise.format(scaled) + " years";
   return (unit === "ratio" ? String(scaled) : full.format(scaled)) + (unit ? " " + unit : "");
 }
+
+// County is a lookup key in these releases. Preserve every source row and expose
+// the separate identity needed to count systems or trace a surveillance series.
+export const waterSites = "regional:sdwa-drinking-water-systems";
+export const waterCounty = "regional:sdwa-drinking-water-county";
+export const respiratoryAreas = "regional:nj-respiratory-ed-county-nssp";
+
+export function reportingUnit(dataset: string) {
+  if (dataset === waterCounty || dataset === waterSites) return {
+    unit: "public-water-system", county_role: "served", county_sum_valid: false,
+    identity: "PWSID", system_dataset: waterSites, unique_residents_available: false,
+    note: "Systems appear in every listed county they serve. Count each PWSID once. Full system populations can overlap and cannot establish a unique resident count.",
+  };
+  if (dataset === respiratoryAreas) return {
+    unit: "health-service-area", county_role: "lookup", county_sum_valid: false,
+    identity: ["health_service_area", "period", "measure_id"],
+    county_to_area: { "34005": "23", "34007": "23", "34015": "23", "34021": "126" },
+    note: "Burlington, Camden and Gloucester select Health Service Area 23. Mercer selects area 126. Each area has one modeled category per measure and week. CDC supplied no usable values for the five Pennsylvania counties.",
+  };
+  return undefined;
+}

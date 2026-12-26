@@ -1,0 +1,8 @@
+{
+  "hospitals": {
+    "sql": "select r.subject_id id, h.county_fips county, h.status, h.type, (select cast(json_extract(b.fields,'$.statistics.\"Number of Beds\"') as int) from commons_records b where b.subject_id=r.subject_id and b.source_id='cms-hospital-utilization-2024' and b.record_type='hospital-cost-report-utilization' and json_extract(b.fields,'$.release_year')=2024 limit 1) beds, (select b.period_end from commons_records b where b.subject_id=r.subject_id and b.source_id='cms-hospital-utilization-2024' and b.record_type='hospital-cost-report-utilization' limit 1) beds_on, max(r.source_url) url, max(json_extract(r.fields,'$.publisher_release')) release, json_group_object(json_extract(r.fields,'$.measure_id'), json_object('v', json_extract(r.fields,'$.value'), 'n', nullif(json_extract(r.fields,'$.source_details.Sample'),'Not Available'), 'f', json_extract(r.fields,'$.footnotes[0]'), 'from', r.period_start, 'to', r.period_end, 'rec', r.source_record_id)) m from commons_records r join lab.hospitals h on h.id=r.subject_id where r.record_type='hospital-timely-care' and r.source_id='cms-hospital-timely-care-2026-11' and json_extract(r.fields,'$.measure_id') in ('EDV','OP_18a','OP_18b','OP_18c','OP_18d','OP_22') group by r.subject_id order by r.subject_id"
+  },
+  "sources": {
+    "sql": "select title, publisher, url, attribution, loaded from commons_sources where active=1 and source_id in ('cms-hospital-timely-care-2026-11','cms-hospital-utilization-2024') order by source_id"
+  }
+}

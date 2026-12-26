@@ -1,0 +1,17 @@
+{
+  "contracts": {
+    "sql": "select p.record_id rid, p.entity_id e, json_extract(r.fields,'$.pharmacy_id') k, p.begin_date b, p.end_date x, p.status u, p.contract_id c, json_extract(r.fields,'$.id_340b') i from lab.contract_pharmacies p join commons_records r on r.id=p.record_id where r.source_id in ('hrsa-340b-hospitals','hrsa-340b-other-entities') and p.status<>'future' and not (p.status='ended' and p.end_date<=p.begin_date) order by e,k,b"
+  },
+  "pharmacies": {
+    "sql": "with own as (select j.value n, coalesce((select json_extract(o.value,'$.owner') from json_each(json_extract(r.fields,'$.ownership_history')) o where json_extract(o.value,'$.from') is not null and json_extract(o.value,'$.to') is null), json_extract(r.fields,'$.parent_company')) owner, (select max(json_extract(o.value,'$.to')) from json_each(json_extract(r.fields,'$.ownership_history')) o where not exists (select 1 from json_each(json_extract(r.fields,'$.ownership_history')) c where json_extract(c.value,'$.to') is null)) until from commons_records r, json_each(json_extract(r.fields,'$.filed_names')) j where r.record_type='340b-pharmacy-parent') select x.*, own.owner, own.until from (select json_extract(r.fields,'$.pharmacy_id') k, max(p.pharmacy) p, max(p.street) s, max(json_extract(r.fields,'$.pharmacy_address_other_line_as_reported')) o, max(p.city) c, max(p.state) st, max(substr(p.zip,1,5)) z from lab.contract_pharmacies p join commons_records r on r.id=p.record_id where r.source_id in ('hrsa-340b-hospitals','hrsa-340b-other-entities') group by 1) x left join own on own.n=x.p"
+  },
+  "hospitals": {
+    "sql": "select h.id, h.county, h.status_340b st, (select json_group_array(json_array(json_extract(j.value,'$.start'),json_extract(j.value,'$.end'))) from commons_entities e, json_each(json_extract(e.body,'$.registrations')) j where e.kind='340b-entity' and e.id=h.id) reg from lab.hospitals h where h.status_340b='participating' or h.id in (select entity_id from lab.contract_pharmacies) order by h.id"
+  },
+  "source": {
+    "sql": "select source_id, title, publisher, url, attribution, (select max(json_extract(fields,'$.snapshot_date')) from commons_records r where r.record_type='340b-registration' and r.source_id=commons_sources.source_id) as_of from commons_sources where source_id in ('hrsa-340b-hospitals','hrsa-340b-other-entities') order by source_id"
+  },
+  "closed": {
+    "sql": "select distinct json_extract(r.fields,'$.pharmacy_id') k, (select min(json_extract(b.value,'$.published')) from json_each(json_extract(s.fields,'$.store_status_basis')) b) d from commons_records s join commons_records r on r.record_type='340b-contract-pharmacy' and json_extract(r.fields,'$.contract_id')=json_extract(s.fields,'$.contract_id') where s.record_type='340b-contract-pharmacy-status' and json_extract(s.fields,'$.store_status') like 'closed%'"
+  }
+}

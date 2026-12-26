@@ -1,0 +1,14 @@
+{
+  "cause": {
+    "sql": "select substr(o.other,1,instr(o.other||' · ',' · ')-1) c, substr(o.geo_id,25) d, cast(o.period as integer) y, max(case when o.measure_id like '%/count-of-deaths' then o.value end) n, max(case when o.measure_id like '%/age-adjusted-mortality-rate%' then o.value end) r, max(o.suppressed) w, max(o.other like '%Preliminary%') p, (select u.value from observations u where u.measure_id='philadelphia-district-coverage/districts-unreliable' and u.geo_id='county:42101' and u.period=o.period and u.other=substr(o.other,1,instr(o.other||' · ',' · ')-1)||' · Age-adjusted death rate') u from observations o where o.measure_id in ('philadelphia-vital-mortality/count-of-deaths','philadelphia-vital-mortality/age-adjusted-mortality-rate-per-100k') and o.geo_id like 'planning-district:42101-%' and o.sex='All sexes' and o.race='All races/ethnicities' and o.age='All ages' group by 1,2,3 order by 1,2,3"
+  },
+  "held": {
+    "sql": "select substr(other,1,instr(other||' · ',' · ')-1) c, cast(period as integer) y, sum(value is not null) n, count(*) of from observations where measure_id='philadelphia-vital-mortality/age-adjusted-mortality-rate-per-100k' and geo_id like 'planning-district:42101-%' and sex='All sexes' and race='All races/ethnicities' and age='All ages' group by 1,2"
+  },
+  "source": {
+    "sql": "select id, title, publisher, source_url, notice, source_updated from datasets where id in ('regional:philadelphia-vital-mortality','regional:philadelphia-vital-citywide') order by id desc"
+  },
+  "whole": {
+    "sql": "select other c, cast(period as integer) y, max(case when measure_id='philadelphia-vital-citywide/count-of-deaths' then value end) n, max(case when measure_id='philadelphia-vital-citywide/age-adjusted-mortality-rate-per-100k' then value end) r, max(marks like '%preliminary%') p, max(measure_id='philadelphia-vital-citywide/age-adjusted-mortality-rate-per-100k' and marks like '%unreliable%') u from observations where measure_id in ('philadelphia-vital-citywide/count-of-deaths','philadelphia-vital-citywide/age-adjusted-mortality-rate-per-100k') and geo_id='county:42101' and sex='' and race='' and age='' and other in (select distinct substr(o.other,1,instr(o.other||' · ',' · ')-1) from observations o where o.measure_id='philadelphia-vital-mortality/count-of-deaths' and o.geo_id like 'planning-district:42101-%') group by 1,2 order by 1,2"
+  }
+}

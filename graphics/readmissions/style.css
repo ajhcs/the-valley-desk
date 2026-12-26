@@ -1,0 +1,68 @@
+/* A stay ends, the patient goes out, and some come back: every result is a line that leaves the hospital wall and turns round.
+   Ink is what came back, rust the part above the expected range, blue the part short of it, stone the range itself. */
+html { background: var(--paper); scroll-padding: 24px 0 72px; } body { overflow-x: hidden; }
+#app { --m: 40px; --k-margin: var(--m); --more: var(--viz-2); --fewer: var(--viz-1); --range: light-dark(#e7e2d6, #2f3138); --post: light-dark(#a69f90, #747782); position: relative; width: 100%; max-width: none; margin: 0; padding: 0 0 72px; -webkit-tap-highlight-color: transparent; }
+#head { display: grid; grid-template: "h key" auto "ask key" auto "scope key" auto "said key" auto / minmax(0, 1fr) auto; gap: 0 48px; padding: 40px var(--m) 22px; } h1 { grid-area: h; } #ask { grid-area: ask; } #scope { grid-area: scope; } #said { grid-area: said; }
+h1 { font-size: var(--t-4); letter-spacing: -.025em; line-height: 1.16; }
+#ask { margin-top: 14px; font-size: var(--t-3); font-weight: 600; line-height: 1.55; letter-spacing: -.012em; } #ask .k-word { color: var(--accent); }
+#scope .years { display: block; margin-top: 4px; font-weight: 500; }
+#scope .k-word { font-weight: 600; color: var(--accent); } #scope { margin-top: 12px; max-width: none; text-wrap: pretty; font-size: var(--t-1); line-height: 1.5; }
+#said:empty { display: none; } #said.all { display: block; min-height: 24px; } #said { display: grid; gap: 4px 24px; grid-template-columns: repeat(5, auto); justify-content: start; margin-top: 16px; font-size: var(--t-2); line-height: 24px; font-variant-numeric: tabular-nums; }
+#said b { font-weight: 600; } .fr { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; } #said.all .fr { display: flex; gap: 0 20px; white-space: nowrap; } .phone #said.all .fr { white-space: normal; } #app:not(.phone, .narrow) #said:not(.all) { grid-column: 1 / -1; } #app:not(.phone, .narrow) #said:not(.all) ~ #key { grid-row: 1 / 4; } .c1 > b { color: var(--more); } .c-1 > b { color: var(--fewer); }
+
+#key { display: flex; flex-wrap: wrap; gap: 0 26px; align-items: center; font-size: var(--t-1); grid-area: key; }
+#app:not(.phone, .narrow) #key { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; align-self: start; padding-top: 6px; } #app:not(.phone, .narrow) #key > * { min-height: 32px; } #key svg { width: 46px; } #key .still svg[width="14"] { width: 14px; margin: 0 16px; }
+#key button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; } #key .still { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+#app:not(.phone, .narrow) #key [data-show="all"] { padding-left: 54px; } #key button span { text-decoration: underline 1px; text-underline-offset: .3em; } #key button[aria-pressed="true"] { font-weight: 600; } #key button[aria-pressed="true"] span { text-decoration-thickness: 2px; } #key button:hover span { text-decoration-thickness: 2px; }
+#key button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; } #key svg { flex: none; overflow: visible; }
+
+#plot { position: relative; } #axis { position: relative; height: 46px; font-size: var(--t-1); line-height: 18px; }
+#axis > * { position: absolute; white-space: nowrap; } #axis .t { bottom: 4px; transform: translateX(-50%); } #axis .n { bottom: 24px; font-weight: 600; } #axis .r { bottom: 4px; text-align: right; font-weight: 600; } #axis .r.two { white-space: normal; } #axis .y { font-weight: 400; } #axis .y.now { font-weight: 600; }
+#lanes { position: relative; } #grid { position: absolute; inset: 0; pointer-events: none; } #grid i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--viz-grid); }
+
+.lane { scroll-margin: 12px 0 76px; position: absolute; left: 0; top: 0; width: 100%; } .lane svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.hit { all: unset; position: absolute; inset: 0 calc(var(--m) - 10px); cursor: pointer; } .hit:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 3px; z-index: 3; }
+.lane.on { z-index: 2; } .moving .lane.on { background: var(--paper); } .moving .lane:is(.up, .down) { z-index: 1; }
+/* Small words wait until the lanes have arrived. */
+.big, .acts { transition: opacity .16s; } .moving .big { opacity: 0; transition: none; } .fly .lane > :not(svg), .fly .block { opacity: 0; } .fly .lane.on { background: none; } .lane > span { transition: opacity .16s; }
+.lane.at .hit { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.lane > span { position: absolute; top: 0; white-space: nowrap; pointer-events: none; font-size: var(--t-1); line-height: 18px; }
+.lane:is(.up, .down) .rate, .lane.on > span { font-weight: 600; } .lane.pin > .label { font-weight: 600; }
+.lane.up .rate, .lane.up .gap { color: var(--more); } .lane.down .rate, .lane.down .gap { color: var(--fewer); }
+.lane :is(.rate, .gap, .was, .of) { text-align: right; } .lane > .was.c1 { color: var(--more); } .lane > .was.c-1 { color: var(--fewer); } .lane.on > .was { font-weight: 400; } .lane.up .gap, .lane.down .gap { font-weight: 600; }
+.lane.on > :is(.label, .rate, .gap, .was, .of) { font-size: var(--t-2); line-height: 22px; } .lane > .fig { font-size: var(--t-3); line-height: 28px; font-weight: 600; letter-spacing: -.02em; } .up .fig { color: var(--more); } .down .fig { color: var(--fewer); } .of button { pointer-events: auto; font-weight: 600; }
+.hit[aria-disabled] { cursor: default; } .lane.pin.at .hit { background: none; }
+.lane.on > .label { white-space: normal; }
+.big { z-index: 4; position: absolute; pointer-events: none; font-size: var(--t-1); line-height: 18px; inset: 0; } .big > * { position: absolute; white-space: nowrap; } .big .acts { display: grid; justify-items: end; gap: 6px; pointer-events: auto; }
+.big .ex { font-weight: 600; } .big > span, .lane > .fig { background: var(--paper); }
+.range { fill: var(--range); } .post { stroke: var(--post); stroke-width: 1; } .ex-line { stroke: var(--text); stroke-width: 1.5; } .on .ex-line { stroke-width: 2.5; }
+.out, .back { fill: none; stroke: var(--text); stroke-width: 1; } .out { stroke: var(--post); } .back { stroke-width: 1.75; } .over { fill: none; stroke: var(--more); stroke-width: 3; stroke-linecap: butt; } .under { fill: none; stroke: var(--fewer); stroke-width: 3; } .short { fill: none; stroke: var(--fewer); stroke-width: 2; stroke-dasharray: 2 4; }
+.wall { stroke: var(--text); stroke-width: 4; } .leaf { stroke: var(--text); stroke-width: 4; } .swing { fill: none; stroke: var(--post); stroke-width: 1; } .tip { fill: none; stroke: var(--text); stroke-width: 1.5; } .cap { fill: none; stroke: var(--text); stroke-width: 1.5; } .cap.hot { stroke-width: 3; stroke: var(--accent); }
+.nil { fill: none; stroke: var(--field); stroke-width: 1.25; }
+
+.block { all: unset; box-sizing: border-box; position: absolute; left: var(--m); top: 0; cursor: pointer; font-size: var(--t-2); font-weight: 600; line-height: 20px; } .block small { display: block; font-size: var(--t-1); font-weight: 400; line-height: 17px; }
+.block:hover b { text-decoration: underline 1.5px; text-underline-offset: .25em; } .block b { font-weight: 600; } .block:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.block.note { font-size: var(--t-1); line-height: 18px; cursor: default; } .block.note:hover b { text-decoration: none; } .block .sub { font-size: var(--t-1); font-weight: 400; }
+
+#field { display: none; } .whole #field { display: block; position: absolute; inset: 0 0 auto; z-index: 1; } .whole #axis { display: none; } .whole #lanes { pointer-events: none; } .whole .lane { z-index: 2; }
+#field .inner { position: relative; } #field svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#field .ex { fill: none; stroke: var(--text); stroke-width: 1; } #field .quiet { fill: none; stroke: var(--field); stroke-width: 1; } #field .back { stroke-width: 1.25; } #field :is(.over, .under) { stroke-width: 2.5; } #field .walls { fill: none; stroke: var(--text); stroke-width: 2; }
+.cell { all: unset; position: absolute; cursor: pointer; } .cell.lit { box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: 2px; } .cell:focus-visible { outline: 2px solid var(--accent); z-index: 1; }
+#field .tops { position: sticky; top: 0; z-index: 3; background: var(--paper); font-size: .75rem; line-height: 14px; } #field .tops > * { all: unset; box-sizing: border-box; position: absolute; bottom: 4px; } #field .tops button { cursor: pointer; letter-spacing: -.035em; }
+#field .tops.up button { display: flex; align-items: center; } .tops.up button span { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 98px; letter-spacing: -.01em; }
+#field .tops .says { font-size: var(--t-1); line-height: 16px; }
+#field .names { position: sticky; left: 0; margin-top: 6px; z-index: 2; width: max-content; font-size: var(--t-1); line-height: 1; } #field .names button { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; cursor: pointer; white-space: nowrap; }
+#field :is(.tops, .names) button:hover span, #field .lit span { text-decoration: underline 1.5px; text-underline-offset: .25em; } #field .lit span { font-weight: 600; text-decoration: none; } #field :is(.tops, .names) button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.phone.whole #field { position: relative; overflow-x: auto; overscroll-behavior-x: contain; } .phone #field .names { background: var(--paper); } .phone #field .names button { white-space: normal; line-height: 15px; }
+.pick { width: 31rem; } .pick .k-row { justify-content: space-between; } .pick .k-row > span:last-child { flex: none; font-weight: 400; font-size: var(--t-1); color: var(--text); text-align: right; } .pick .k-row small { display: block; font-size: var(--t-1); font-weight: 400; color: var(--text); } .pick .none { padding: 10px 20px; }
+
+.phone .lane.on > .was { font-size: var(--t-1); line-height: 18px; } .phone { --m: 20px; } .phone #head { display: block; padding-top: 14px; } .phone h1 { font-size: var(--t-3); } .phone #ask { font-size: var(--t-2); line-height: 1.9; margin-top: 6px; } .phone #scope { margin-top: 6px; } .phone #said { margin-top: 10px; } .phone #said:not(.all) { display: block; } .phone #said .fr { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: var(--t-1); } .phone #said .fr + .fr { margin-top: 6px; } .phone #said .fn { flex-basis: 100%; font-size: var(--t-2); } .phone #said.all:empty { display: none; }
+.phone :is(.lane > span, .block, .big button) { background: var(--paper); } .phone .big button { position: absolute; pointer-events: auto; } .phone .big .acts { display: flex; gap: 18px; } .phone .big .acts button { position: relative; } .phone .big button::after { content: ""; position: absolute; inset: -11px -7px; }
+.phone #key { padding-top: 10px; gap: 0 18px; } .phone #key .still { min-height: 28px; }
+.narrow #head { grid-template: "h" auto "ask" auto "scope" auto "said" auto "key" auto / minmax(0, 1fr); padding: 26px var(--m) 12px; } .narrow #key { margin-top: 10px; } .phone #head { padding-bottom: 8px; }
+@media (forced-colors: active) { .range { fill: GrayText; } .out, .back, .wall, .over, .under { stroke: CanvasText; } }
+@media (max-width: 430px) {
+  .phone #axis:has(#order) { height: 80px; }
+  .phone #axis:has(#order) .n { bottom: 56px; }
+  .phone .big .acts { gap: 14px; }
+}

@@ -6,6 +6,8 @@ The public site is server-rendered by the Cloudflare Worker. Projects come from 
 
 AI assistants can search the directory through a public, read-only MCP server at `/mcp`, with setup steps at `/discover/connect`. It reuses the directory's own read path, so removals and the fail-closed check apply unchanged. See [the operating notes](ops/assistant-access/README.md) and [the ChatGPT app package](ops/chatgpt-app/README.md).
 
+The [Data Commons](docs/COMMONS-EDITIONS.md) serves dated comparisons at `/discover/data/graphics` and reproducible research answers at `/discover/data/answers`. The `find_editions` tool, OpenAPI and the JSON catalogs link to the same dated evidence. For live queries and refreshes, see the [regional data operating notes](ops/regional-commons.md).
+
 The public [impact and support guide](ops/impact-support.md) covers directory counts, traffic reporting, cost estimates, funding reconciliation, Stripe configuration and institutional requests for `/impact` and `/support`.
 
 ## Historical editorial runtime

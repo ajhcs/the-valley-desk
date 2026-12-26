@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 // @ts-expect-error The build helper is plain JavaScript.
 import { buildDrawings } from "./scripts/drawings/build.mjs";
+// @ts-expect-error The build helper is plain JavaScript.
+import { buildGraphics } from "./scripts/graphics/build.mjs";
 import { filingNames } from "./scripts/filing-index/names.ts";
 
 export default defineConfig({
@@ -17,6 +19,14 @@ export default defineConfig({
     apply: "build",
     async generateBundle() {
       for (const { name, source } of await buildDrawings() as { name: string; source: string }[]) this.emitFile({ type: "asset", fileName: name, source });
+    },
+  }, {
+    name: "commons-graphics",
+    apply: "build",
+    async generateBundle() {
+      for (const { name, source } of await buildGraphics() as { name: string; source: string }[]) {
+        this.emitFile({ type: "asset", fileName: name, source });
+      }
     },
   }, {
     name: "worker-provided-editorial-catalog",

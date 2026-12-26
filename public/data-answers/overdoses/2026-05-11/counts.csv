@@ -1,0 +1,4 @@
+record_id,evidence_through,place,population,year,count,unit,change_count,change_percent,status,direction,ref,url
+philadelphia-unintentional-overdose-2024@2026-05-11,2026-05-11,Philadelphia PA,Unintentional drug overdose deaths occurring in Philadelphia,2022,1413,deaths,,,reported,,annual,https://www.substanceusephilly.com/s/2022_2023-SUPHR-Annual-Surveillance-Report_final.pdf#page=30
+philadelphia-unintentional-overdose-2024@2026-05-11,2026-05-11,Philadelphia PA,Unintentional drug overdose deaths occurring in Philadelphia,2023,1310,deaths,-103,-7.3,reported,decrease,annual,https://www.substanceusephilly.com/s/2022_2023-SUPHR-Annual-Surveillance-Report_final.pdf#page=30
+philadelphia-unintentional-overdose-2024@2026-05-11,2026-05-11,Philadelphia PA,Unintentional drug overdose deaths occurring in Philadelphia,2024,1069,deaths,-241,-18.4,reported,decrease,follow-up,https://www.phila.gov/2026-05-11-unintentional-drug-overdose-fatalities-in-philadelphia-in-2024/

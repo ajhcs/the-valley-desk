@@ -43,13 +43,26 @@ export function interpretQuestion(query: string, nav: DirectoryNav) {
     const value = nav.publications ? entry.id : entry.name;
     if (!research.getAll("institution").includes(value)) research.append("institution", value);
   }
-  const located = counties.filter(({ name }) => {
+  const located = counties.filter(({ name, fips }) => {
     const pattern = new RegExp(`\\b${name.toLowerCase()}(?: county)?\\b`, "g");
     if (subject.search(pattern) < 0) return false;
-    subject = subject.replace(pattern, " ");
+    const state = fips.startsWith("42") ? "pa|pennsylvania" : "nj|new jersey";
+    const location = new RegExp(`(?:fips ${fips} )?${pattern.source}(?: (?:in )?(?:${state})\\b)?(?: fips ${fips}\\b)?`, "g");
+    subject = subject.replace(location, " ");
     research.append("county", name.toLowerCase());
     return true;
   });
+  // For trial searches, a ZIP following a county or an explicit ZIP label
+  // belongs in the site filter. Preserve other numbers as literal topic terms.
+  if (research.get("kind") === "study" && (subject.match(/\b\d{5}\b/g) ?? []).length === 1) {
+    const afterCounty = located.some(c => new RegExp(`\\b${c.name}(?: county)?(?: (?:nj|new jersey|pa|pennsylvania))? \\d{5}\\b`, "i").test(normalize(query)));
+    const pattern = afterCounty ? /\b(\d{5})\b/ : /\bzip(?: code)? (\d{5})\b/;
+    const zip = pattern.exec(subject)?.[1];
+    if (zip) {
+      research.set("site", zip);
+      subject = subject.replace(pattern, " ");
+    }
+  }
   if (subject.search(latestWords) !== -1) {
     research.set("sort", "activity");
     subject = subject.replace(latestWords, " ");
@@ -68,5 +81,5 @@ export function interpretQuestion(query: string, nav: DirectoryNav) {
   const period = years.length === 1 ? years[0] : undefined;
   const terms = topic.filter((word) => word !== period);
   return { text: terms.join(" "), terms, period, counties: located, researchPath, alternatives, unavailable,
-    researchFirst: matchedKinds.length > 0 || research.has("institution") };
+    explicitKind: matchedKinds.length > 0, researchFirst: matchedKinds.length > 0 || research.has("institution") };
 }

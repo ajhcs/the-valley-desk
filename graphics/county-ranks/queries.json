@@ -1,0 +1,29 @@
+{
+  "values": {
+    "sql": [
+      "select substr(o.measure_id,29) m, o.geo_id g, case when o.suppressed=0 then o.value end v, case when o.suppressed=0 then o.low end lo, case when o.suppressed=0 then o.high end hi, o.suppressed s, o.marks like '%modeled%' k",
+      "from observations o where o.measure_id in (select 'county-health-rankings-2025/' || value from json_each('[\"v001\", \"v036\", \"v037\", \"v042\", \"v002\", \"v155\", \"v132\", \"v133\", \"v004\", \"v062\", \"v088\", \"v005\", \"v050\", \"v085\", \"v136\", \"v067\", \"v137\", \"v125\", \"v124\", \"v166\", \"v181\", \"v069\", \"v168\", \"v023\", \"v044\", \"v024\", \"v135\", \"v140\", \"v171\"]'))",
+      "and (o.geo_id like 'county:%' or o.geo_id in ('state:34','state:42','nation:US')) and sex='' and race='' and age='' and (other='' or other like 'inputs: %' or (o.measure_id like '%/v124' and other like 'flag or category count:%')) order by m,g"
+    ]
+  },
+  "labels": {
+    "sql": "select substr(id,29) m, label from measures where dataset_id='regional:county-health-rankings-2025' and substr(id,29) in ('v001','v036','v037','v042','v002','v155','v132','v133','v004','v062','v088','v005','v050','v085','v136','v067','v137','v125','v124','v166','v181','v069','v168','v023','v044','v024','v135','v140','v171') order by m"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url, notice from datasets where id='regional:county-health-rankings-2025'"
+  },
+  "earlier": {
+    "sql": [
+      "with measures as (select value as code from json_each('[\"v001\", \"v036\", \"v037\", \"v042\", \"v002\", \"v155\", \"v132\", \"v133\", \"v004\", \"v062\", \"v088\", \"v005\", \"v050\", \"v085\", \"v136\", \"v067\", \"v137\", \"v125\", \"v166\", \"v181\", \"v069\", \"v168\", \"v023\", \"v044\", \"v024\", \"v135\", \"v140\", \"v171\"]')),",
+      "history as (",
+      " select code, period p, other like 'trend file%' t, substr(geo_id,8) c,",
+      " case when measure_id like '%-ratio' then 100000.0/nullif(value,0) else value end v, marks,",
+      " row_number() over (partition by code, geo_id, period, other like 'trend file%' order by other desc,measure_id) k",
+      " from measures cross join observations where measure_id in ('county-health-rankings-history/'||code, 'county-health-rankings-history/'||code||'-ratio')",
+      " and geo_id like 'county:%' and value is not null and suppressed=0 and sex='' and age='' and race='' and marks not like '%first used in release 2025%'",
+      "), ranked as (select *,max(t) over(partition by code) trend,count(*) over(partition by code,p,t) nrows from history where k=1 and v is not null)",
+      "select code, p, t, c, v, marks like '%rounded by the publisher%' r, marks like '%new trend starts here%' s, marks like '%measure-change notes%' n, marks like '%differs from the annual release%' d,",
+      " case when marks like 'inputs: %' then substr(marks, 9, instr(marks||' ·', ' ·')-9) end i from (select *,dense_rank() over(partition by code order by p desc) recent from ranked where nrows=9 and t=trend) where recent<=11 order by code,p,c"
+    ]
+  }
+}

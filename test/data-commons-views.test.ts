@@ -90,7 +90,9 @@ test("the commons opens on the explorer with its tools, and reads no data to do 
   const response = await get("/discover/data");
   assert.equal(response.headers.get("cache-control"), "public, max-age=300");
   const landing = await response.text();
-  assert.match(landing, /<h1>Data Commons<\/h1>/);
+  assert.match(landing, /<h1>Where is life expectancy highest\?<\/h1>/);
+  assert.match(landing, /class="cx-picked" aria-live="polite">2020–2022/);
+  assert.match(landing, /Open the county table/);
   assert.match(landing, /id="commons-explorer"/);
   assert.match(landing, /<a href="\/discover\/data" aria-current="page"><svg.*?<\/svg>County explorer<\/a>/);
   for (const view of ["comparisons", "measures", "sites"]) assert.match(landing, new RegExp(`<nav class="commons-tabs"[\\s\\S]*?href="/discover/data\\?view=${view}"`));

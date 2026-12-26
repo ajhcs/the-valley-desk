@@ -1,7 +1,8 @@
 """Flat tables for loading, from clinical-studies-extended.jsonl.
 
 usage: python3 export_tables.py RUN_DIR OUT_DIR
-  study-sites.jsonl.gz       one row per study site: id, position, facility, display name, city, ZIP, county, status,
+  study-sites.jsonl.gz       one row per study site: id, position, public facility label, city, ZIP, county, site status,
+                             overall status, registry update and Desk check dates,
                              kind, flags, institution ids (the site's own pair of institution and county)
   condition-names.jsonl.gz   each registry standard condition heading with the typed names sponsors used for it, taken
                              only from studies that list one typed name and one heading (no guessing)
@@ -13,6 +14,9 @@ import gzip
 import json
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ops"))
+from study_records import public_site_name
 
 
 def write(path, rows):
@@ -28,9 +32,15 @@ def main(run, out):
     for line in (Path(run) / "clinical-studies-extended.jsonl").open(encoding="utf-8"):
         row = json.loads(line)
         for position, site in enumerate(row["sites"]):
-            sites.append({"id": row["id"], "position": position, **{k: site[k] for k in (
-                "facility", "display_name", "city", "state", "zip", "county", "status", "kind", "flags", "institution_ids")},
-                "city_published": site.get("city_published"), "match": site["match"]})
+            label = public_site_name(site)
+            # Match evidence can repeat the original label even after the public
+            # display name was replaced with a safe institution name.
+            withhold = label != site["facility"] or label in ("Site not named", "Site name not published")
+            sites.append({"id": row["id"], "position": position, "facility": label, "display_name": label,
+                "overall_status": row["status"], "last_updated": row["last_updated"], "checked": row["checked"],
+                **{k: site[k] for k in (
+                "city", "state", "zip", "county", "status", "kind", "flags", "institution_ids")},
+                "city_published": site.get("city_published"), "match": None if withhold else site["match"]})
         for pair in row["institution_counties"]:
             county, institution = pair.split(":", 1)
             pairs.append({"id": row["id"], "county": county, "institution": institution})

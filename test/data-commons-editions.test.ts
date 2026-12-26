@@ -1,0 +1,251 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import worker from "../worker.js";
+import { buildGraphics } from "../scripts/graphics/build.mjs";
+import { html } from "../src/ingest/public-directory-ui";
+
+const origin = "https://thevalleydesk.org";
+const api = "/api/data/v1/";
+const reader = "/discover/data/";
+const pathname = (url: string) => new URL(url).pathname;
+const sha = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
+const ask = (path: string, method = "GET", enabled = true, assets?: (request: Request) => Response) =>
+  worker.fetch(new Request(new URL(path, origin), { method }), {
+    DIRECTORY_PUBLIC_ENABLED: String(enabled), ASSETS: { fetch: assets ?? (() => new Response(null, { status: 404 })) },
+  }, {});
+
+async function read(path: string, mime: string) {
+  const response = await ask(path);
+  assert.equal(response.status, 200, path);
+  assert.ok(response.headers.get("content-type")?.startsWith(mime), path);
+  return response;
+}
+const json = async (path: string) => (await read(path, "application/json")).json();
+const page = async (path: string) => (await read(path, "text/html")).text();
+
+function dataset(body: string, canonical: string) {
+  assert.ok(body.includes('rel="canonical" href="' + canonical + '"'), canonical);
+  const data = [...body.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)]
+    .map(m => JSON.parse(m[1])).find(item => item["@type"] === "Dataset");
+  assert.equal(data?.url, canonical);
+  assert.ok(data.distribution.length, canonical);
+  return data;
+}
+
+test("reader and API routes honor the directory switch, HEAD and method restrictions without a database", async () => {
+  for (const path of ["graphics", "graphics/emergency-visits", "answers", "answers/overdoses/2025-04-29"]) {
+    for (const root of [api, reader]) {
+      const url = root + path;
+      assert.equal((await ask(url, "GET", false)).status, 404, url);
+      const head = await ask(url, "HEAD");
+      assert.equal(head.status, 200, url);
+      assert.equal(await head.text(), "");
+      assert.equal((await ask(url, "POST")).status, 405, url);
+      if (root === api) {
+        for (const method of ["GET", "OPTIONS"]) {
+          const response = await ask(url, method);
+          assert.equal(response.status, method === "GET" ? 200 : 204);
+          assert.equal(response.headers.get("access-control-allow-origin"), "*");
+          assert.match(response.headers.get("access-control-allow-methods")!, /HEAD/);
+        }
+      }
+    }
+  }
+});
+
+test("a temporary graphics pause leaves research answers, data downloads and the directory switch intact", async () => {
+  let reads = 0;
+  const request = (url: string, method = "GET", enabled = true) =>
+    worker.fetch(new Request(new URL(url, origin), { method }), {
+      DIRECTORY_PUBLIC_ENABLED: String(enabled), COMMONS_GRAPHICS_PAUSED: "true",
+      ASSETS: { fetch: () => { reads++; return new Response("file"); } },
+    }, {});
+  for (const url of [reader + "graphics", reader + "graphics/emergency-visits/2026-12-24/data",
+    api + "graphics/", api + "graphics/emergency-visits", "/graphic-assets/2026-12-24/a.js",
+    "/graphic-resources/2026-12-24/emergency-visits/manifest.json"]) {
+    assert.equal((await request(url, "GET", false)).status, 404);
+    for (const method of ["GET", "HEAD"]) {
+      const r = await request(url, method);
+      assert.equal(r.status, 503, url);
+      assert.equal(r.headers.get("retry-after"), "600");
+      assert.equal(r.headers.get("cache-control"), "no-store");
+      if (method === "HEAD") assert.equal(await r.text(), "");
+      else if (url.startsWith(api)) assert.match((await r.json()).error, /temporarily/);
+      else assert.match(await r.text(), /temporarily/);
+    }
+  }
+  assert.equal(reads, 0);
+  for (const url of [api + "answers", reader + "answers", "/data-answers/overdoses/example.csv"]) {
+    assert.equal((await request(url)).status, 200, url);
+  }
+  assert.equal(reads, 1);
+});
+
+test("malformed paths, dates, filters and oversized or repeated searches cannot select the default edition", async () => {
+  for (const root of [api, reader]) {
+    for (const path of ["graphics/no-such-graphic", "graphics//emergency-visits", "graphics/emergency-visits/extra",
+      "answers//overdoses", "answers/no-such-answer", "answers/overdoses/2026-01-01", "answers/overdoses/2025-04-29/extra"]) {
+      assert.equal((await ask(root + path)).status, 404, root + path);
+    }
+    for (const path of ["graphics?q=a&q=b", "graphics?q=" + "a".repeat(161), "answers/overdoses?as_of=2026-02-31",
+      "answers/overdoses?as_of=2025-05-01&as_of=2026-06-01", "answers/overdoses/2025-04-29?as_of=2026-01-01",
+      "answers/county-coverage?county=99999"]) {
+      assert.equal((await ask(root + path)).status, 400, root + path);
+    }
+    assert.equal((await ask(root + "graphics?q=" + "a".repeat(160))).status, 200);
+    assert.equal((await ask(root + "answers/overdoses?as_of=2000-01-01")).status, 404);
+  }
+  assert.equal((await ask(api + "graphics?topic=care")).status, 400);
+  assert.equal((await ask(api + "graphics/emergency-visits/2026-12-25")).status, 404);
+  assert.equal((await json(api + "graphics?q=unmatched-xyzzy")).total, 0);
+  const selection = await page(reader + "graphics/emergency-visits?hospital=example");
+  assert.match(selection, /Opening comparison/);
+  assert.match(selection, /noindex/);
+});
+
+test("all four answer editions have replayable links, script-free findings and local evidence", async () => {
+  const { questions } = await json(api + "answers");
+  const index = await page(reader + "answers");
+  assert.deepEqual(questions.map((q: any) => q.id).sort(), ["county-coverage", "overdoses", "poverty-insurance"]);
+  const editions = new Set<string>();
+  for (const question of questions) {
+    const latest = await json(question.latest);
+    assert.deepEqual(await json(api + "answers/" + question.id), latest);
+    dataset(await page(question.url), latest.url);
+    assert.ok(index.includes(pathname(latest.url)), latest.url);
+    for (const record of question.editions) {
+      editions.add(record.api);
+      assert.equal(record.api, origin + api + "answers/" + question.id + "/" + record.edition);
+      assert.deepEqual(await json(record.api), record);
+      assert.ok(record.scope && record.source.name && record.source.url && record.answer);
+      const body = await page(record.url);
+      const schema = dataset(body, record.url);
+      const visible = body.split("<body")[1].replace(/<script\b.*?<\/script>/gs, "");
+      assert.match(visible, /<h1\b/);
+      const files = new Set(record.files.map((file: any) => file.url));
+      for (const file of record.files) {
+        assert.equal(file.url, origin + "/data-answers/" + record.id + "/" + record.edition + "/" + file.name);
+        assert.ok(readFileSync("public" + pathname(file.url)).length, file.url);
+      }
+      for (const file of schema.distribution) {
+        assert.ok(files.has(file.contentUrl), file.contentUrl);
+        assert.ok(visible.includes(pathname(file.contentUrl)), file.contentUrl);
+      }
+    }
+  }
+  assert.equal(editions.size, 4);
+  const historic = await json(api + "answers/overdoses?as_of=2025-12-31");
+  assert.equal(historic.edition, "2025-04-29");
+  dataset(await page(reader + "answers/overdoses?as_of=2025-12-31"), historic.url);
+});
+
+test("all 57 opening comparisons agree across the catalog, reader and source page without running JavaScript", async () => {
+  const { total, graphics } = await json(api + "graphics");
+  assert.equal(total, 57);
+  assert.equal(graphics.length, total);
+  assert.equal(new Set(graphics.map((g: any) => g.id)).size, total);
+  const index = await page(reader + "graphics");
+  for (const graphic of graphics) {
+    assert.equal(graphic.api, origin + api + "graphics/" + graphic.id + "/2026-12-24");
+    assert.equal(graphic.url, origin + reader + "graphics/" + graphic.id + "/2026-12-24");
+    assert.ok(index.includes(pathname(graphic.url)), graphic.url);
+    const alias = await page(reader + "graphics/" + graphic.id);
+    assert.equal(dataset(alias, graphic.url).url, graphic.url);
+    assert.deepEqual(await json(api + "graphics/" + graphic.id), graphic);
+    assert.deepEqual(await json(graphic.api), graphic);
+    assert.ok(graphic.scope && graphic.opening_answer && graphic.source.name && graphic.source.url);
+    for (const suffix of ["", "/data"]) {
+      const body = await page(graphic.url + suffix);
+      const schema = dataset(body, graphic.url);
+      assert.equal(schema.identifier, graphic.api);
+      assert.equal(schema.version, graphic.edition);
+      assert.equal(schema.isBasedOn, graphic.source.url);
+      assert.deepEqual(schema.distribution.map((d: any) => d.contentUrl), [graphic.data, graphic.manifest]);
+      const visible = body.split("<body")[1];
+      for (const value of [graphic.title, graphic.opening_answer, graphic.scope, graphic.source.name, graphic.source.url,
+        pathname(graphic.manifest), pathname(graphic.data), pathname(graphic.api)]) {
+        assert.ok(visible.includes(html(value)), graphic.id + " " + value);
+      }
+      assert.equal(body.includes('src="/graphic-assets/2026-12-24/' + graphic.id + '.js"'), !suffix, graphic.id);
+    }
+  }
+});
+
+test("in-memory production manifests account for every public resource, checksum, table and column", async () => {
+  const files = new Map<string, string>();
+  for (const { name, source } of await buildGraphics()) files.set("/" + name, source);
+  const resources = new Set([...files.keys()].filter(key => key.startsWith("/graphic-resources/")));
+  const { graphics } = await json(api + "graphics");
+  for (const graphic of graphics) {
+    for (const ext of ["css", "js"]) assert.ok(files.has("/graphic-assets/2026-12-24/" + graphic.id + "." + ext), graphic.id);
+    const path = pathname(graphic.manifest);
+    const manifest = JSON.parse(files.get(path)!);
+    resources.delete(path);
+    assert.equal(manifest.graphic, graphic.id);
+    assert.equal(manifest.edition, graphic.edition);
+    assert.ok(manifest.files.some((file: any) => file.path === pathname(graphic.data)), path);
+    assert.equal(new Set(manifest.files.map((f: any) => f.path)).size, manifest.files.length, path);
+    for (const file of manifest.files) {
+      assert.match(file.path, /^\/graphic-resources\/2026-12-24\/[a-z\d-]+\/[a-z\d-]+\.(geo)?json$/);
+      assert.ok(!file.path.endsWith("/queries.json"));
+      const bytes = files.get(file.path)!;
+      assert.ok(bytes, file.path);
+      assert.equal(file.bytes, Buffer.byteLength(bytes), file.path);
+      assert.equal(file.sha256, sha(bytes), file.path);
+      resources.delete(file.path);
+      const pack = JSON.parse(bytes);
+      if (!pack.tables) {
+        assert.notEqual(file.path, pathname(graphic.data));
+        assert.equal(file.tables, undefined);
+        continue;
+      }
+      assert.ok(Object.keys(pack.tables).length > 0, "empty opening or supporting tables for " + graphic.id);
+      assert.equal(pack.edition, graphic.edition);
+      assert.equal(pack.graphic, file.path.split("/").at(-2));
+      assert.equal(file.query_sha256, sha(readFileSync("graphics/" + pack.graphic + "/queries.json")));
+      assert.equal(file.query_sha256, pack.query_sha256);
+      assert.deepEqual(file.tables.map((t: any) => t.name).sort(), Object.keys(pack.tables).sort());
+      for (const table of file.tables) {
+        const { columns, rows } = pack.tables[table.name];
+        const label = file.path + " " + table.name;
+        assert.deepEqual(table.columns, columns, label);
+        assert.equal(table.rows, rows.length, label);
+        assert.ok(columns.length && columns.every((c: string) => typeof c === "string" && c.trim()), label);
+        assert.equal(new Set(columns).size, columns.length, label);
+        assert.ok(rows.every((row: unknown) => Array.isArray(row) && row.length === columns.length), label);
+      }
+    }
+  }
+  assert.deepEqual([...resources], []);
+});
+
+test("dated asset bindings stay gated, preserve bytes and expose downloads to cross-origin clients", async () => {
+  for (const [path, expectedType] of [
+    ["/graphic-assets/2026-12-24/emergency-visits.js", "text/javascript"],
+    ["/graphic-resources/2026-12-24/emergency-visits/edition.json", "application/json"],
+    ["/data-answers/overdoses/2025-04-29/counts.csv", "text/csv"],
+  ]) {
+    let reads = 0;
+    const assets = (request: Request) => {
+      reads++;
+      assert.equal(pathname(request.url), path);
+      return new Response(request.method === "HEAD" ? null : "unchanged", { headers: { "content-type": "text/javascript" } });
+    };
+    assert.equal((await ask(path, "GET", false, assets)).status, 404);
+    assert.equal((await ask(path, "POST", true, assets)).status, 405);
+    const preflight = await ask(path, "OPTIONS", true, assets);
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+    assert.equal(reads, 0);
+    for (const method of ["GET", "HEAD"]) {
+      const response = await ask(path, method, true, assets);
+      assert.equal(response.status, 200);
+      assert.ok(response.headers.get("content-type")?.startsWith(expectedType));
+      assert.equal(response.headers.get("access-control-allow-origin"), "*");
+      assert.equal(await response.text(), method === "HEAD" ? "" : "unchanged");
+    }
+    assert.equal(reads, 2);
+  }
+});

@@ -1,0 +1,79 @@
+/* Two answers. Classes start with l-. */
+:root { --survey: var(--viz-2); --cdc: var(--viz-1); --ranks: light-dark(#00758a, #3fb9d1); }
+html, body { min-height: 100%; }
+main#page { --k-margin: 28px; position: relative; width: 100%; margin: 0; padding: 0; overflow: hidden; }
+#page > * { position: absolute; }
+#title { z-index: 1; font-size: var(--t-4); line-height: 1.1; letter-spacing: -.025em; white-space: nowrap; }
+#draw { left: 0; top: 0; display: block; overflow: visible; -webkit-tap-highlight-color: transparent; }
+#draw text { font-size: 13px; font-variant-numeric: tabular-nums; }
+#draw .grid { stroke: var(--viz-grid); }
+#draw .staff { stroke: var(--text); stroke-width: 1.5; }
+#draw .plank { stroke: var(--paper); stroke-width: 1; }
+#draw .off { font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+#draw .off.plain { font-size: 13px; font-weight: 400; } .l-phone #draw .off { font-size: 13px; }
+#draw .glass { fill: var(--paper); stroke-width: 2; }
+#draw .span { fill: none; stroke-width: 1.75; }
+#draw .limit { stroke: var(--text); stroke-width: 1.75; }
+#draw .big { font-size: var(--t-4); font-weight: 600; letter-spacing: -.02em; }
+#draw .rng { font-size: 13px; } #draw :is(.big, .rng) { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
+#miss { z-index: 1; font-size: var(--t-1); font-weight: 600; line-height: 1.3; }
+#draw .t { stroke: var(--paper); stroke-width: .5; } .l-live #draw .t { transition: fill .45s var(--m-ease); }
+#draw .t:not(.none) { cursor: pointer; }
+#draw .co { fill: none; stroke: var(--text); stroke-width: 1.25; stroke-linejoin: round; pointer-events: none; }
+#draw .pick { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; } #draw .halo { fill: none; stroke: var(--paper); stroke-width: 6; stroke-linejoin: round; pointer-events: none; }
+#draw .cell { cursor: pointer; outline: none; }
+#draw .cell .bed { fill: transparent; } #draw .cell:is(:hover, .at) .bed { fill: var(--viz-soft); }
+#draw .cell:focus-visible .bed { stroke: var(--accent); stroke-width: 2; }
+#draw .cell .mine { fill: none; stroke: var(--text); stroke-width: 1.5; }
+#draw .who { font-size: 16px; font-weight: 600; }
+.l-phone #draw .big { font-size: var(--t-3); } .l-phone #draw .who { font-size: 13px; }
+.end { text-align: center; }
+.end .k-word { font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+.end p { margin-top: 9px; font-size: var(--t-1); line-height: 18px; white-space: nowrap; }
+.end p b { font-weight: 600; }
+.l-count { all: unset; position: relative; cursor: pointer; text-decoration: underline 1px var(--field); text-underline-offset: .25em; } .l-count::before { content: ""; position: absolute; inset: -11px -8px; } .l-count:hover { text-decoration-color: currentColor; } .l-count:focus-visible, #turn:focus-visible, .l-by:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+#say h2 { font-size: var(--t-3); line-height: 1.2; margin-bottom: 8px; }
+#say .ev-answer { font-size: var(--t-2); line-height: 1.4; letter-spacing: 0; } #say .ev-answer + .ev-answer { margin-top: 8px; }
+.l-pairs #say .ev-answer { font-size: var(--t-3); line-height: 1.32; }
+#say .l-key { display: grid; gap: 6px; margin-top: 18px; font-size: var(--t-2); } #say .l-key span { display: flex; align-items: center; gap: 10px; } #say .l-key i { width: 34px; height: 7px; background: var(--c); transform: rotate(-9deg); }
+#say .l-counts p { display: grid; grid-template-columns: 1.8em 1fr; align-items: baseline; font-size: var(--t-2); line-height: 26px; } #say .l-counts b { font-weight: 600; font-variant-numeric: tabular-nums; } #say .l-counts .l-first { font-size: var(--t-3); line-height: 1.3; margin-bottom: 8px; grid-template-columns: auto 1fr; gap: 10px; }
+.aged { fill: none; stroke-width: 2; stroke-dasharray: 5 4; } #draw .agedname { font-size: 13px; fill: var(--cdc); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; transition: opacity .2s; } #draw.l-going .agedname { opacity: 0; transition: none; }
+#glass { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; font-size: var(--t-1); line-height: 18px; } #glass[hidden], #say[hidden] { display: none; } #glass span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .l-phone #glass { justify-content: flex-start; } #glass p { width: 100%; line-height: 20px; margin-bottom: 6px; } #glass p b { display: block; font-size: var(--t-2); font-weight: 600; } #glass p span { white-space: normal; }
+#shade { display: grid; gap: 4px; font-size: var(--t-1); }
+.l-bys { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; }
+.l-by { all: unset; position: relative; cursor: pointer; font-size: var(--t-1); line-height: 28px; color: var(--c); font-weight: 600; } .l-by::before { content: ""; position: absolute; inset: -6px -8px; } .l-by::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .24s var(--m-ease); } .l-by[aria-pressed="true"]::after { transform: scaleX(1); } .l-by:hover::after { transform: scaleX(1); opacity: .5; } .l-by[aria-pressed="true"]::after { opacity: 1; }
+.l-ramp { display: flex; } .l-ramp span { flex: 1; } .l-ramp i { display: block; height: 10px; background: var(--c); transition: background .45s var(--m-ease); } .l-ramp b { display: block; font-weight: 400; line-height: 18px; white-space: nowrap; }
+#turn { all: unset; display: flex; align-items: center; gap: 14px; cursor: pointer; font-size: var(--t-2); line-height: 1.3; -webkit-tap-highlight-color: transparent; position: absolute; }
+#turn svg { flex: none; overflow: visible; } #turn b { color: var(--accent); font-weight: 600; } #turn:hover b { text-decoration: underline 2px; text-underline-offset: .25em; }
+.fades { transition: opacity .3s var(--m-ease); } .l-live :is(.big2, .pairs) { transition: opacity .3s .22s; } #page:not(.l-pairs) .pairs, .l-pairs .big2 { opacity: 0; pointer-events: none; visibility: hidden; }
+.l-live:not(.l-pairs) .pairs, .l-live.l-pairs .big2 { transition: opacity .2s, visibility 0s .2s; }
+.l-q { display: grid; grid-template-columns: 72px 1fr; gap: 0 14px; align-items: center; } .l-q small { display: block; font-size: var(--t-1); font-weight: 400; color: var(--text); }
+.l-c { display: grid !important; grid-template-columns: minmax(150px, 1fr) 92px 92px; gap: 0 12px; } .l-c span:nth-child(n+2) { text-align: right; font-weight: 600; color: var(--c); }
+.l-heads { padding: 6px 20px; font-size: var(--t-1); font-weight: 600; align-items: end; } .l-heads span { line-height: 1.2; }
+@media (max-width: 699px) { .l-c { grid-template-columns: minmax(118px, 1fr) 74px 74px; gap: 0 8px; } }
+.l-phone.l-pairs #say .ev-answer { font-size: var(--t-2); line-height: 1.4; }
+#l-none line { stroke-opacity: .7; }
+.l-notes { display: flex; flex-wrap: wrap; gap: 0 14px; line-height: 20px; } .l-notes span { display: inline-flex; align-items: center; gap: 6px; }
+#turn.l-thin { font-size: 14px; gap: 10px; } #turn.l-bare > svg { display: none; } #turn .l-half { white-space: nowrap; } .l-short #title { font-size: 1.75rem; }
+.l-phone .end .k-word { font-size: var(--t-2); }
+#say, #shade, #glass, .end { transition: opacity .24s; } .l-moving :is(#say, #shade, #glass, .end) { opacity: 0; transition: none; } /* the levels pass where the words will stand */
+
+.end p + .l-tract { margin-top: 0; } .end [hidden] + .l-tract { margin-top: 9px; } .l-phone .l-tract { position: absolute; margin: 0 !important; }
+#draw :is(.rng, .plain, .big, .axis, .span, .limit, .aged) { transition: opacity .2s; } #draw.l-going :is(.rng, .plain), #draw.l-rescale :is(.big, .big2 .axis, .span, .aged) { opacity: 0; transition: none; }
+.l-low:not(.l-phone) #say .l-key { margin-top: 10px; gap: 2px; }
+
+/* the distance between the two sources, along each post */
+#draw .between { stroke: var(--text); stroke-width: 5; } #draw .far { font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; } #draw :is(.far, .far2) { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; transition: opacity .2s; } .l-phone #draw .far { font-size: 18px; } #draw.l-going :is(.far, .far2) { opacity: 0; transition: none; }
+/* the words in the glass; the one that holds now is the heavy one */
+#draw .in { font-size: 13px; } .l-phone #draw .in { font-size: 12px; } #draw .in.yes { font-weight: 600; } #draw.l-going .in { font-weight: 400; }
+/* a county as a plain shape: pressed, it opens its census tracts */
+.l-land { all: unset; position: absolute; cursor: pointer; border-radius: 2px; } .l-land[hidden] { display: none; } .l-land:focus-visible, .l-shut:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } #draw .co { fill: var(--viz-grid); } #draw .t ~ .co { fill: none; }
+.l-shut { all: unset; position: relative; cursor: pointer; margin-left: auto; width: 12px; height: 12px; line-height: 0; } .l-shut::before { content: ""; position: absolute; inset: -14px; } .l-shut path { stroke: var(--text); stroke-width: 1.6; fill: none; }
+/* the two halves of the count: an open square, and a filled one where both sources hold their order beyond the ranges */
+#turn rect { fill: var(--viz-grid); } #turn rect[data-pair9="overlap"] { fill: var(--paper); stroke: var(--text); stroke-width: 1.5; } #turn rect[data-pair9="apart"] { fill: var(--text); stroke: var(--text); stroke-width: 1.5; }
+#turn .l-both { display: grid; gap: 4px; } .l-phone #turn { font-size: 14px; gap: 10px; } #turn .l-half { display: grid; grid-template-columns: 9px 1fr; gap: 0 9px; align-items: baseline; }
+#readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; font-size: var(--t-2); line-height: 1.35; }
+#readings[hidden] { display: none; }
+#readings p { margin: 0; }
+#readings span { display: block; }
+.l-phone #readings { grid-template-columns: 1fr; font-size: var(--t-1); }

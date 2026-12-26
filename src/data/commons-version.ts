@@ -9,14 +9,23 @@ import { missingReviewedSchema } from "./commons-records";
 export async function commonsVersion(db: CommonsDb, build: string, extra = "") {
   const select = async (sql: string) => (await db.prepare(sql).all()).results;
   try {
-    const [sets, sources] = await Promise.all([
+    const [sets, sources, epoch] = await Promise.all([
       select("SELECT id,revision,loaded,row_count FROM datasets ORDER BY id"),
-      select("SELECT track,source_id,revision,active,row_count FROM commons_sources ORDER BY track,source_id").catch((error) => {
+      select("SELECT track,source_id,revision,loaded,active,row_count FROM commons_sources ORDER BY track,source_id").catch((error) => {
         if (missingReviewedSchema(error)) return [];
         throw error;
       }),
+      // A correction can precede the next versioned load. While history
+      // is invalid, successive same-version edits must all read live.
+      select(`SELECT generation FROM commons_answer_epoch JOIN geo_history_ready USING(id)
+        WHERE NOT EXISTS (SELECT 1 FROM commons_dirty_sources d CROSS JOIN commons_sources s
+          ON s.track=d.track AND s.source_id=d.source_id WHERE s.active=1)`).catch((error) => {
+        if (/no such table: (?:main\.)?commons_answer_epoch\b/i.test(String(error))) return undefined;
+        throw error;
+      }),
     ]);
-    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([build, extra, sets, sources]))));
+    if (epoch && epoch.length !== 1) return undefined;
+    const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([build, extra, sets, sources, epoch]))));
     return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
   } catch {
     return undefined;

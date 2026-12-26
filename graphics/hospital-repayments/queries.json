@@ -1,0 +1,8 @@
+{
+  "payments": {
+    "sql": "select subject_id id, county_fips county, source_url url, source_locator place, (select type from lab.hospitals h where h.id=subject_id) type, json_extract(fields,'$.facility_name_as_reported') reported, json_extract(fields,'$.lump_sum_remedy_usd') lump, json_extract(fields,'$.annual_remedy_usd.\"2018\"') y2018, json_extract(fields,'$.annual_remedy_usd.\"2019\"') y2019, json_extract(fields,'$.annual_remedy_usd.\"2020\"') y2020, json_extract(fields,'$.annual_remedy_usd.\"2021\"') y2021, json_extract(fields,'$.annual_remedy_usd.\"2022\"') y2022, json_extract(fields,'$.payment_withheld_2022_jan_1_to_sep_27_usd') withheld, json_extract(fields,'$.remedy_already_paid_2022_jan_1_to_dec_31_usd') back, (select json_group_array(json_extract(j.value,'$.name')) from json_each(commons_records.fields,'$.linked_roster_sites') j) sites from commons_records where record_type='340b-opps-remedy-payment' order by lump desc, id"
+  },
+  "books": {
+    "sql": "select json_extract(l.value,'$.facility_id') id, json_extract(r.fields,'$.amount_usd') amount, json_extract(r.fields,'$.name_as_reported') name, json_extract(r.fields,'$.document_type') document, r.period_end until, r.source_url url from commons_records r, json_each(r.fields,'$.hospital_links') l where r.record_type='340b-hospital-disclosure' and json_extract(r.fields,'$.disclosure_kind') like 'medicare_remedy%'"
+  }
+}

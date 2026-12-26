@@ -1136,6 +1136,54 @@ def release_ids_sql(rid):
             f"OR (id >= {quote(rid + '.')} AND id < {quote(rid + '/')}) ORDER BY seq")
 
 
+CMS_HISTORY = 'regional:cms-hospital-cost-report-history'
+
+
+def check_hospital_history(d1, mapping, dataset, records, report):
+    """Tie the comparison and any review to this writer, input, release and exact report keys."""
+    from commons_provenance import KEY
+
+    def fingerprint(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+
+    name = CMS_HISTORY.removeprefix('regional:')
+    previous = report['baseline']
+    candidate = report['candidate']
+    candidate['writer_sha256'] = fingerprint(Path(__file__))
+    candidate['mapping_sha256'] = fingerprint(COMMONS / (name + '.json'))
+    candidate['table_sha256'] = fingerprint(TABLES / mapping['reviewed_table'])
+    candidate['projection'] = projection_digest(dataset['revision'])
+    reported = {tuple(row['geo'][0] if k == 'geo_id' else row[k] for k in KEY): row['value']
+                for row in records if row['value'] is not None and not row['suppressed']}
+    candidate['reported'] = len(reported)
+    candidate['negative_values'] = sum(value < 0 for value in reported.values())
+    if not previous:
+        return
+    # This series has one row per report and measure. Do not conflate two
+    # reports at the same hospital, or treat genuine source blanks as zero.
+    negative = d1.rows(
+        f"SELECT {','.join(KEY)},value FROM observations WHERE measure_id IN "
+        f"(SELECT id FROM measures WHERE dataset_id={quote(CMS_HISTORY)}) AND value<0 AND suppressed=0 "
+        f"ORDER BY {','.join(KEY)}", 'CMS signed amounts')
+    previous['negative_values'] = len(negative)
+    previous['negative_sha256'] = source_changes.digest(negative)
+    report['changes']['negative_values_delta'] = candidate['negative_values'] - len(negative)
+    if report['status'] == 'unchanged' and (report['changes']['negative_values_delta']
+                                            or candidate['projection'] != projection_digest(previous['revision'])):
+        report['status'] = 'changed'
+    lost = []
+    for row in negative:
+        value = reported.get(tuple(row[k] for k in KEY))
+        if value is None or value >= 0:
+            lost.append({**row, 'candidate_value': value})
+    if lost:
+        report['changes']['negative_values_lost'] = lost
+        report['reasons'].append(f'{len(lost)} negative CMS values would become missing, zero or positive. Review each report before replacement.')
+        report['status'] = 'held'
+    if report['status'] == 'held':
+        report['review_token'] = source_changes.digest([CMS_HISTORY, previous, candidate, report['changes']])
+
+
 def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, verify_loads=False,
             monitor_state=None, reviewed_change=None):
     """Stage and, unless planning, load each included dataset that is due.
@@ -1205,6 +1253,8 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
             projected = source_changes.projection(sites, records, measures, detailed_ids=detailed_ids)
             report = reports[identifier] = source_changes.compare(identifier, previous, metadata, projected,
                                                                    revision=dataset['revision'].removeprefix(today + '-'), drop_limit=DROP_LIMIT)
+            if identifier == CMS_HISTORY:
+                check_hospital_history(d1, mapping, dataset, records, report)
             gate(None, projected['row_count'], identifier)
             if reviewed_change and reviewed_change != report.get('review_token'):
                 raise CommonsError('The review token does not match this source and candidate')
@@ -1233,10 +1283,10 @@ def refresh(d1, out, today, ids=(), *, plan=False, force=False, fetch=None, veri
                 # The same content again on the same day after a later release or a withdrawal is a new release.
                 rid = identifier + '@' + dataset['revision']
                 taken = d1.rows(release_ids_sql(rid), 'commons release ids')
-                if taken and (taken[-1]['status'] != 'current' or metadata_only):
+                # Every replacement gets its own release, including a same-day
+                # --force after a correction with unchanged content metadata.
+                if taken:
                     dataset['revision'] += f'.{len(taken) + 1}'
-                elif taken:
-                    dataset['revision'] = taken[-1]['id'].split('@', 1)[1]
             if described is not None:
                 described['release'].update(id=identifier + '@' + dataset['revision'], revision=dataset['revision'])
             elif recorded:

@@ -110,6 +110,12 @@ test("organization, service and hospital file caches honor live revisions and so
     ('2','hospital-prices','price','price-file','hospital_price_file','hospital-price-file',NULL,NULL,NULL,'reported','file','url','file','{"locations":[],"mrf_url":"https://example.org/x"}');
     INSERT INTO datasets VALUES('regional:x','Sites','A','url',NULL,'citation','','places','2025',NULL,1,'v1');
     INSERT INTO places(dataset_id,id,name,county_fips,attributes) VALUES('regional:x','1','Site','34007','{}');`);
+  // Finish the same per-source summaries as the production writer before
+  // checking warm reads. During an import these records must be read live.
+  for (const [track, id] of [["institutions", "schools"], ["hospital-prices", "price"]]) {
+    sql.exec(source("ops/stored/organization-source.sql")
+      .replaceAll("{track}", `'${track}'`).replaceAll("{source}", `'${id}'`));
+  }
   const org = "coverage?unit=organization", sites = "coverage?unit=service";
   assert.equal((await api(org)).total, 1);
   assert.equal((await api("hospital-prices")).files.length, 1);

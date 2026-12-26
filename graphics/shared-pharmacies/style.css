@@ -1,0 +1,71 @@
+:root { --n1: color-mix(in oklab, var(--text) 20%, var(--paper)); --n6: color-mix(in oklab, var(--text) 78%, var(--paper)); --n5: color-mix(in oklab, var(--text) 62%, var(--paper)); }
+body { overflow-x: hidden; }
+main { position: relative; width: 100%; max-width: none; margin: 0; padding: 0; min-height: 100vh; overflow: clip; }
+#top { position: relative; z-index: 2; padding: 30px var(--right) 0 var(--left); }
+h1 { font-size: var(--t-4); line-height: 1.1; letter-spacing: -.03em; }
+#say { margin-top: 12px; min-height: 24px; } #say .ev-answer { max-width: none; }  #say b { font-weight: 600; } #say .ev-act { margin-left: 12px; } :is(.mid, .phone) #say .ev-act { margin-left: 0; }
+.low #top { padding-top: 16px; } .low #say { margin-top: 6px; }
+#top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; } #pair, #say { width: 100%; } #pair { margin-top: 18px; font-size: var(--t-2); } .low #pair { margin-top: 8px; } #place { font-size: var(--t-3); } .mid #place { font-size: var(--t-2); }
+.who { display: flex; align-items: center; gap: 0 16px; min-height: 38px; white-space: nowrap; } .who .k-word { font-size: var(--t-3); font-weight: 600; letter-spacing: -.015em; }
+.a { --deep: var(--viz-1); --pale: var(--map-2); } .b { --deep: var(--viz-2); --pale: var(--alternate-2); }
+.who .k-word { color: var(--deep); }
+.mid:not(.phone) .who { min-height: 30px; } .mid:not(.phone) .who .k-word { font-size: var(--t-2); letter-spacing: 0; } .mid:not(.phone) .half { width: 13px; height: 22px; } .mid:not(.phone) #pair { margin-top: 6px; } .mid:not(.phone) h1 { font-size: 32px; }
+/* The two names stand as the two halves of one capsule. */
+.half { flex: none; width: 16px; height: 27px; } .who.a .half { align-self: end; margin-bottom: 1px; } .who.b .half { align-self: start; } .half { background: var(--deep); } .a .half { border-radius: 8px 8px 0 0; } .b .half { border-radius: 0 0 8px 8px; }
+
+/* The two arrangements, each drawn with one capsule: closed, and pulled apart to its two dates. */
+#view { display: flex; gap: 4px; margin-left: auto; align-self: center; margin-right: -12px; } #view button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
+#view button:hover { background: var(--viz-soft); } #view button[aria-pressed="true"] { border-color: var(--text); font-weight: 600; } #view button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#view svg { overflow: visible; } #view .pull { transition: transform .3s var(--m-ease); } #view button:hover .up { transform: translateY(-2px); } #view button:hover .down { transform: translateY(2px); }
+
+#draw { position: absolute; inset: 0 auto auto 0; display: block; width: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#draw .a, .fa { fill: var(--viz-1); } #draw .b, .fb { fill: var(--viz-2); }
+.stem { fill: none; } .stem.sa, .ta { stroke: var(--map-2); } .stem.sb, .tb { stroke: var(--alternate-2); } .stem.ss, .ts { stroke: var(--n6); }
+.cap { transition: opacity .2s; } .dim .cap:not(.on) { opacity: .2; } #caps { cursor: pointer; } #caps:focus { outline: none; } #caps:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.cap.hot path:not(.stem) { stroke: var(--text); stroke-width: 2; paint-order: stroke; } .cap.hot { opacity: 1 !important; } .one .cap:not(.hot) { opacity: .3; } .cap.hot .sa { stroke: var(--viz-1); } .cap.hot .sb { stroke: var(--viz-2); }
+.gone { fill: none; stroke: var(--n1); stroke-width: 1; } .cap.hot path.gone { stroke: var(--n5); stroke-width: 1; }
+.key { margin: 0; position: absolute; display: flex; align-items: center; gap: 22px; font-size: var(--t-1); white-space: nowrap; } .key span { display: flex; align-items: center; gap: 8px; } .key [hidden], .key[hidden] { display: none; } .cap.hot .ss { stroke: var(--text); }
+.held { cursor: grabbing; } .step path { fill: none; stroke: var(--text); } .year .sum { font-weight: 600; } .year.after .sum { opacity: .3; }
+.hit { fill: transparent; } #draw text { font: 400 13px var(--sans); fill: var(--text); font-variant-numeric: tabular-nums; } #draw .step text { font-weight: 600; }
+.sect text { font-weight: 600 !important; } .sect line, .year line { stroke: var(--viz-grid); }
+.later { fill: var(--paper); opacity: .8; pointer-events: none; }
+#date { cursor: ns-resize; touch-action: none; } .phone #date { cursor: ew-resize; } #date line { stroke: var(--text); stroke-width: 1.5; } #date :is(.tab, .sum) { fill: var(--text); } #draw #date text { fill: var(--paper); font-weight: 600; }
+#draw #date:focus { outline: none; } #date:focus-visible .tab { stroke: var(--accent); stroke-width: 6; paint-order: stroke; } .held #date .tab { stroke: none; }
+#date .grip { fill: none; stroke: var(--paper); stroke-width: 1.5; }
+svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+#heads { position: absolute; inset: 0 auto auto 0; z-index: 1; } .head { all: unset; position: absolute; box-sizing: border-box; display: grid; align-content: end; justify-items: start; white-space: nowrap; cursor: pointer; color: var(--text); font-size: var(--t-2); line-height: 1.25; -webkit-tap-highlight-color: transparent; }
+.mid:not(.phone) .head.m { align-content: start; } .mid:not(.phone) .head { align-content: start; } .mid:not(.phone) .head.big b { font-size: var(--t-4); line-height: 1; }
+.head b { font-size: var(--t-4); line-height: 1; font-weight: 600; letter-spacing: -.03em; } .head.big b { font-size: var(--t-5); line-height: .95; } .head.a { color: var(--viz-1); } .head.b { color: var(--viz-2); }
+.head span { text-decoration: underline transparent 1px; text-underline-offset: .25em; } .head:hover span { text-decoration-color: currentColor; } .head[aria-pressed="true"] span { font-weight: 600; text-decoration: underline currentColor 2px; } .head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; } .head:disabled { cursor: default; } .head:disabled span { text-decoration-color: transparent; }
+
+.low .head.big b, .phone .head.big b { font-size: var(--t-4); line-height: 1; } .phone .head { grid-auto-flow: column; align-items: baseline; gap: 8px; align-content: center; } .phone .head b { font-size: var(--t-3); } .phone .head.big b { font-size: var(--t-4); }
+
+/* Every other hospital, with how much of the first one's list it shares. */
+#rack { position: absolute; z-index: 1; left: var(--left); font-size: var(--t-2); line-height: 1.25; } #rack h2 { font-size: var(--t-2); letter-spacing: -.01em; } #rack h2 span { color: var(--viz-1); }
+#rack .sub { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-1); margin: 4px 0 6px; } #rack .sub .k-word { font-weight: 600; }
+.shelf { all: unset; box-sizing: border-box; position: absolute; left: -8px; right: -8px; padding: 0 8px; display: grid; grid-template-columns: 1fr auto; align-content: center; cursor: pointer; transition: top var(--m-move) var(--m-ease), opacity .2s; -webkit-tap-highlight-color: transparent; }
+.shelf:hover { background: var(--viz-soft); } .shelf:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; } .shelf svg { grid-column: 1 / -1; display: block; overflow: visible; margin-top: 3px; }
+.shelf b { font-weight: 600; } .shelf .off { fill: color-mix(in oklab, var(--text) 11%, var(--paper)); } .shelf .in { fill: color-mix(in oklab, var(--text) 48%, var(--paper)); } .shelf[aria-pressed="true"] { color: var(--viz-2); } .shelf[aria-pressed="true"] :is(.nm, b) { font-weight: 600; } .shelf[aria-pressed="true"] .in { fill: var(--viz-2); }
+.asked .shelf:not(.uses) { opacity: .35; } .asked .shelf.uses .nm { font-weight: 600; }
+.low .shelf svg { margin-top: 1px; } #more { position: absolute; font-size: var(--t-1); margin: 0; }
+.phone #rack, .phone #place::before { display: none; }
+
+.pick { width: min(520px, 92vw); } .pick .nm { flex: 1; } .pick .k-row span:not(.nm) { font-weight: 400; color: var(--text); } .pick .k-row b { width: 92px; text-align: right; font-weight: 600; } .pick .k-row em { font-style: normal; width: 92px; text-align: right; font-weight: 400; }
+.pick .cols { display: flex; justify-content: end; padding: 6px 20px; font-size: var(--t-1); gap: 12px; } .pick .cols span { width: 92px; text-align: right; }
+#none { position: absolute; z-index: 1; }
+.trail { display: grid; gap: 10px; } .trail h3 { font-size: var(--t-2); } .trail ul { list-style: none; padding: 0; margin: 0; } .trail li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 5px 0; border-top: 1px solid var(--line); }
+.phone #top { padding-top: 18px; display: block; } .phone h1 { font-size: var(--t-3); } .phone #place { margin: 6px 0 4px; } .phone #say { margin-top: 12px; } .phone #pair { display: block; margin-top: 14px; } .phone .who { width: 100%; display: grid; grid-template-columns: auto 1fr; justify-items: start; padding: 5px 0; } .phone .who span { grid-column: 2; white-space: normal; } .phone .who .half { grid-row: span 2; width: 14px; height: 40px; } .phone .who.a { padding-bottom: 0; } .phone .who.b { padding-top: 0; } .phone .who.a > :not(.half) { margin-bottom: 4px; } .phone .who.b .k-word { margin-top: 4px; } .phone .who .k-word { font-size: var(--t-2); letter-spacing: 0; } .phone #view { margin: 4px -12px 0; width: calc(100% + 24px); } .phone #view button { flex: 1; justify-content: center; }
+.phone .key { gap: 14px; }
+@media (prefers-reduced-motion: reduce) { .shelf, .cap, #view .pull { transition: none; } }
+@media (max-width: 699px) { .pick .k-row :is(b, em), .pick .cols span { width: 70px !important; } }
+.pick .k-row em.nil { width: auto !important; white-space: nowrap; }
+
+/* One pharmacy opened: a row for each registration, in the same halves, flat edge on the first day. */
+#count { position: absolute; z-index: 1; display: flex; align-items: end; gap: 44px; } #count[hidden] { display: none; } #count .head { position: static; cursor: default; margin: 0; } #count .head span { text-decoration: none; }
+#view button[hidden] { display: none; } .phone.three #view svg { display: none; } .phone.three #view button { padding: 0 4px; }
+.row { --deep: var(--n5); --pale: color-mix(in oklab, var(--text) 16%, var(--paper)); } .row.a, .cap .a { --deep: var(--viz-1); --pale: var(--map-2); } .row.b, .cap .b { --deep: var(--viz-2); --pale: var(--alternate-2); }
+.row .on { fill: var(--deep); } .row .off { fill: var(--pale); } .row .not { fill: none; stroke: var(--deep); stroke-dasharray: 3 2; } #draw .cap .past { fill: var(--pale); }
+#draw .row .nm { font-size: 16px; } #draw .row:is(.a, .b) .nm { font-weight: 600; fill: var(--deep); } #draw .row text { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #draw .row .in { fill: var(--paper); font-weight: 600; stroke: none; } #draw .row .over { fill: var(--text); font-weight: 400; } .row[role="button"] { cursor: pointer; } .row[role="button"]:hover .nm { text-decoration: underline; text-underline-offset: 4px; }
+.today line { stroke: var(--text); stroke-width: 1.5; } #draw .today text { font-weight: 600; }
+.phone #count { gap: 22px; } .mid:not(.phone) #view [data-view="one"]:not([aria-pressed="true"]) { display: none; }

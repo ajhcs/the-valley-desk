@@ -1,1 +1,6 @@
 test/fixtures/pa-legislation/captured-*.html -text
+# Preserve byte-level capture and download checksums across checkouts.
+scripts/regional-data/answers/**/raw/** -text whitespace=cr-at-eol
+public/data-answers/** -text whitespace=cr-at-eol
+graphics/**/*.json text eol=lf
+graphics/shared/d3.min.js -text

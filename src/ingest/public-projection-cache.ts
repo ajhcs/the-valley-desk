@@ -8,8 +8,10 @@ export type ProjectionCache = {
   waitUntil?: (work: Promise<unknown>) => void;
 };
 
-// Adjacent pages share a sorted block of ids. The key already includes the
-// build, resolved filters, sort order, block number and current generation.
+// Share only immutable projections on the same database binding. The key
+// includes build, resolved filters, scope and current generation. Hydration
+// and the visibility checks preceding lookup still belong to each reader.
+const shareable = new Set(["directory-facet-ids", "directory-list", "directory-search", "organization", "journal-summary", "journal-drawing"]);
 const pendingBlocks = new WeakMap<object, Map<string, Promise<unknown>>>();
 
 /** Only for public data. The caller supplies all selection inputs and reads
@@ -49,7 +51,7 @@ export async function cachedProjection<T>(
   };
 
   const db = cache.directoryDb;
-  if (!db || (name !== "directory-facet-ids" && name !== "directory-list")) return fill();
+  if (!db || !shareable.has(name)) return fill();
   let pending = pendingBlocks.get(db);
   if (!pending) pendingBlocks.set(db, pending = new Map());
   const shared = pending.get(key.url);

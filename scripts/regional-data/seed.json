@@ -2688,7 +2688,7 @@
   {
     "id": "regional:sdwa-drinking-water-systems",
     "title": "Public drinking water systems in the nine counties: size, source, violations, lead and PFAS",
-    "summary": "Each active public water system that serves one of the nine counties, with the people it serves, health-based violations since 2016, its latest lead test and PFAS results at the plant.",
+    "summary": "Each active public water system that serves one of the nine counties, with the people it serves, health-based violations since 2016, its latest reported lead sampling period and PFAS results at distribution entry points. Systems repeat for each county served.",
     "publisher": "U.S. Environmental Protection Agency",
     "portal": "EPA ECHO, SDWIS Federal",
     "url": "https://echo.epa.gov/tools/data-downloads",
@@ -2729,7 +2729,7 @@
   {
     "id": "regional:sdwa-drinking-water-county",
     "title": "Drinking water by county: systems, people served, violations by year, lead and PFAS",
-    "summary": "County totals of public water systems, violations that began each year 2016–2026, community systems above the lead action level and systems that found PFAS.",
+    "summary": "Water systems listed for each county, violations beginning in 2016–2026, historical lead results and PFAS detections. Counties can share systems.",
     "publisher": "U.S. Environmental Protection Agency",
     "portal": "EPA ECHO, SDWIS Federal",
     "url": "https://echo.epa.gov/tools/data-downloads",

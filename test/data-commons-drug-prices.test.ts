@@ -180,7 +180,7 @@ test("D1 orders by median with missing values last, filters by plan type and cou
   assert.equal(county.rows, 1);
   assert.match(county.content, /Bucks median/);
   // D135: one publisher in the county: the count stays, the median goes.
-  assert.match(county.content, /<span class="rl-value">1 publisher <small>1<\/small><\/span>/);
+  assert.match(county.content, /<span class="rl-value">1 publisher name <small>1<\/small><\/span>/);
   assert.doesNotMatch(county.content, /1\.04× <small>1<\/small>/);
   assert.match(county.content, /No negotiated line in this county/);
 });
@@ -254,7 +254,7 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   assert.match(page.content, /system=HCPCS&amp;code=J9271">About HCPCS J9271/);
   assert.match(page.content, /Example uses from FDA labeling/);
   assert.match(page.content, /§ 1\.1 Melanoma\. Label dated <time datetime="2026-10-16">/);
-  assert.match(page.content, /Negotiated median <b>1\.05×<\/b> across 14 publishers/);
+  assert.match(page.content, /Negotiated median <b>1\.05×<\/b> across 14 publisher names/);
   // Both price files have identical rollups. Each CCN still opens its own payer lines.
   assert.match(page.content, /file=bbbbbbbbbbbbbbbb">Capital Health · CCN 310044<\/a>/);
   assert.match(page.content, /file=cccccccccccccccc">Capital Health · CCN 310092<\/a>/);
@@ -322,7 +322,7 @@ test("a CPT drug never shows a descriptor", async (t) => {
   assert.match(page.content, /<h1 class="drug-title">Fluzone High-Dose <span>AWP 90662<\/span>/);
   assert.match(page.content, /95% of AWP, from Jan 2027/);
   // One file: the counts stand alone, with no median claim.
-  assert.match(page.content, /Negotiated rate from 1 publisher: fewer than 3, so no median/);
+  assert.match(page.content, /Negotiated rate from 1 publisher name: fewer than 3, so no median/);
   assert.doesNotMatch(page.content, /Negotiated median <b>/);
 });
 
@@ -715,4 +715,41 @@ test("each hospital tool has one direct destination in the shared navigation", a
     assert.doesNotMatch(text, /aria-label="Prices"/);
     assert.match(text, /href="\/desk-hospitals\.css">[\s\S]*href="\/commons-pricing\.css">/);
   }
+});
+
+test("Philadelphia uses the reviewed series only for the matching release and distinguishes each counting rule", async t => {
+  const { sql, view, db } = fixture(t);
+  const revision = "61bb3f6d8d25f2a28b192d22694175a1687c0410dab949e35b17039379a4889c";
+  const overview = {
+    ...rows().overview,
+    drugs: { columns: ["code", "brand"], rows: [["J2778", "Lucentis"], ["J7677", "Yupelri"], ["Q5126", "Alymsys"], ["XX", "Missing"]] },
+    by_county: { "42101": { negotiated: { J2778: ["3.4958", 5], J7677: ["0.9694", 3], Q5126: ["1.0200", 3] } } },
+  };
+  sql.prepare("UPDATE code_meaning_context SET body=? WHERE section='drug-overview'").run(body(overview));
+  const county = "view=drug-prices&county=42101";
+  assert.doesNotMatch((await view(county)).content, /Kindred grouped/);
+  sql.prepare("UPDATE code_meaning_release SET revision=?").run(revision);
+  const read = async (query: string) => worker.fetch(new Request(origin + "/api/data/v1/drug-prices?" + query),
+    { DIRECTORY_PUBLIC_ENABLED: "true", VALLEY_DATA_DB: db }, {});
+  const res = await read("county=42101");
+  assert.equal(res.status, 200);
+  const page = await res.json() as Record<string, any>;
+  assert.deepEqual(page.comparisons.map((r: Record<string, unknown>) =>
+    [r.code, r.publisher_names, r.median, r.grouped_publishers, r.grouped_median, r.filing_publishers, r.filing_median]), [
+    ["J2778", 5, "3.4958", 4, "2.5754", 4, "2.5754"],
+    ["J7677", 3, "0.9694", 2, null, 2, null],
+    ["Q5126", 3, "1.0200", 3, "1.0200", 3, "1.0300"],
+    ["XX", 0, null, 0, null, 0, null],
+  ]);
+  assert.equal(page.comparisons[1].grouped_reason, "below_minimum");
+  assert.equal(page.comparisons[3].reason, "no_eligible_line");
+  assert.equal(page.files.find((f: Record<string, unknown>) => f.file === "3aaa06ef3185c188").membership, "provider_home_only");
+  assert.equal((await read("county=99999")).status, 400);
+  assert.equal((await read("county=42101&file=" + fileA)).status, 400);
+  const csv = await (await read("county=42101&format=csv")).text();
+  assert.match(csv, /42101,J7677,Yupelri,3,0\.9694,/);
+  assert.match(csv, /below_minimum/);
+  assert.match((await view(county + "&q=J2778")).content, /Kindred grouped 4 · 2\.58×/);
+  assert.match((await view(county + "&q=J7677")).content, /Kindred grouped 2 · median withheld/);
+  assert.match((await view(county + "&q=Q5126")).content, /Filing counties only 3 · 1\.03×/);
 });

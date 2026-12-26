@@ -1,0 +1,8 @@
+{
+  "health": {
+    "sql": "with o as (select o.measure_id, o.county_fips, o.period, o.value, o.low, o.high, m.label, m.topic, m.source_field from observations o join measures m on m.id = o.measure_id where m.dataset_id = 'regional:cdc-fu4u-a9bh' and o.measure_id like '%-ageadjprv' and o.county_fips in ('42017','42029','42045','42091','42101','34005','34007','34015','34021') and o.geo_id='county:'||o.county_fips and o.suppressed=0 and o.sex='' and o.age='' and o.race='' and o.other='' and o.value is not null and o.low is not null and o.high is not null), p as (select measure_id, period, row_number() over (partition by measure_id order by count(distinct county_fips) desc, period desc) n from o group by measure_id, period) select replace(replace(o.measure_id, 'cdc-fu4u-a9bh/', ''), '-ageadjprv', '') id, o.county_fips county, o.period year, o.value, o.low, o.high, o.label, o.topic, substr(o.source_field, 1, instr(o.source_field, '/') - 1) field from o join p on p.measure_id = o.measure_id and p.period = o.period and p.n = 1 order by 1, 2"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url url, notice from datasets where id = 'regional:cdc-fu4u-a9bh'"
+  }
+}

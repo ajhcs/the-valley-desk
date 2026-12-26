@@ -82,7 +82,7 @@ function fixture(t: test.TestContext, loaded = true) {
     const response = await serveCommonsPage(new Request(origin + "/discover/data?" + query), { VALLEY_DATA_DB: db as never }, origin);
     return { status: response.status, html: await response.text(), reads: statements.length };
   };
-  return { page, alias, search, insert, sql, statements };
+  return { page, alias, search, insert, card, row, sql, statements };
 }
 
 test("the hospital list shows open hospitals and campuses with every filter in one row", async (t) => {
@@ -242,6 +242,35 @@ test("a hospital that left 340B shows what proves it took part, and others name 
   assert.match((await page("view=hospital&id=390290")).html, /No 340B registration\. Not in the export of Dec 23, 2026\./);
 });
 
+test("hospital graphics use published results for the exact reporting number", async (t) => {
+  const { page, card, alias, row, sql } = fixture(t);
+  function add(ccn: string, name: string) {
+    const id = "facility:" + ccn;
+    const item = { ccn, name, type: "acute", status: "open", county_fips: "42101", county: "Philadelphia" };
+    card(id, { ...item, sites: [], price_files: [], quality: { release: "2026-11-12" }, records: { by_track: {} }, links: {} });
+    row(ccn, { ...item, id, sites: 1, data: data(false, true) });
+    alias(ccn, id);
+    alias(id, id);
+  }
+  add("390111", "Hospital of the University of Pennsylvania");
+  add("390322", "Survey only");
+  add("390025", "Unreported");
+  add("390116", "Closed in the edition");
+  const hrefs = async (ccn: string) => {
+    const res = await page("view=hospital&id=" + ccn);
+    assert.equal(res.status, 200);
+    return [...res.html.matchAll(/href="\/discover\/data\/graphics\/([^"]+\?hospital=[^"]+)"/g)].map(m => m[1]);
+  };
+  assert.deepEqual(await hrefs("390111"), ["emergency-visits?hospital=facility%3A390111", "patient-surveys?hospital=facility%3A390111"]);
+  assert.deepEqual(await hrefs("390322"), ["patient-surveys?hospital=facility%3A390322"]);
+  for (const id of ["390025", "390116", "390115A", "390290"]) assert.deepEqual(await hrefs(id), []);
+  const pair = await page("view=compare&hospital_a=facility%3A390111&hospital_b=facility%3A390322");
+  assert.match(pair.html, /patient-surveys\?hospital=facility%3A390111&amp;other=facility%3A390322/);
+  assert.doesNotMatch(pair.html, /emergency-visits\?hospital=/);
+  sql.exec("UPDATE commons_entities SET body=json_set(body, '$.status', 'closed') WHERE id='facility:390111'");
+  assert.deepEqual(await hrefs("390111"), []);
+});
+
 test("compare links every cross-hospital view, and the list degrades before the data is loaded", async (t) => {
   const compare = (await fixture(t).page("view=compare&county=Bucks")).html;
   for (const view of ["finances&amp;cms_county=42017", "infections&amp;county=42017", "history&amp;county=42017", "hospital-coverage&amp;county=42017", "hospital-sites&amp;county=42017"]) {
@@ -285,6 +314,8 @@ test("compare uses reporting CCNs, one readmission period and actual source file
     assert.match(compared.html, /value="facility:390115" selected/);
     assert.match(compared.html, /CCN 390115/);
     assert.match(compared.html, /CCN 310086/);
+    assert.match(compared.html, /emergency-visits\?hospital=facility%3A390115&amp;against=facility%3A310086/);
+    assert.match(compared.html, /patient-surveys\?hospital=facility%3A390115&amp;other=facility%3A310086/);
     assert.match(compared.html, /CMS Care Compare<\/a> · Released Nov 12, 2026/);
     assert.match(compared.html, /Heart failure<\/th><td><strong class="hc-rate-number">19\.7%<\/strong><span class="hc-bar"/);
     const pneumonia = /<th scope="row">Pneumonia<\/th>(.*?)<\/tr>/s.exec(compared.html)![1]!;
@@ -298,7 +329,44 @@ test("compare uses reporting CCNs, one readmission period and actual source file
     assert.equal(pickers.length, 2);
     for (const [, options] of pickers) assert.doesNotMatch(options!, /390115A|390290/);
   }
-  const filtered = await page("view=hospital-index&q=Torresdale&county=42101&has=prices" + params);
+  sql.exec("UPDATE observations SET marks='1,748 eligible discharges' WHERE measure_id='HF' AND geo_id='facility:390115'");
+  const filtered = await page("view=hospital-index&q=Torresdale&county=42101&has=prices&sort=county" + params);
+  const follow = (body: string, label: string) => {
+    const link = [...body.matchAll(/href="([^"]+)">([^<]+)/g)].find(m => m[2]!.includes(label));
+    assert.ok(link, label);
+    return new URL(link[1]!.replaceAll("&amp;", "&"), origin).searchParams;
+  };
+  const source = follow(filtered.html, "Check both heart failure");
+  const checked = await page(source.toString());
+  assert.equal(checked.status, 200);
+  assert.match(checked.html, /Jefferson Health – Northeast · CCN 390115/);
+  assert.match(checked.html, /provenance\?measure_id=HF&amp;geo_id=facility%3A390115&amp;period=2023-07-01%2F2025-06-30/);
+  assert.match(checked.html, /CCN 390115.*19\.7%.*1,748 eligible discharges.*CCN 310086.*23\.2%/s);
+  const back = follow(checked.html, "Back to this comparison");
+  for (const key of ["q", "county", "has", "sort", "hospital_a", "hospital_b", "edition"]) {
+    assert.ok(source.has(key), key);
+    assert.equal(back.get(key), source.get(key));
+  }
+  assert.equal(back.get("view"), "hospital-index");
+  assert.match((await page(back.toString())).html, /Check both heart failure/);
+  const download = follow(checked.html, "Download selection CSV");
+  const csv = await page(download.toString());
+  assert.equal(csv.status, 200);
+  assert.equal(csv.html.trim().split("\r\n").length, 3);
+  assert.match(csv.html, /readmissions,HF,READM_30_HF,facility:390115,,2023-07-01\/2025-06-30,19\.7,%/);
+  assert.match(csv.html, /"1,748 eligible discharges"/);
+  assert.match(csv.html, /facility:310086,,2023-07-01\/2025-06-30,23\.2/);
+  download.set("revision", "superseded");
+  assert.equal((await page(download.toString())).status, 404);
+  const unequal = follow(filtered.html, "Check both pneumonia");
+  assert.notEqual(unequal.get("period_a"), unequal.get("period_b"));
+  assert.match((await page(unequal.toString())).html, /Jun 30, 2025.*Jun 30, 2023/s);
+  sql.exec("UPDATE observations SET value=92.8,other='1' WHERE suppressed=1");
+  const hip = follow(filtered.html, "Check both hip");
+  hip.set("format", "csv");
+  const withheld = await page(hip.toString());
+  assert.doesNotMatch(withheld.html, /92\.8/);
+  assert.match(withheld.html, /facility:310086,,2023-07-01\/2025-06-30,,%,1/);
   assert.match(filtered.html, /name="q" value="Torresdale"/);
   assert.match(filtered.html, /name="county" value="42101"/);
   assert.match(filtered.html, /name="has" value="prices"/);
@@ -333,4 +401,23 @@ test("CMS capitals become readable names", () => {
   assert.equal(displayName("CHILDREN'S HOSPITAL OF PHILADELPHIA"), "Children's Hospital of Philadelphia");
   assert.equal(displayName("COATESVILLE VA MEDICAL CENTER"), "Coatesville VA Medical Center");
   assert.equal(displayName("Jefferson Health – Northeast"), "Jefferson Health – Northeast");
+});
+
+test("the same-generation campus list restores county discovery without treating a shared price file as a Medicare link", async t => {
+  const { sql, page, search } = fixture(t);
+  const id = "facility:390115";
+  search("Aston Campus", id, "42045");
+  const campus = { site_id: "pa:campus-christianacare-aston", name: "Aston Campus", county_fips: "42045", city: "Aston", kind: "campus" };
+  const sites = [campus, campus, { ...campus, site_id: "pa:outpatient", kind: "outpatient", name: "Other site" }];
+  sql.prepare("UPDATE commons_entities SET body=json_set(body,'$.covers.campuses',json(?)) WHERE kind='hospital' AND id=?").run(json(sites), id);
+  const query = "view=hospital-index&q=Aston&county=42045";
+  const result = await page(query);
+  assert.match(result.html, /Aston and West Grove share a price file/);
+  assert.match(result.html, /view=hospital-coverage&amp;site=pa%3Acampus-christianacare-aston/);
+  assert.doesNotMatch(result.html, /Other site|2 inpatient campuses|Campus of Jefferson/);
+  assert.match((await page(query + "&has=quality")).html, /No hospital matches/);
+  const csv = (await page(query + "&format=csv")).html.trim().split("\r\n");
+  assert.equal(csv.length, 2);
+  assert.match(csv[1]!, /^facility:390115,,Aston Campus,acute,unit,Aston,42045,Delaware,1,,/);
+  assert.match(csv[1]!, /shared-price-file/);
 });

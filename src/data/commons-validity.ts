@@ -6,7 +6,7 @@
 import comparability from "../../scripts/regional-data/provenance/comparability.json" with { type: "json" };
 import geography from "../../scripts/regional-data/provenance/geography.json" with { type: "json" };
 import releases from "../../scripts/regional-data/provenance/releases.json" with { type: "json" };
-import { rankingMeta } from "./commons-units";
+import { rankingMeta, waterCounty } from "./commons-units";
 
 export const operations = ["difference", "ratio", "sum", "per-capita", "rank", "trend", "association"] as const;
 export type Operation = (typeof operations)[number];
@@ -49,10 +49,11 @@ export function measureProfile(measureId: string, datasetId: string, unit: strin
   }
   const rule = datasetRules[datasetId];
   const release = releaseDatasets[datasetId];
+  const annualViolations = datasetId === waterCounty && /\/sdwa-(?:violations|health-violations|systems-health-violation)$/.test(measureId);
   return {
     measure_id: measureId, dataset_id: datasetId, scope: rule?.measures?.[measureId.slice(measureId.indexOf("/") + 1)] ?? rule?.scope ?? "unreviewed", unit_class: unitClass(measureId, unit),
-    period_kind: rule?.period_kind ?? "unreviewed", series: release?.series ?? datasetId, edition: release?.edition ?? "",
-    trend_rule: rule?.trend ?? null, note: null,
+    period_kind: annualViolations ? "calendar-year" : rule?.period_kind ?? "unreviewed", series: release?.series ?? datasetId, edition: release?.edition ?? "",
+    trend_rule: rule?.trend ?? null, note: annualViolations ? "The 2026 count covers only the part of the year in the third-quarter release." : null,
   };
 }
 
@@ -108,6 +109,14 @@ export function check(op: Operation, a: Side, b?: Side): Verdict {
     if (side && "value" in side && op !== "trend" && op !== "association") {
       const reason = valueReason(side);
       if (reason) return no(reason);
+    }
+  }
+  for (const side of [a, b]) {
+    if (side?.scope === "public-water-system" && op !== "trend") {
+      return no("Counties can share entire water systems. Count distinct PWSIDs and do not add county totals or infer unique residents.");
+    }
+    if (side?.scope === "health-service-area") {
+      return no("County labels repeat Health Service Areas. Read the published category once per area and week.");
     }
   }
   // A dataset not yet in the registry supports only comparisons within its own measure.

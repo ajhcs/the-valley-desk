@@ -1,0 +1,10 @@
+{
+  "url": "https://data.cdc.gov/resource/swc5-untb.json?%24where=locationid+in+%28%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%2C%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%29&%24limit=1000&%24order=measureid%2Cdatavaluetypeid%2Clocationid",
+  "utc": "2026-12-25T20:23:20.756324+00:00",
+  "sha256": "c6d8d49136db8b269a828d935c12cd4420fb5c2e57548248a43a7e3cf97b35b3",
+  "headers": {
+    "Date": "Fri, 25 Dec 2026 20:23:20 GMT",
+    "Content-Type": "application/json;charset=utf-8",
+    "Last-Modified": "Thu, 04 Dec 2025 10:35:59 GMT"
+  }
+}

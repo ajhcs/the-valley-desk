@@ -253,3 +253,28 @@ test("directory read events count each batch result once without emitting paths,
   assert.equal(event.projections.hit, 1);
   assert.doesNotMatch(JSON.stringify(event), /private|sensitive|SELECT|discover/);
 });
+
+test("overlapping relevance pages share one count and ranking per binding, then hydrate independently", { timeout: 5000 }, async t => {
+  const { queries, kept, get, db, sqlite } = directory(t);
+  const paths = [2, 3, 4, 5].map(page => "q=cardiac&page=" + page);
+  const gate = Promise.withResolvers<void>();
+  let misses = 0;
+  const shared = { ...db, projections: { ...kept.projections, directoryDb: db, store: {
+    ...kept.projections.store,
+    async match() {
+      if (++misses === paths.length) gate.resolve();
+      await gate.promise;
+      return undefined;
+    },
+  } } };
+  const result = await Promise.all(paths.map(path => get(path, shared)));
+  assert.equal(queries.filter(sql => sql.includes("ORDER BY s.rank,l.id")).length, 1);
+  assert.equal(queries.filter(sql => sql.includes("research_search")).length, 2);
+  assert.equal(queries.filter(sql => sql.includes("id IN (SELECT value FROM json_each")).length, paths.length);
+  for (const [i, path] of paths.entries()) assert.deepEqual(result[i], await get(path, db));
+  const id = String(result[0]!.items[0]!.record.id);
+  sqlite.prepare("INSERT INTO publication_removals(id) VALUES(?)").run(id);
+  assert.ok(!(await get(paths[0]!, shared)).items.some(item => item.record.id === id));
+  sqlite.exec("UPDATE study_visibility SET enabled=0");
+  assert.deepEqual(await get(paths[0]!, shared), await get(paths[0]!, db));
+});

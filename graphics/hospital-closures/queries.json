@@ -1,0 +1,14 @@
+{
+  "steps": {
+    "sql": "select event_id event, position pos, stage, service, precision, date_low lo, date_high hi, knowable_from public, status, source_ids from history_stages where event_id in (select id from history_events where category in ('closure','emergency','maternity')) order by event_id, position"
+  },
+  "sources": {
+    "sql": "select event_id event, source_id id, publisher, title, url from history_sources where event_id in (select id from history_events where category in ('closure','emergency','maternity')) order by event_id, position"
+  },
+  "people": {
+    "sql": "select event_id event, name, role from history_organizations where event_id in (select id from history_events where category in ('closure','emergency')) order by event_id, position"
+  },
+  "births": {
+    "sql": "select substr(subject_id,10) place, substr(period_start,1,4) year, json_extract(fields,'$.births') n, json_extract(fields,'$.births_basis') basis, json_extract(fields,'$.maternity_status') status, source_url url from commons_records where record_type='hospital-births-year' order by year, place, n is null"
+  }
+}

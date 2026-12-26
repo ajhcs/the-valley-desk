@@ -1,0 +1,80 @@
+/* Tracts within several limits. Paper is what a limit lays over the map; blue is what stays open under all of them. */
+:root { --p2: light-dark(#e9e6dc, #282a31); --p3: light-dark(#d9d5c7, #353842); --p4: light-dark(#cdc8b9, #434753); --p5: light-dark(#c2bcab, #525766); --open: var(--map-2); --water: light-dark(#dbe9ea, #18282c); --rust: light-dark(color-mix(in oklab, var(--alternate-2) 45%, var(--alternate-3)), var(--alternate-3)); }
+main#app { --k-margin: clamp(24px, calc(var(--w, 1200px) * .045), 68px); --col: clamp(372px, calc(var(--w, 1200px) * .37), 540px); position: relative; width: 100%; margin: 0; padding: 0; display: grid; grid-template-columns: var(--col) minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100svh; }
+#head { grid-area: 1 / 1; z-index: 2; padding: clamp(22px, 5.4svh, 52px) 0 0 var(--k-margin); } #limits { grid-area: 2 / 1; z-index: 2; padding: clamp(14px, 2.6svh, 26px) 0 24px var(--k-margin); }
+h1 { font-size: var(--t-4); line-height: 1.2; letter-spacing: -.025em; text-wrap: balance; color: var(--text); }
+/* the figures: a line for each place, whose name is the word to change it */
+#answer { margin-top: clamp(10px, 2.6svh, 24px); } #answer table { width: 100%; border-collapse: collapse; font: 400 var(--t-2)/1.4 var(--sans); font-variant-numeric: tabular-nums; } #answer :is(th, td) { padding: 0 0 0 16px; text-align: right; white-space: nowrap; vertical-align: baseline; font-weight: 400; } #answer :is(th, td):first-child { padding-left: 0; text-align: left; } #answer thead th { font: 400 var(--t-1)/17px var(--sans); vertical-align: bottom; padding-bottom: 2px; } #answer thead .sw { width: 11px; height: 11px; margin-right: 6px; } #answer tbody :is(th, td) { padding-top: 5px; padding-bottom: 5px; } #answer tbody th { font-weight: 600; } #answer .k-word { color: var(--accent); white-space: nowrap; } #answer .k-word.open { font-weight: 400; } #answer b { font-weight: 600; } #answer .big { font-size: var(--t-3); line-height: 1.2; }
+#answer { container: answer / inline-size; } @container answer (max-width: 440px) { #answer :is(th, td):not(:first-child) { padding-left: 10px; } #answer td span { display: block; font-size: var(--t-1); line-height: 16px; } }
+#answer .num { all: unset; cursor: pointer; position: relative; color: var(--viz-1); font-weight: 600; text-decoration: underline 1px; text-underline-offset: .2em; } #answer .num::before { content: ""; position: absolute; inset: -6px -5px; } #answer .num:hover { text-decoration-thickness: 2px; } #answer .num:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* the map */
+#map { grid-area: 1 / 2 / span 2; position: sticky; top: 0; align-self: start; margin-left: 28px; } #map.people { position: relative; }
+#roll { position: relative; overflow: hidden; }
+#ground { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: default; } #ground:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.g-water path { fill: var(--water); } .g-lines path { fill: none; stroke: var(--field); stroke-width: 1; } .g-lines path.in { stroke: var(--text); stroke-width: 1.4; } .g-lines, .g-names, .g-ring, .g-water { pointer-events: none; }
+.t { stroke: var(--paper); stroke-width: .8; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill var(--k-glide), opacity var(--k-glide); }
+.firm { fill: var(--map-4); } .soft { fill: var(--map-3); } .m1 { fill: var(--rust); } .more { fill: var(--p3); } #hatch path { stroke: var(--field); stroke-width: 1; stroke-opacity: .6; } .t.none { stroke: var(--field); stroke-dasharray: 2 2; }
+.t.dim { opacity: .28; } .t.none.dim { opacity: .5; } .bare .t:not(.none) { fill: var(--open); stroke: var(--line); } .bare .g-names, .bare .g-ring { opacity: 0; }
+.go .t { transition: transform .64s var(--m-ease), fill var(--k-glide), opacity .4s; } .t.away { opacity: 0 !important; pointer-events: none; } .go .g-water, .go .g-lines { transition: opacity .4s; } .people .g-water, .people .g-lines { opacity: 0; }
+.g-ring path { fill: none; stroke: var(--text); stroke-width: 2.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .g-ring path.over { stroke-width: 1.8; } .g-ring path.gap { stroke-width: 1.8; stroke-dasharray: 4 3; } .g-names .lead { stroke: var(--text); stroke-width: 1.2; fill: none; }
+#ground text { font: 400 var(--t-1)/1 var(--sans); fill: var(--text); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; } #ground text.b { font-weight: 600; } #ground text.place { font-size: var(--t-2); font-weight: 600; } .scale { fill: none; stroke: var(--text); stroke-width: 1.4; }
+.air { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; } .air .paper { fill: var(--p5); fill-rule: nonzero; }
+#views { position: absolute; top: 18px; right: 28px; display: flex; align-items: center; gap: 2px; background: var(--paper); }
+#views [data-view] { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; cursor: pointer; font: 400 var(--t-1)/1 var(--sans); border-bottom: 2px solid transparent; white-space: nowrap; } #views [aria-pressed="true"] { font-weight: 600; border-color: var(--text); } #views button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } #views [data-view]:hover { border-color: var(--field); }
+#views svg path { fill: var(--map-3); } #views .land { fill: none; stroke: var(--text); }
+
+.acts { display: inline-flex; gap: 18px; margin: 0; }
+#now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 16px; align-items: center; min-height: 48px; margin-right: 28px; font: 400 var(--t-2)/1.4 var(--sans); } #tell { grid-column: 2; } #now > #tell:first-child { grid-column: 1 / 3; } #tell p { margin: 0; } .loc { overflow: hidden; } .loc path { fill: none; stroke: var(--field); } .loc rect { fill: none; stroke: var(--text); stroke-width: 1.6; }
+#foot { position: sticky; bottom: 0; z-index: 2; background: var(--paper); padding: 10px 0 12px; } #foot #key { padding: 8px 200px 0 0; min-height: 52px; align-content: start; } html.k-foot main:not(.phone) #key { visibility: hidden; height: 40px; min-height: 0; padding: 0; overflow: hidden; } #foot .k-corner { --k-margin: 28px; bottom: 8px; }
+#key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; font: 400 var(--t-1)/1.2 var(--sans); } #key .ev-item { min-height: 28px; } #key b { font-weight: 600; }
+.sw { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 1px; } .sw.firm { background: var(--map-4); } .sw.soft { background: var(--map-3); } .sw.m1 { background: var(--rust); } .sw.more { background: var(--p3); } .sw.meets { background: var(--open); } .sw.paper { background: var(--p4); } .sw.none { border: 1px dashed var(--field); background: repeating-linear-gradient(135deg, transparent 0 2.5px, var(--field) 2.5px 3.5px); }
+
+/* the limits */
+.row { margin-bottom: 14px; } .words { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 14px; }
+.name { font: 600 var(--t-2)/1.5 var(--sans); } .name .k-word { color: var(--accent); } .num-in { white-space: nowrap; } .num-in input { all: unset; box-sizing: content-box; text-align: right; font: inherit; color: var(--accent); border-bottom: 2px solid currentColor; line-height: 1.25; cursor: text; } .num-in input:focus-visible { background: var(--viz-soft); outline: 2px solid var(--accent); outline-offset: 2px; }
+.unit { position: relative; font: 400 var(--t-1)/18px var(--sans); margin: -15px 46px 0; text-align: center; pointer-events: none; } .unit.away { visibility: hidden; }
+  .field { position: relative; height: calc(var(--h, 62px) + 36px); margin: 6px -12px 0; touch-action: pan-y; } .pic, .over-pic { display: block; overflow: visible; } .over-pic { position: absolute; left: 0; top: 0; pointer-events: none; }
+:is(.pic, .over-pic) path { fill: none; } .pic .tk { stroke: var(--field); stroke-width: 1; stroke-opacity: .42; background: none; } .pic .axis { stroke: var(--field); } .pic .kept { stroke: var(--accent); stroke-width: 3; } .pic .stem { stroke: var(--accent); stroke-width: 1.5; } .pic path.m1 { fill: var(--rust); } .pic path.soft { fill: var(--map-3); } .pic path.firm { fill: var(--map-4); }
+:is(.pic, .over-pic) text { font: 400 var(--t-1)/1 var(--sans); fill: var(--text); } .mark text { font-weight: 600 !important; } .mark .wash { fill: var(--paper); } .mark .span { stroke: var(--text); stroke-width: 2; } .mark circle { fill: var(--text); stroke: var(--paper); stroke-width: 1.5; } .mark .here { fill: none; stroke: var(--text); stroke-width: 2; }
+.handle { position: absolute; top: calc(var(--h, 62px) - 9px); width: 40px; height: 40px; margin-left: -20px; display: grid; place-items: center; cursor: ew-resize; touch-action: none; } .handle i { position: relative; width: 16px; height: 20px; background: var(--accent); box-shadow: 0 0 0 2px var(--paper); } .handle i::after { content: ""; position: absolute; inset: 5px 5px; border: solid var(--paper); border-width: 0 1.5px; } .handle.on i { background: var(--text); } .handle:focus-visible { outline: none; } .handle:focus-visible i { outline: 2px solid var(--accent); outline-offset: 4px; }
+.alone { all: unset; position: relative; cursor: pointer; font: 400 var(--t-1)/1.5 var(--sans); color: var(--alternate-4); text-decoration: underline 1px; text-underline-offset: .22em; } .alone::before { content: ""; position: absolute; inset: -5px -6px; } .alone b { font-weight: 600; } .alone:hover { text-decoration-thickness: 2px; } .alone[aria-pressed="true"] { font-weight: 600; } .alone:disabled { text-decoration: none; cursor: default; } .alone:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#limits { container: limits / inline-size; }
+#add { font: 600 var(--t-2)/1.5 var(--sans); color: var(--accent); margin: 0; } #more { display: flex; gap: 28px; align-items: baseline; margin: 4px 0 14px; }
+@container limits (max-width: 440px) { .unit { margin: 2px 0 0; text-align: left; } }
+/* the limits named under the title */
+#named { margin-top: clamp(6px, 1.4svh, 12px); font: 400 var(--t-2)/1.5 var(--sans); text-wrap: pretty; } #named button { all: unset; cursor: pointer; } #named button:hover { text-decoration: underline 1px; text-underline-offset: .22em; } #named button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* equally poor tracts: every tract stands in one of five rows of the same length */
+#levels { margin: 6px 0 14px; border-top: 1px solid var(--rule); padding-top: 12px; } #levels .name { display: flex; align-items: baseline; gap: 8px; } #levels .name .sw { align-self: center; } .sw.ink, .lv-run .in { background: var(--text); } .lv-unit { font: 400 var(--t-1)/1.4 var(--sans); margin: 2px 0 8px; }
+#levels table { width: 100%; border-collapse: collapse; font: 400 var(--t-1)/16px var(--sans); font-variant-numeric: tabular-nums; } #levels :is(th, td) { padding: 0; text-align: left; font-weight: 400; vertical-align: middle; } #levels thead th { padding-bottom: 6px; } #levels .lv-from { vertical-align: bottom; } #levels thead th > * { display: block; } #levels b { font-weight: 600; } #levels tbody th { width: 92px; white-space: nowrap; } #levels .lv-n { width: 62px; text-align: right; white-space: nowrap; } #levels .lv-n > * { display: block; } #levels tbody :is(th, td) { padding-block: 3px; } #levels .lv-all th { font-weight: 600; } #levels .lv-first :is(th, td) { padding-top: 9px; }
+.lv-run { display: flex; height: 12px; margin: 2px 0; } .lv-run + .lv-run { height: 8px; margin: 6px 0 2px; } .lv-run i { transition: width .5s var(--m-ease); } .lv-run .out { background: var(--p4); }
+.k-sheet .wide { min-width: 330px; } .k-sheet .col { display: flex; gap: 12px; padding: 10px 20px 4px; font: 600 var(--t-1)/1.4 var(--sans); } .grow { flex: 1; } .k-row > span:last-child:not(.grow) { font-variant-numeric: tabular-nums; }
+.ev-mark svg.firm, .ev-mark svg.soft, .ev-mark svg.m1 { stroke: none; } .ev-mark svg.more { fill: var(--p4); } .ev-mark svg.none { fill: none; stroke: var(--field); }
+
+#brief { display: none; } #map.people #views { background: var(--paper); } #map.people #key, #map.people ~ #foot #key { visibility: hidden; height: 40px; min-height: 0; overflow: hidden; padding: 0; } #map.people ~ #foot { display: none; } .held .g-names .b { opacity: 0; }
+
+/* a phone: the map stays while the limits pass under it */
+main#app.phone { overflow-x: clip; display: block; --k-margin: 20px; padding-bottom: 64px; } .phone #head { padding: 20px 20px 14px; } .phone #answer { margin-top: 14px; }
+.phone h1 { font-size: 2rem; } .past #brief { display: flex; position: fixed; z-index: 6; left: 0; top: 0; width: var(--col); height: 40px; padding: 0 0 0 var(--k-margin); gap: 14px; align-items: center; white-space: nowrap; background: var(--paper); font: 400 var(--t-1)/1 var(--sans); }
+.phone.past #brief { width: auto; position: fixed; z-index: 6; left: 0; right: 0; top: 0; height: 34px; padding: 0 20px; display: flex; gap: 12px; align-items: center; white-space: nowrap; overflow: hidden; background: var(--paper); font: 400 var(--t-1)/1 var(--sans); } #brief b { color: var(--viz-1); font-weight: 600; }
+.phone #map { top: 34px; margin: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); } .phone #map.people { position: relative; top: 0; }
+.phone #views { top: 0; left: 0; right: 0; justify-content: flex-end; padding: 0 12px; } .phone #now { margin: 0; padding: 4px 20px; min-height: 62px; gap: 0 12px; font-size: var(--t-1); background: var(--paper); } .phone .acts { gap: 14px; } .phone #now .ev-act { padding-block: 12px; } html.k-foot .phone #views { display: none; }
+.phone #foot #key { padding: 0; } #map.people #tell { padding-left: 28px; } .phone #map.people #tell { padding-left: 0; } .phone #foot { position: static; padding: 12px 20px 4px; } .phone #key { gap: 0 18px; } .phone #key .ev-item { min-height: 40px; }
+.phone .alone { padding-block: 10px; } .phone #answer .num::before { inset: -10px -13px; }
+.phone #limits { padding: 14px 20px 0; } .phone #rows .row { margin-bottom: 20px; } .phone #named button { padding-block: 8px; margin-block: -8px; } .phone .handle { width: 44px; margin-left: -22px; }
+@media (prefers-reduced-motion: reduce) { .t, .go .t { transition: none; } }
+.range-key { align-self: center; padding: 6px 0; color: var(--muted); }
+
+/* Keep each county and all three figures together on compact phones. */
+@media (max-width: 389px) {
+  .phone #answer { margin-inline: -6px; }
+  .phone #answer table { font-size: 14px; }
+  .phone #answer :is(th, td):not(:first-child) { padding-left: 6px; }
+  .phone #answer th, .phone #answer .k-word { white-space: normal; }
+  .phone #answer .k-word { display: inline-block; line-height: 1.55; }
+  .phone #answer .big { font-size: 18px; }
+  .phone #answer .num::before { inset-inline: -6px; }
+  .phone.past #brief { padding-inline: 10px; gap: 6px; white-space: normal; line-height: 1.15; }
+  .phone #views [data-view] { padding-inline: 6px; }
+  .k-sheet .wide { min-width: min(330px, 100%); }
+}

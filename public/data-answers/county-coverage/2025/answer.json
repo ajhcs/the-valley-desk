@@ -1,0 +1,121 @@
+{
+  "question": "Which indicators in CDC PLACES 2025 cover all nine Valley Desk counties?",
+  "status": "2025 edition",
+  "edition_url": "https://thevalleydesk.org/discover/data/answers/county-coverage/2025",
+  "corrections": [],
+  "guidance": {
+    "sleep_definition": "Adults aged 18 or older who report usually getting less than seven hours of sleep per 24 hours, on average.",
+    "definition_url": "https://www.cdc.gov/places/measure-definitions/health-risk-behaviors.html",
+    "interpretation": "Modeled prevalence. Do not use the estimates to track local changes over time. Do not convert age-adjusted rates to head counts.",
+    "guidance_url": "https://www.cdc.gov/places/faqs/index.html"
+  },
+  "as_checked": "2026-12-25T20:23:21.953455+00:00",
+  "release": "regional:cdc-swc5-untb@2026-12-21-f70494f4bc185220",
+  "source_id": "swc5-untb",
+  "scope": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "rule": "Both crude and age-adjusted estimates must be present, for the same survey year, in every county.",
+  "indicators_total": 40,
+  "indicators_full": [
+    "COLON_SCREEN",
+    "DENTAL",
+    "MAMMOUSE",
+    "SLEEP",
+    "TEETHLOST"
+  ],
+  "rows_reported": 370,
+  "rows_unavailable": 350,
+  "reason": "The 35 indicators based on 2023 BRFSS have no Pennsylvania estimates in this release.",
+  "example": {
+    "indicator": "SLEEP",
+    "form": "AgeAdjPrv",
+    "survey_year": 2022,
+    "county_fips": "42017",
+    "county": "Bucks",
+    "state": "PA",
+    "unit": "%",
+    "estimate": 38.6,
+    "low95": 32.5,
+    "high95": 44.3,
+    "coverage": "reported",
+    "measure_id": "cdc-swc5-untb/sleep-ageadjprv",
+    "release_id": "regional:cdc-swc5-untb@2026-12-21-f70494f4bc185220",
+    "description": "Short sleep duration among adults",
+    "estimate_type": "Age-adjusted prevalence",
+    "source": "CDC PLACES 2025, BRFSS",
+    "native_row": "https://data.cdc.gov/resource/swc5-untb.json?locationid=42017&measureid=SLEEP&datavaluetypeid=AgeAdjPrv&year=2022",
+    "desk_trace": "https://thevalleydesk.org/api/data/v1/provenance?measure_id=cdc-swc5-untb%2Fsleep-ageadjprv&geo_id=county%3A42017&period=2022&release=regional%3Acdc-swc5-untb%402026-12-21-f70494f4bc185220"
+  },
+  "notice": "Source: Centers for Disease Control and Prevention. Values are reformatted, not changed. This use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. The original data are available free at data.cdc.gov. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable. Each value's period is its BRFSS survey year; this dataset_id is the CDC 2025 release.",
+  "rights": "Public Domain",
+  "citation": "Centers for Disease Control and Prevention, National Center for Chronic Disease Prevention and Health Promotion, Division of Population Health. PLACES: Local Data for Better Health, County Data, 2025 release.",
+  "release_notes": "https://www.cdc.gov/places/current-release-notes/index.html",
+  "inputs": {
+    "cdc": {
+      "url": "https://data.cdc.gov/resource/swc5-untb.json?%24where=locationid+in+%28%2734005%27%2C%2734007%27%2C%2734015%27%2C%2734021%27%2C%2742017%27%2C%2742029%27%2C%2742045%27%2C%2742091%27%2C%2742101%27%29&%24limit=1000&%24order=measureid%2Cdatavaluetypeid%2Clocationid",
+      "utc": "2026-12-25T20:23:20.756324+00:00",
+      "sha256": "c6d8d49136db8b269a828d935c12cd4420fb5c2e57548248a43a7e3cf97b35b3",
+      "headers": {
+        "Date": "Fri, 25 Dec 2026 20:23:20 GMT",
+        "Content-Type": "application/json;charset=utf-8",
+        "Last-Modified": "Thu, 04 Dec 2025 10:35:59 GMT"
+      }
+    },
+    "desk": {
+      "url": "https://thevalleydesk.org/api/data/v1/observations?filters=%7B%22op%22%3A%22%3D%22%2C%22content%22%3A%7B%22field%22%3A%22dataset_id%22%2C%22value%22%3A%22regional%3Acdc-swc5-untb%22%7D%7D&size=500",
+      "utc": "2026-12-25T20:23:21.953455+00:00",
+      "sha256": "2becc26f75c67e9cc582cb0001ab60e166ee70d34b441b255bf4ad92db2c84ab",
+      "headers": {
+        "Date": "Fri, 25 Dec 2026 20:23:21 GMT",
+        "Content-Type": "application/json; charset=utf-8"
+      }
+    },
+    "desk-export": {
+      "url": "https://thevalleydesk.org/api/data/v1/observations?filters=%7B%22op%22%3A%22%3D%22%2C%22content%22%3A%7B%22field%22%3A%22dataset_id%22%2C%22value%22%3A%22regional%3Acdc-swc5-untb%22%7D%7D&size=500&format=csv",
+      "utc": "2026-12-25T20:23:23.100115+00:00",
+      "sha256": "55136063412e1fa7bcd82049dc4036866cf8718001439ab3a31fe3c39928111c",
+      "headers": {
+        "Date": "Fri, 25 Dec 2026 20:23:23 GMT",
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": "attachment; filename=\"valley-data-observations.csv\"",
+        "x-data-notice": "regional:cdc-swc5-untb: Source: Centers for Disease Control and Prevention. Values are reformatted, not changed. This use does not imply endorsement by CDC, ATSDR, HHS or the United States Government. The original data are available free at data.cdc.gov. For Pennsylvania, the 2025 release carries over five 2022 BRFSS measures. CDC reports that Pennsylvania estimates based on the 2023 BRFSS were unavailable. Each value's period is its BRFSS survey year; this dataset_id is the CDC 2025 release."
+      }
+    },
+    "desk-measures": {
+      "url": "https://thevalleydesk.org/api/data/v1/measures?dataset_id=regional%3Acdc-swc5-untb&size=100",
+      "utc": "2026-12-25T20:23:24.169081+00:00",
+      "sha256": "b8fe1b9a59c01d83b0347acce753e2cd3ed0e0c248a0542d2e957a8d0406b046",
+      "headers": {
+        "Date": "Fri, 25 Dec 2026 20:23:24 GMT",
+        "Content-Type": "application/json; charset=utf-8"
+      }
+    },
+    "sample-trace": {
+      "url": "https://thevalleydesk.org/api/data/v1/provenance?measure_id=cdc-swc5-untb%2Fsleep-ageadjprv&geo_id=county%3A42017&period=2022&release=regional%3Acdc-swc5-untb%402026-12-21-f70494f4bc185220",
+      "utc": "2026-12-25T20:23:25.342208+00:00",
+      "sha256": "bff0462cd67b9489b415839136611a47420d923ae55ae77899c3d8c9e9a0f99d",
+      "headers": {
+        "Date": "Fri, 25 Dec 2026 20:23:25 GMT",
+        "Content-Type": "application/json; charset=utf-8"
+      }
+    }
+  },
+  "outputs": {
+    "coverage.csv": "9af5aab82be915b61b58874451b982bbed0b83b82dd0644913e3e1008a2b6afb",
+    "grid.csv": "d72379e340115fc95225120f78a6b46d30301087803e4ae1a6575becc88cc182",
+    "observations.csv": "616741de3573f89e7b771994732e3225a2a0761d1c2ff2476bf2ea1da4b31577",
+    "sleep.csv": "e41ba9dcde3d9e6795060727a6d98d6573b038ebd5bfd3a53a6e17513d1815a1",
+    "places.sqlite": "165427d212c1f61d3f63132f5ddba44f31c8e50c2d8faa1a0dc4eee173160fd0",
+    "schema.sql": "ea5dc3f0b6a900794167775fdf2c64bf52d94f0c3106ae46ec0d40709c5acf98",
+    "query.sql": "b68c3cb2da66cea78cd413954b18842e8b14ab67fdcb5d5d43dc7843462df800"
+  }
+}

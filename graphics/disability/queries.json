@@ -1,0 +1,8 @@
+{
+  "cells": {
+    "sql": "select period as t, cast(substr(measure_id,-3) as integer) as n, substr(geo_id,8) as c, value as v, high-value as m from observations where measure_id between 'acs-2024-disability/b18101-001' and 'acs-2024-disability/b18101-039' and geo_id in ('county:42017','county:42029','county:42045','county:42091','county:42101','county:34005','county:34007','county:34015','county:34021') and period in ('2015-2019','2020-2024') and suppressed=0"
+  },
+  "source": {
+    "sql": "select title, publisher, source_url, citation, notice from datasets where id='regional:acs-2024-disability'"
+  }
+}

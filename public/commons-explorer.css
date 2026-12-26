@@ -22,6 +22,23 @@
 .cx-note, .cx-wait { color: var(--muted); font-size: .82rem; }
 .cx-note { margin-top: .6rem; }
 .cx:not(.cx-live) :is(.cx-charts, .cx-foot, .cx-links, .cx-subjects) { display: none; }
+.cx-live .cx-fallback, .cx:not(.cx-live) :is(.cx-panel,.cx-maps,.cx-pairs) { display: none; }
+.cx-fallback { grid-column: 1 / -1; padding: 1rem 0; }
+.cx-fallback .cx-request { min-height: 1.55em; }
+/* Keep controls and the measure index near their final position during the catalog fetch. */
+@media (scripting: enabled) {
+  .cx:not(.cx-live):not(:has(.cx-retry)) .cx-stage { min-height: max(43rem, 100svh - 12rem); position: relative; }
+  .cx:not(.cx-live):not(:has(.cx-retry)) .cx-picked { min-height: 1.43rem; }
+
+  @media (max-width: 56rem) {
+    .cx:not(.cx-live):not(:has(.cx-retry)) .cx-stage { min-height: calc(45rem + min(22rem, 90vw)); }
+  }
+  @media (max-width: 30rem) {
+    .cx:not(.cx-live):not(:has(.cx-retry)) .cx-stage { min-height: calc(56rem + min(22rem, 90vw)); }
+  }
+}
+.cx .cx-choices [data-trend][aria-pressed="true"] { font-weight: 700; background: var(--viz-soft); }
+.cx .cx-download { text-decoration: underline; color: var(--accent); font-size: .9rem; min-height: 44px; }
 .cx-links { font-size: .9rem; }
 .cx-resources { padding-block: 1.5rem; color: var(--muted); font-size: .91rem; }
 .cx-prompt { color: var(--muted); padding: 3rem 0; text-align: center; }
@@ -231,7 +248,10 @@
   .cx-two .cx-scale i { width: 100%; grid-row: 1; }
   .cx-two .cx-scale span { grid-column: span 2; font-size: .72rem; margin: 0; }
   .cx-two .cx-scale span:last-child { text-align: right; }
-  .cx .cx-rank button { grid-template-columns: 6.2rem minmax(0, 1fr) 5rem; gap: .4rem; font-size: .9rem; }
+  .cx .cx-rank button { grid-template-columns: minmax(0, 1fr) minmax(0, 44%); gap: .3rem; font-size: .9rem; }
+  .cx .cx-rank-name { white-space: normal; overflow-wrap: anywhere; }
+  .cx .cx-rank-value { grid-row: 1; grid-column: 2; }
+  .cx .cx-rank .cx-track { grid-column: 1 / -1; margin-inline: .25rem; }
   .cx-axis-rank { display: none; }
   .cx-rank-value, .cx-profile b { white-space: normal; overflow-wrap: anywhere; }
   .cx-rank-value small { white-space: normal; }

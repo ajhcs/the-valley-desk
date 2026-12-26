@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -278,6 +279,128 @@ class LocalD1:
         self.db.execute('RELEASE import_file')
 
 
+class RetiredMappings(unittest.TestCase):
+    def test_only_known_bad_current_mappings_are_blocked(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        for path in sorted((ROOT / 'migrations-data').glob('*.sql')):
+            db.executescript(path.read_text())
+        mappings = db.execute('SELECT dataset_id,mapping_sha256 FROM commons_retired_mappings').fetchall()
+        self.assertEqual({m[0] for m in mappings}, {c.CMS_HISTORY, 'regional:nj-respiratory-ed-county-nssp',
+                         'regional:sdwa-drinking-water-county', 'regional:sdwa-drinking-water-systems'})
+        sql = """INSERT INTO commons_releases(id,seq,dataset_id,revision,source_url,loaded,row_count,mapping_sha256,status)
+                 VALUES(?,?,?,'r','url','2026',1,?,?)"""
+        for i, (ident, retired) in enumerate(mappings):
+            with self.subTest(ident=ident):
+                with self.assertRaisesRegex(sqlite3.IntegrityError, 'Retired Commons mapping'):
+                    db.execute(sql, (ident, i, ident, retired, 'current'))
+                db.execute(sql, (ident, i, ident, retired, 'superseded'))
+                with self.assertRaisesRegex(sqlite3.IntegrityError, 'Retired Commons mapping'):
+                    db.execute("UPDATE commons_releases SET status='current' WHERE id=?", (ident,))
+                path = ROOT / 'scripts/regional-data/commons' / (ident.split(':')[1] + '.json')
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                db.execute("UPDATE commons_releases SET status='current',mapping_sha256=? WHERE id=?", (digest, ident))
+                db.execute("UPDATE commons_releases SET status='withdrawn' WHERE id=?", (ident,))
+
+
+class HospitalHistory(unittest.TestCase):
+    def test_sign_loss_requires_review_of_the_exact_restatement(self):
+        db = database()
+        self.addCleanup(db.close)
+        d1 = LocalD1(db)
+        ident = c.CMS_HISTORY
+        rows = c.reviewed_table_rows(c.mappings()[ident])
+        target = next(r for r in rows if r['other'] == 'report 824835' and r['measure'] == 'patient-care-net-income')
+        prior = int(target['value'])
+        self.assertEqual(prior, -728084976)
+        # Offset the lost sign elsewhere so the total count of negatives is unchanged.
+        other = next(r for r in rows if r['measure'] == target['measure'] and int(r['value'] or 0) > 0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(c, 'reviewed_table_rows', return_value=rows):
+            out = Path(tmp)
+
+            def refresh(token=None):
+                result = c.refresh(d1, out, '2026-12-26', [ident], force=True, reviewed_change=token)[ident]
+                report = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
+                return result, report
+
+            result, _ = refresh()
+            self.assertEqual(result['status'], 'loaded', result)
+            other['value'] = '-1'
+            tokens = []
+            for proposed in (-prior, 0, -prior):
+                target['value'] = str(proposed)
+                result, report = refresh()
+                self.assertEqual((result['status'], report['status']), ('failed', 'held'), result)
+                self.assertEqual(report['changes']['negative_values_delta'], 0)
+                lost, = report['changes']['negative_values_lost']
+                self.assertEqual((lost['other'], lost['geo_id'], lost['value'], lost['candidate_value']),
+                                 ('report 824835', 'facility:390111', prior, proposed))
+                tokens.append(report['review_token'])
+            self.assertEqual(tokens[0], tokens[2])
+            self.assertNotEqual(tokens[0], tokens[1])
+            result, _ = refresh(tokens[1])
+            self.assertIn('review token does not match', result['error'])
+            # A still-negative revision and the newly negative report need no sign review.
+            target['value'] = str(prior + 1)
+            result, report = refresh()
+            self.assertEqual(result['status'], 'loaded', result)
+            self.assertNotIn('negative_values_lost', report['changes'])
+            target['value'] = '0'
+            result, report = refresh()
+            self.assertEqual(report['status'], 'held')
+            self.assertNotEqual(report['review_token'], tokens[1])
+            result, report = refresh(report['review_token'])
+            self.assertEqual((result['status'], report['status']), ('loaded', 'reviewed'), result)
+            self.assertEqual(db.execute("SELECT value FROM observations WHERE other='report 824835' AND measure_id LIKE '%/patient-care-net-income'").fetchone(), (0,))
+
+
+    def test_signed_amounts_and_superseded_writer(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        for path in sorted((ROOT / 'migrations-data').glob('*.sql')):
+            if path.name < '0021':
+                db.executescript(path.read_text())
+        d1 = LocalD1(db)
+        ident = c.CMS_HISTORY
+        mapping = c.mappings()[ident]
+        dataset = dict(DATASET, id=ident, source_updated=mapping['publisher_release_date'], revision='2026-12-25-9685ac58f6e8f7aa')
+        source = {'platform': 'document', 'url': dataset['source_url']}
+        # Replay the old projection of the same table. The lost values had
+        # the same report keys and were still counted in the published total.
+        measures, rows = c.observations(mapping, c.reviewed_table_rows(mapping), ident)
+        old_rows = [{**r, 'value': None} if r['value'] is not None and r['value'] <= -100_000_000 else r for r in rows]
+        old = p.describe(ident, mapping, source, dataset, measures, old_rows, [], '2026-12-25')
+        old['release']['mapping_sha256'] = 'd606829c058ce99b25dacbebd7c006cb9b64a69a9ea461cece6a41cedf2cd6b4'
+        db.executescript(c.dataset_sql(dataset, measures, old_rows, [], '2026-12-25', provenance=old))
+        db.executescript((ROOT / 'migrations-data/0021_commons_corrections.sql').read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for expected in ('loaded', 'current'):
+                receipt = c.refresh(d1, out, '2026-12-26', [ident], monitor_state=out / 'state')
+                self.assertEqual(receipt[ident]['status'], expected, receipt)
+            report = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
+            self.assertEqual(report['candidate']['reported'], 19783)
+            self.assertEqual(report['candidate']['projection'], 'e45d861fbfc2b175')
+            self.assertEqual(db.execute('SELECT count(*) FROM commons_value_versions WHERE value IS NULL').fetchone(), (87,))
+            self.assertEqual(db.execute("SELECT value FROM observations WHERE other='report 824835' AND measure_id LIKE '%/patient-care-net-income'").fetchone(), (-728084976,))
+            self.assertGreaterEqual(db.execute("SELECT count(*) FROM observations WHERE other='report 837329' AND value IS NULL AND marks LIKE '%patient revenue not reported%'").fetchone()[0], 2)
+            # Even an obsolete writer that reads the latest version cannot
+            # republish with a fresh ID. Its staging and the release roll back.
+            obsolete = dict(dataset, revision='2026-12-26-9685ac58f6e8f7aa')
+            old['release'].update(id=ident + '@' + obsolete['revision'], revision=obsolete['revision'])
+            sql = c.source_changes.revision_guard(ident, report['baseline'])
+            sql += c.dataset_sql(obsolete, measures, old_rows, [], '2026-12-26', provenance=old)
+            with self.assertRaisesRegex(sqlite3.IntegrityError, 'Retired Commons mapping'):
+                d1.execute('--command', sql, 'obsolete')
+            self.assertEqual(db.execute("SELECT revision FROM commons_releases WHERE status='current'").fetchall(),
+                             [('2026-12-26-e45d861fbfc2b175',)])
+            with patch.object(c, 'build', return_value=(obsolete, measures, old_rows, [])):
+                self.assertEqual(c.refresh(d1, out, '2026-12-26', [ident])[ident]['source_change'], 'held')
+            held = json.loads((out / 'source-changes.json').read_text())['datasets'][ident]
+            self.assertEqual(len(held['changes']['negative_values_lost']), 87)
+            self.assertRegex(held['review_token'], r'^[a-f0-9]{64}$')
+
+
 class SourceFiles(unittest.TestCase):
     def test_a_downloaded_file_is_listed_once_with_its_pinned_digest(self):
         url = 'https://data.cms.gov/x/OTP.csv'
@@ -331,9 +454,10 @@ class RepeatedRevisions(unittest.TestCase):
             self.assertEqual(c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)[ident]['status'], 'loaded')
             self.assertEqual(d1.db.execute('SELECT id,status FROM commons_releases ORDER BY seq').fetchall(), [(rid, 'withdrawn'), (rid + '.2', 'current')])
             self.assertEqual(d1.db.execute('SELECT revision FROM datasets').fetchone()[0], rid.split('@')[1] + '.2')
-            # Rerunning the same load is idempotent.
+            # A forced replacement must retire even a same-day cache key.
             c.refresh(d1, Path(out), '2026-12-14', [ident], force=True, fetch=self.fetch)
-            self.assertEqual(d1.db.execute('SELECT count(*),sum(status=\'current\') FROM commons_releases').fetchone(), (2, 1))
+            self.assertEqual(d1.db.execute("SELECT id,status FROM commons_releases ORDER BY seq").fetchall(),
+                             [(rid, 'withdrawn'), (rid + '.2', 'superseded'), (rid + '.3', 'current')])
 
     def test_unchanged_full_check_has_zero_writes_and_keeps_seven_day_cadence(self):
         d1 = LocalD1(database())

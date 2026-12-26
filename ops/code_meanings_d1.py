@@ -223,7 +223,7 @@ def shared_by_file(table, publisher, outside=frozenset()):
 
 
 def by_publisher_median(values):
-    """The summary's regional rule: each publisher counts once (median of its line medians), then the median."""
+    """The summary's regional rule: each publisher name counts once (median of its line medians), then the median."""
     medians = [Decimal(median(v)) for v in values.values()]
     if len(medians) < MIN_PUBLISHERS:
         return {"min": None, "median": None, "max": None, "publishers": len(medians)}
@@ -459,6 +459,7 @@ def drug_rows(code_index, overlay=None):
                                             "display_name": heads[fid]["display_name"], "publisher": files[fid]["publisher"],
                                             "updated": files[fid]["updated"], "convention": heads[fid]["convention"],
                                             "ccn": heads[fid]["ccn"], "county_fips": heads[fid]["county_fips"],
+                                            **{k: heads[fid][k] for k in ("counties", "price_list", "in_region", "outside_county") if k in heads[fid]},
                                             "program_340b": heads[fid]["program_340b"], "latest_limit": page["latest_limit"],
                                             "limit_quarter": heads[fid]["limit_quarter"],
                                             "limit_used": next((q for q in page["limits_by_quarter"] if q["quarter"] == heads[fid]["limit_quarter"]), None),
@@ -476,6 +477,74 @@ def drug_rows(code_index, overlay=None):
     pages = list(page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, est_skipped, ccr_files,
                            ccr_hospitals, stars, quality, status, estimates, quarters, limit_pages, awp, conventions))
     return drugs, file_rows, line_rows, summary, pages
+
+
+# Dated identity review. Source filings stay distinct. Only the alternate calculation groups these labels.
+KINDRED_REVIEW = {
+    "3aaa06ef3185c188": "dfb4fde75015ee19727404cd224d3ac4ecfca9d3a6a1ce9d84f96b93ab8e8953",
+    "c5904d363681deb3": "4f0ccf65d373967d9ff6a781f85570d17ab0d31a17c82f1a2680a4c746b20c2f",
+}
+
+
+def county_comparisons(counties, heads, files, by_pair):
+    """Preserve the published series. Store only changes for the two sensitivity checks.
+    File indexes point into the sorted evidence below, including the outside-region files.
+    """
+    ids = sorted({fid for _, fid in by_pair})
+    evidence = [{**{k: heads[fid].get(k) for k in ("file", "ccn", "county_fips", "counties", "in_region",
+                                                    "outside_county", "price_list", "publisher", "updated")},
+                 "source_sha256": files[fid].get("sha256")} for fid in ids]
+    reviewed = all(fid in ids and files[fid].get("sha256") == digest and heads[fid]["ccn"] == "392027"
+                   and heads[fid]["price_list"] == "6fd1d4cb5dd4" for fid, digest in KINDRED_REVIEW.items())
+    if reviewed:
+        rows = [[dumps({k: v for k, v in line.items() if k != "file"})
+                 for (_, f), group in sorted(by_pair.items()) if f == fid for line in group] for fid in KINDRED_REVIEW]
+        reviewed = len(rows[0]) == 202 and sorted(rows[0]) == sorted(rows[1])
+    groups = defaultdict(dict)
+    for (drug, fid), group in by_pair.items():
+        amounts = [Decimal(line["median_ratio"]) for line in group
+                   if line["kind"] == "negotiated" and line["plan_group"] != NOT_NEGOTIATED_GROUP]
+        if amounts:
+            groups[drug][fid] = amounts
+
+    def measure(selected, amounts, merge=False):
+        pools = defaultdict(list)
+        for fid in selected:
+            key = files[fid]["publisher"]
+            if merge and fid in KINDRED_REVIEW:
+                key = files["c5904d363681deb3"]["publisher"]
+            pools[key].extend(amounts[fid])
+        stat = by_publisher_median(pools)
+        return [stat[c] for c in COUNTY_COLUMNS]
+
+    result, changes = {}, {}
+    for fips, (name, state) in sorted(counties.items()):
+        local = {f for f in ids if covers(heads[f], fips) and heads[f]["in_region"] is not False}
+        negotiated = {}
+        for drug, amounts in sorted(groups.items()):
+            selected = local & amounts.keys()
+            if not selected:
+                continue
+            recorded = negotiated[drug] = measure(selected, amounts)
+            scenarios = {}
+            if reviewed and KINDRED_REVIEW.keys() <= selected:
+                scenarios["grouped"] = measure(selected, amounts, True)
+            if all(heads[f].get("counties") for f in selected):
+                filed = {f for f in selected if fips in heads[f]["counties"]}
+                if filed != selected:
+                    scenarios["filed"] = measure(filed, amounts)
+            else:
+                scenarios["filed"] = None  # The filing scope is unknown.
+            if scenarios:
+                changes.setdefault(fips, {})[drug] = scenarios
+        result[fips] = {"name": name, "state": state, "files": len(local), "negotiated": negotiated}
+    audit = {"files": evidence, "eligible": {drug: [i for i, fid in enumerate(ids) if fid in amounts]
+                                            for drug, amounts in groups.items()}, "scenarios": changes}
+    if reviewed:
+        audit["review"] = {"files": sorted(KINDRED_REVIEW), "date": "2026-12-25", "matched_rows": 202,
+                           "status": "independent contracting unverified",
+                           "source": "https://www.kindredhospitals.com/locations/market/philadelphia-hospitals"}
+    return result, audit
 
 
 def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, est_skipped, ccr_files, ccr_hospitals,
@@ -546,19 +615,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         compact.append({k: v for k, v in entry.items() if v is not None})
     with_neg = [e for e in compact if "neg_median" in e]
     neg_medians = [Decimal(e["neg_median"]) for e in with_neg]
-    by_county = {}
-    for fips in sorted(COUNTIES):
-        county_files = sorted(f for f in per_file if covers(heads[f], fips) and heads[f]["in_region"] is not False)
-        pools = defaultdict(lambda: defaultdict(list))
-        for (drug, fid), group in by_pair.items():
-            if not covers(heads[fid], fips) or heads[fid]["in_region"] is False:
-                continue
-            for line in group:
-                if line["kind"] == "negotiated" and line["plan_group"] != NOT_NEGOTIATED_GROUP:
-                    pools[drug][files[fid]["publisher"]].append(Decimal(line["median_ratio"]))
-        stats = {drug: by_publisher_median(pubs) for drug, pubs in sorted(pools.items())}
-        by_county[fips] = {"name": COUNTIES[fips][0], "state": COUNTIES[fips][1], "files": len(county_files),
-                           "negotiated": {drug: [s[c] for c in COUNTY_COLUMNS] for drug, s in stats.items()}}
+    by_county, audit = county_comparisons(COUNTIES, heads, files, by_pair)
     region = estimates["region"]
     outside = {f for f in files if heads[f]["in_region"] is False}
     regional_files = set(per_file) - outside
@@ -566,7 +623,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
     overview = {
         "about": "The drug-price overview page: band figures, the Part B limit index, one compact entry per drug in rank "
                  "order (stored as columns and rows; a null is no value), negotiated medians by county (the summary's "
-                 "rule: each publisher counts once) and the price files for the filter row. Served by "
+                 "rule: each publisher name counts once) and the price files for the filter row. Served by "
                  "/api/data/v1/drug-prices.",
         "collections": {}, "source_path": "scripts/regional-data/code-meanings",
         "quarters": quarters,
@@ -584,7 +641,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
                            "drug_ccr_max": region.get("drug_ccr_max"), **(region.get("drugs") or {})},
         "drugs": {"columns": columns, "rows": [[e.get(c) for c in columns] for e in compact]},
         "county_columns": list(COUNTY_COLUMNS),
-        "by_county": by_county,
+        "by_county": by_county, "county_audit": audit,
         "files": [{k: heads[f][k] for k in ("file", "display_name", "ccn", "county_fips", "counties", "closed", "program_340b") if k in heads[f]}
                   for f in sorted(regional_files, key=lambda f: (heads[f]["display_name"].casefold(), f))],
     }

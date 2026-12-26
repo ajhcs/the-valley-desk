@@ -1,0 +1,17 @@
+{
+  "companies": {
+    "sql": "select json_extract(body,'$.parent_organization') parent, json_extract(body,'$.by_county') by_county, json_extract(body,'$.contracts') contracts from code_meaning_context where section='ma-enrollment' and collection='parents'"
+  },
+  "counties": {
+    "sql": "select json_extract(body,'$.fips') fips, json_extract(body,'$.cpsc_published') members, json_extract(body,'$.ma_enrolled_penetration_file') official, json_extract(body,'$.cpsc_suppressed_cells') withheld from code_meaning_context where section='ma-enrollment' and collection='counties'"
+  },
+  "withheld": {
+    "sql": "select json_extract(c.body,'$.parent_organization') parent, j.value county, count(*) n from code_meaning_context c, json_each(c.body,'$.suppressed_counties') j where c.section='ma-enrollment' and c.collection='plans' and json_extract(c.body,'$.parent_organization') in (select json_extract(body,'$.parent_organization') from code_meaning_context where section='ma-enrollment' and collection='parents') group by 1, 2"
+  },
+  "plans": {
+    "sql": "select json_extract(body,'$.parent_organization') parent, json_extract(body,'$.contract_id') contract, json_extract(body,'$.plan_id') plan, json_extract(body,'$.plan_name') name, json_extract(body,'$.organization_marketing_name') sold_as, json_extract(body,'$.by_county') by_county, json_extract(body,'$.suppressed_counties') withheld from code_meaning_context where section='ma-enrollment' and collection='plans' and json_extract(body,'$.parent_organization') in (select json_extract(body,'$.parent_organization') from code_meaning_context where section='ma-enrollment' and collection='parents') order by 1, 2, 3"
+  },
+  "unseen": {
+    "sql": "select count(distinct json_extract(body,'$.parent_organization')) n from code_meaning_context where section='ma-enrollment' and collection='plans' and json_extract(body,'$.parent_organization') not in (select json_extract(body,'$.parent_organization') from code_meaning_context where section='ma-enrollment' and collection='parents')"
+  }
+}

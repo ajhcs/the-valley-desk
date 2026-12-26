@@ -232,7 +232,7 @@ def emit(r, kind, aliases, respect_removals=False):
     keys = [r["id"], topic, *filter(None, institutions + counties),
             *r.get("terms", []), *(r.get("keywords") or [] if pub else []), *r.get("topics", []), r.get("purpose"), r.get("language"), r.get("venue")]
     if study:
-        keys.extend([*r["conditions"], *heading_keys, *(site["facility"] for site in r["sites"])])
+        keys = [study_records.listing_keywords(r, heading_keys)]
     if regional:
         keys.extend([r["summary"], r["publisher"], r["portal"]])
         facets.update(access=[r["access"]], publisher=[slug(r["publisher"])])
@@ -245,10 +245,12 @@ def emit(r, kind, aliases, respect_removals=False):
               topic, (r.get("published_as") or r.get("preprint_of") or "?" + r["id"]) if r.get("type") == "preprint" else r["id"],
               " ".join(filter(None, keys)), payload, compact(facets)]
     insert = "INSERT INTO research_listings(id,kind,title,added,activity,topic,work_id,keywords,record,facets) "
+    # A study label refresh can change only the index text for an unchanged listing.
+    reindex = " OR keywords<>excluded.keywords" if study else ""
     update = (" ON CONFLICT(id) DO UPDATE SET " +
               ",".join(k+"=excluded."+k for k in ("title","activity","topic","work_id","keywords","facets")) +
               ",record=json_set(excluded.record,'$.added',research_listings.added) " +
-              "WHERE (record<>json_set(excluded.record,'$.added',research_listings.added) OR facets<>excluded.facets) AND " +
+              f"WHERE (record<>json_set(excluded.record,'$.added',research_listings.added) OR facets<>excluded.facets{reindex}) AND " +
               "(excluded.kind='project' OR json_extract(excluded.record,'$.checked') >= json_extract(research_listings.record,'$.checked'));")
     guard = "true"
     if respect_removals:

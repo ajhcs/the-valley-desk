@@ -1,0 +1,89 @@
+/* Three counties, three colors, ten measures. */
+html { scroll-padding: 96px 0; } body { -webkit-tap-highlight-color: transparent; }
+main { width: 100%; max-width: 1680px; padding: 0; position: relative; --c0: var(--cat-1); --c1: var(--cat-2); --c2: var(--cat-3); --k-margin: var(--m); padding-bottom: var(--foot); }
+.s0 { --c: var(--c0); } .s1 { --c: var(--c1); } .s2 { --c: var(--c2); }
+
+/* the title stays in view however far the drawing is scrolled, and with it the three figures where the drawing has to be scrolled */
+#answer { position: sticky; z-index: 3; top: 0; box-sizing: border-box; padding: 24px 28px 0 var(--m); background: var(--paper); font-size: var(--t-2); font-variant-numeric: tabular-nums; }
+#answer h1 { font-size: 28px; line-height: 34px; max-width: calc(100% - var(--cut, 0px)); } .a-what { line-height: 24px; } .a-what::first-letter { text-transform: uppercase; }
+main.short #answer { padding-top: 12px; } main.short #answer h1 { font-size: 22px; line-height: 28px; letter-spacing: -.01em; }
+.a-three { display: none; } main.roll .a-three { display: block; position: relative; height: 24px; } main.roll:not(.small) .a-three { margin-top: 10px; } main.roll:not(.small) #answer { border-bottom: 1px solid var(--line); }
+.a-three p { position: absolute; top: 0; display: flex; align-items: center; gap: 6px; line-height: 24px; white-space: nowrap; color: color-mix(in oklab, var(--c) 82%, var(--text)); } .a-three p:nth-child(1) { left: calc(var(--x0) - var(--m)); } .a-three p:nth-child(2) { left: calc(var(--x1) - var(--m)); } .a-three p:nth-child(3) { left: calc(var(--x2) - var(--m)); }
+.a-three b { font-weight: 400; } .a-three .on b { font-weight: 600; } .a-three path { fill: var(--c); } .a-three .guess { fill: none; stroke: var(--c); stroke-width: 2.5; } .a-three .off { fill: url(#hatch); stroke: var(--c); stroke-width: 1.5; }
+.a-three span, .a-what { transition: opacity .16s; } .a-three span { opacity: 0; } .past .a-three span { opacity: 1; }
+main.small #answer { padding: 12px 20px 6px; border-bottom: 1px solid var(--line); } main.small #answer h1 { font-size: 20px; line-height: 25px; } main.small .a-what { font-size: 13px; line-height: 20px; }
+main.small .a-three span { position: absolute; left: 0; bottom: 100%; font-size: 13px; line-height: 20px; } main.small .past .a-what { opacity: 0; }
+
+#field { position: relative; }
+#when { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; pointer-events: none; z-index: 1; user-select: none; -webkit-user-select: none; } #when > * { pointer-events: auto; }
+main.small #answer h1 { max-width: none; }
+#when.phone { position: fixed; left: 0; z-index: 4; top: auto; bottom: 0; background: var(--paper); border-top: 1px solid var(--field); pointer-events: auto; }
+#pic { display: block; width: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
+#pic text, #when text { font-size: 16px; fill: var(--text); }
+:is(#pic, #when) .t1 { font-size: 13px; } #when .t4 { font-size: 38px; letter-spacing: -.01em; }
+.hit { fill: transparent; } .ring { fill: none; stroke: none; } [tabindex]:focus { outline: none; } [tabindex]:focus-visible > .ring { stroke: var(--accent); stroke-width: 2; }
+svg [role] { cursor: pointer; } svg [role="group"], svg [role="radiogroup"], svg[role] { cursor: default; }
+
+/* year */
+.y-hit, .handle { touch-action: none; } #when .handle, .y-hit { cursor: ew-resize; } #when text { pointer-events: none; }
+.y-zero { stroke: var(--field); } .y-at { stroke: var(--text); stroke-width: 1; opacity: .45; } .y-line { fill: none; stroke: var(--c); stroke-linejoin: round; stroke-linecap: round; } .y-guess { fill: var(--paper); stroke: var(--c); stroke-width: 1.4; } .y-mark { fill: var(--c); stroke: var(--paper); stroke-width: 1.5; } .y-mark.guess { fill: var(--paper); stroke: var(--c); stroke-width: 1.8; } #when .y-fig { font-weight: 600; fill: var(--c); } #when.map #past { opacity: .35; }
+.y-base { stroke: var(--field); } .y-have { stroke: var(--text); stroke-width: 2; } .y-ticks { stroke: var(--text); stroke-width: 1.5; fill: none; }
+.block { fill: var(--text); } .groove { stroke: var(--paper); stroke-width: 1.5; } #when .handle.quiet > .ring { stroke: none; }
+
+/* names, and what can be done with the one in front */
+#pic .st { fill: var(--c); } #pic.phone .st { font-size: 13px; } #pic .name { fill: var(--c); letter-spacing: -.01em; } .seat[aria-pressed="false"]:hover .name { text-decoration: underline 1.5px; text-underline-offset: 7px; } .seat[aria-pressed="true"] { cursor: default; }
+.seat .k-sign, .do .k-sign { fill: var(--c); } #pic .do text { fill: color-mix(in oklab, var(--c) 82%, var(--text)); } .do:hover .k-sign { transform: translateY(1px); }
+
+/* counties */
+.land path { fill: var(--paper); stroke: var(--field); stroke-width: 1.25; stroke-linejoin: round; }
+.land.in path, .land.out path { fill: var(--c); stroke: var(--paper); }
+#pic:not(.map) .land { pointer-events: none; } .land[aria-disabled="true"] { cursor: default; }
+.map .land:not(.in):is(:focus-visible, .aimed) path { fill: var(--surface); stroke: var(--text); stroke-width: 2; } .land:focus-visible path { stroke: var(--accent) !important; stroke-width: 3; }
+.map .land.going path { stroke: var(--text); stroke-width: 2.5; }
+.land.off { opacity: .28 !important; } .tag.off { opacity: .2; }
+.tag { --t: var(--text); } .tag.in { --t: var(--paper); } .tag.in.out { --t: var(--c); } #pic .tag text { fill: var(--t); } #pic .tag .b { font-weight: 600; font-size: 22px; } .tag .bar { fill: var(--t); } .tag.guess .bar { fill: none; stroke: var(--t); stroke-width: 1.5; }
+#pic .tag:not(.in) text { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.lead { fill: none; stroke: var(--c, var(--text)); stroke-width: 1.5; }
+#pic .tag.no .b { font-size: 16px; font-weight: 400; } #pic.phone .tag text { font-size: 13px; } #pic.phone .tag .b { font-size: 16px; } #pic.phone .tag.no .b { font-size: 13px; }
+
+/* the swap: which goes, then which comes */
+#swap { position: absolute; z-index: 2; left: var(--m); width: var(--w); display: grid; gap: 0; } #swap[hidden] { display: none; }
+.p-head { margin: 0; font-weight: 600; } #swap .p-head { min-height: 2.6em; font-weight: 400; line-height: 1.3; } #swap .p-head b { font-weight: 600; }
+#swap .k-find { position: static; height: 40px; margin: 0 0 6px; padding: 0; background: none; border-color: var(--field); } #swap input { min-height: 0; border: 0; background: none; padding: 0; font: inherit; } #swap input::placeholder { color: var(--text); opacity: .75; }
+#swap .k-row { --k-row: 32px; justify-content: space-between; padding: 2px 8px; margin-inline: -8px; width: calc(100% + 16px); } #swap .k-row[hidden] { display: none; } #swap .k-row.in { color: var(--c); } #swap .k-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } main.short #swap .k-row { --k-row: 30px; } main.short #swap .ev-act { margin-top: 8px; } .nope { margin: 8px 0; } #swap .ev-act { width: fit-content; margin-top: 14px; }
+main.small #swap { left: 20px; right: 20px; width: auto; } main.small #swap .p-head { min-height: 0; } main.small .picks { display: none; } main.small .asked .picks { display: block; position: absolute; top: 66px; left: 0; right: 0; background: var(--card); border: 1px solid var(--line); box-shadow: var(--k-lift); padding: 6px 12px; } main.small #swap .k-row { --k-row: 44px; } main.small #swap .ev-act { position: absolute; top: 0; right: 0; margin: 0; }
+
+/* rows. Closed: quarter lines, three bars, and the outline of the county whose bar is longest. Open: one line, with the three counties over it */
+.axis { stroke: var(--text); stroke-width: 1.5; fill: none; } .grid { stroke: var(--line); stroke-width: 1; fill: none; } .line { stroke: var(--field); stroke-width: 1.25; fill: none; } .rungs { stroke: var(--field); stroke-width: 1; opacity: .5; fill: none; } .tick { stroke: color-mix(in oklab, var(--text) 72%, var(--paper)); stroke-width: 1.5; } .tick.at { stroke: var(--text); stroke-width: 3; }
+.said.open .w { font-weight: 600; } .rail { cursor: pointer; } .rail[aria-checked="true"] { cursor: default; } .rail:focus-visible > .ring { stroke: var(--accent); stroke-width: 2; }
+#pic .act { fill: var(--accent); font-weight: 600; text-decoration: underline 1px; text-underline-offset: 4px; }
+.bar { fill: var(--c); } .bar.guess { fill: color-mix(in oklab, var(--c) 16%, var(--paper)); stroke: var(--c); stroke-width: 1.5; } .mark { fill: var(--c); stroke: var(--paper); stroke-width: 2.5; paint-order: stroke; } .mark.guess { fill: var(--paper); stroke: var(--c); stroke-width: 2.25; } .marks .held-back { fill: url(#hatch); stroke: var(--c); stroke-width: 1.5; } .flag { fill: var(--c); } #pic #high { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+#pic .val { fill: color-mix(in oklab, var(--c) 82%, var(--text)); font-size: 13px; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; } main.short #pic .val { stroke-width: 0; } #pic .val.first { font-weight: 600; }
+/* touched, a county is lit in every row and the other two step back */
+.marks > g, .tie, .seat, .land, .one, .marks { transition: opacity .16s; } .moving * { transition: none !important; } .lit :is(.marks, .tie, .seat, .land.in, .one.in):not(.hot) { opacity: .22 !important; }
+
+/* one line from each county to its own mark; between the lowest of the three and the highest, their distance */
+.span { fill: none; stroke: var(--text); stroke-width: 3; } .thread { fill: none; stroke: var(--c); stroke-linecap: round; }
+
+/* the nine */
+.stem { fill: none; stroke: color-mix(in oklab, var(--text) 72%, var(--paper)); stroke-width: 1; } .one.at .stem { stroke: var(--text); stroke-width: 1.5; }
+#pic .one text.fig { font-weight: 400; } #pic .one.in text.fig { fill: var(--c); font-weight: 600; } #pic .one text.t1 { fill: var(--text); } .one:is(:hover, .at, [aria-expanded="true"]) text:not(.t1) { text-decoration: underline 1px; text-underline-offset: 4px; } #pic .one.at text.n { font-weight: 600; }
+/* passing over other rows on the way to theirs, the three keep a clear edge */
+#pic:not(.map) .land.in path { paint-order: stroke; stroke: var(--paper); stroke-width: 4; } #pic:not(.map) .land.kept path { fill: url(#hatch); stroke: var(--c); stroke-width: 2; }
+
+/* a county, and its hospitals */
+.card { width: 22rem; } .card .p-head { padding: 8px 20px 4px; } .card dl { margin: 0; padding: 0 20px 10px; } .card dl > div { display: grid; grid-template-columns: 7.2rem 1fr; gap: 0 12px; padding: 3px 0; } .card dd { margin: 0; font-weight: 600; } .card .k-row { border-top: 1px solid var(--line); min-height: max(40px, var(--k-row)); }
+.acts { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+#care { position: fixed; z-index: 80; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; background: var(--paper); border-left: 1px solid var(--line); font: 400 var(--t-2)/1.3125 var(--sans); font-variant-numeric: tabular-nums; } #care[hidden] { display: none; } #care:focus { outline: none; }
+#care[data-mode="foot"] { left: 0; top: auto; border-left: 0; border-top: 1px solid var(--line); box-shadow: var(--k-lift); } #care :is(ul, h3, p) { margin: 0; padding: 0; list-style: none; }
+.h-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 13px 0 24px; } .h-tabs { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 0 24px 6px; }
+.h-tabs button { all: unset; display: inline-flex; align-items: center; gap: 5px; min-height: 40px; cursor: pointer; color: color-mix(in oklab, var(--c) 82%, var(--text)); } .h-tabs button:hover { text-decoration: underline 1px; text-underline-offset: 5px; } .h-tabs [aria-pressed="true"] { font-weight: 600; text-decoration: underline 2px !important; text-underline-offset: 5px; } .h-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.h-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; } .h-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: end; gap: 20px; background: var(--paper); border-bottom: 1px solid var(--rule); font-size: var(--t-1); } #care .h-top { padding: 4px 24px 7px; } .h-top span:last-child { text-align: right; }
+#care section { padding: 12px 0 2px; } #care h3 { display: flex; justify-content: space-between; gap: 20px; padding: 0 24px 4px; font: 600 var(--t-2)/1.3 var(--sans); }
+#care li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; align-content: center; min-height: 32px; box-sizing: border-box; padding: 4px 24px; color: var(--text); text-decoration: none; } #care li a:hover { background: var(--viz-soft); } #care li a:hover .h-name { text-decoration: underline; text-underline-offset: 3px; } #care a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } @media (pointer: coarse), (max-width: 699px) { #care li a { min-height: 40px; } }
+.h-lone { font-weight: 600; } .h-gov { display: block; font-weight: 400; font-size: var(--t-1); } .h-n { text-align: right; white-space: nowrap; } .h-when { display: inline-block; min-width: 4.4rem; font-size: var(--t-1); } .h-bar { display: flex; gap: 2px; height: 8px; margin: 0 24px 2px; } .h-bar i { flex: none; box-sizing: border-box; background: var(--c); }
+#care .p-link { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding: 18px 24px 22px; } .p-link a { font-weight: 600; }
+
+/* the corner, and on a phone clear of the years held at the foot of the window */
+main:not(.small) .k-corner { bottom: 4px; } main.small { padding-bottom: 176px; } main.small .k-corner { bottom: 106px; }
+@media (prefers-reduced-motion: reduce) { #pic .val, .do .k-sign { transition: none; } }

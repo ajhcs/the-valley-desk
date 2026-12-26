@@ -1,0 +1,109 @@
+:root { --a: var(--viz-1); --b: var(--viz-2); --pale: light-dark(#dde2f0, #2c3040); --past: light-dark(#bcc4dc, #465070); }
+body { margin: 0; }
+main { position: relative; box-sizing: border-box; width: 100%; max-width: 1640px; margin: 0 auto; min-height: 100vh; padding: 36px var(--pad, 96px) 66px; overflow-x: clip; --k-margin: 20px; }
+h1 { margin: 0; font-size: var(--t-4); line-height: 1.24; font-weight: 600; letter-spacing: -.02em; }
+#scope { margin: 6px 0 0; font-size: var(--t-2); line-height: 1.5; }
+.w-a { --accent: var(--a); color: var(--a); } .w-b { --accent: var(--b); color: var(--b); }
+
+/* The pair as figures, and each from the middle of its company. The four columns are the switch. */
+#head { --row: 34px; --top: 30px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 56px; }
+h1, #scope { grid-column: 1 / -1; }
+#line { position: relative; margin-top: 24px; display: grid; grid-template-columns: auto auto 96px; grid-template-rows: var(--top) var(--row) var(--row); column-gap: 28px; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.l-head { grid-column: 2; text-align: right; font-size: var(--t-1); }
+.l-row { display: contents; } .l-name { grid-column: 1; } .l-name b { font-size: var(--t-3); font-weight: 600; } .l-sub { margin-left: 12px; font-size: var(--t-1); } .l-sub:empty { display: none; }
+.l-row strong { grid-column: 2; font-size: var(--t-3); font-weight: 600; text-align: right; } .l-row strong.is-none { font-size: var(--t-2); font-weight: 500; }
+.l-apart { grid-column: 3; grid-row: 2 / 4; align-self: center; height: 36px; margin-left: -16px; padding-left: 14px; border: 1.5px solid var(--text); border-left: 0; width: 0; padding: 0; width: 7px; position: relative; font-size: var(--t-1); line-height: 17px; }
+.l-apart span { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); } .l-apart b { display: block; font-size: var(--t-2); font-weight: 600; } .l-apart[hidden] { display: none; }
+#company { position: relative; margin-top: 24px; display: grid; grid-template-columns: auto repeat(4, minmax(84px, 118px)); justify-content: end; column-gap: 4px; }
+.c-ends { font-size: var(--t-1); line-height: var(--top); padding-right: 14px; white-space: nowrap; } .c-ends span:nth-child(n+2) { display: none; }
+.c-row { all: unset; box-sizing: border-box; display: grid; grid-template-rows: var(--top) var(--row) var(--row); align-items: center; text-align: right; padding: 0 12px; cursor: pointer; border-radius: 2px; font-size: var(--t-1); }
+.c-row[aria-checked="true"] { background: var(--viz-soft); }
+.c-row b { font-weight: 500; font-size: var(--t-1); white-space: nowrap; }
+.c-row[aria-checked="false"] b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.c-row[aria-checked="false"]:hover { background: color-mix(in srgb, var(--viz-soft) 50%, transparent); }
+.c-row[aria-checked="true"] b { font-weight: 600; }
+.c-row em { font-style: normal; font-size: var(--t-2); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-row em small { display: block; font-size: 12px; line-height: 1.1; font-weight: 500; }
+.c-row[data-with="area"] em { line-height: 1.05; }
+.c-axis { display: none; }
+.c-row:focus-visible, .band:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Wristbands. */
+#stage { position: relative; margin-top: 34px; }
+.g-head, .g-mid, .g-line { position: absolute; left: 0; top: 0; transition: transform var(--m-move) var(--m-ease), opacity .2s; }
+.g-head { white-space: nowrap; font-size: var(--t-1); line-height: 18px; }
+.g-head b { font-size: var(--t-2); font-weight: 600; margin-right: 8px; }
+.g-mid { font-size: var(--t-1); line-height: 16px; white-space: nowrap; font-weight: 600; }
+.g-mid span { display: block; transform: translateX(-50%); }
+.g-line { width: 2px; margin-left: -1px; background: var(--text); z-index: 3; pointer-events: none; }
+.band.is-a, .band.is-b { z-index: 2; }
+.band { all: unset; position: absolute; z-index: 1; left: 0; top: 0; height: var(--bh); cursor: pointer; transition: transform var(--m-move) var(--m-ease); font-size: var(--t-1); line-height: var(--bh); white-space: nowrap; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+.band::before { content: ""; position: absolute; inset: calc((var(--bh) - var(--pitch)) / 2) 0; }   /* the whole row answers */
+.strap { box-sizing: border-box; position: absolute; top: 0; left: var(--x0); height: var(--bh); width: var(--w); border-radius: 0 9px 9px 0; background: linear-gradient(var(--past) 0 0) var(--mid) 0 / 4000px 100% no-repeat var(--pale); transition: width var(--m-move) var(--m-ease), background-color .12s; }
+.strap.on { width: 0; --past: color-mix(in srgb, var(--c) 76%, #000); --pale: var(--c); }
+.is-a .strap.on, .is-b .strap.on { width: var(--w); }
+.gone.is-a { --c: var(--a); } .gone.is-b { --c: var(--b); }
+.nm { position: absolute; left: 0; top: 0; padding-left: 9px; font-weight: 500; }
+.val { position: absolute; top: 0; left: var(--vx); font-weight: 600; }
+/* The two chosen are whole wristbands: a printed label, then the strap. */
+.is-a .nm, .is-b .nm { color: var(--c); font-weight: 600; }
+.is-a .nm::before, .is-b .nm::before { content: ""; box-sizing: border-box; position: absolute; left: 0; top: 0; width: var(--x0); height: var(--bh); border: 1.5px solid var(--c); border-right: 0; border-radius: 9px 0 0 9px; }
+.is-a .val, .is-b .val { color: var(--c); }
+.inside .is-a:not(.is-thin) .val, .inside .is-b:not(.is-thin) .val { color: var(--paper); }
+.is-hot .strap:not(.on) { --pale: light-dark(#c9d2ec, #3a4160); --past: light-dark(#9eabd6, #5a689a); }
+.is-thin .strap { --out: color-mix(in srgb, var(--past) 70%, var(--text)); --tint: color-mix(in srgb, var(--past) 45%, var(--paper)); background: linear-gradient(var(--tint) 0 0) var(--mid) 0 / 4000px 100% no-repeat var(--paper); box-shadow: inset 0 0 0 1.5px var(--out); }
+.is-thin .strap.on { --out: var(--c); --tint: color-mix(in srgb, var(--c) 28%, var(--paper)); box-shadow: inset 0 0 0 2.5px var(--c); }
+.gone { position: absolute; left: 0; top: 0; box-sizing: border-box; height: var(--bh); line-height: calc(var(--bh) - 2px); padding: 0 14px 0 9px; border: 1.5px dashed var(--c); border-radius: 3px 14px 14px 3px; color: var(--c); font-size: var(--t-1); font-weight: 600; white-space: nowrap; }
+.still .band, .still .strap, .still .g-head, .still .g-mid, .still .g-line, .still .c-axis i { transition: none; }
+
+#foot { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center; margin: 16px 170px 0 0; font-size: var(--t-1); min-height: 24px; }
+#foot > span { display: inline-flex; align-items: center; gap: 8px; }
+#foot[hidden], #few[hidden], #none[hidden] { display: none; }
+.sw { position: relative; display: inline-block; width: 44px; height: 18px; --bh: 18px; --x0: 0px; --w: 44px; --mid: 99px; }
+
+.s-pick { justify-content: space-between; } .s-pick span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-two { display: grid; grid-template-columns: 66px 66px; gap: 10px; text-align: right; } .s-two b { font-weight: 600; } .s-none { margin: 0; padding: 8px 12px; font-size: var(--t-2); }
+.s-pick small { display: block; font-size: var(--t-1); font-weight: 400; }
+
+main.tight { --pad: 34px; } main.tight #head { column-gap: 12px; } main.tight #company { justify-self: end; grid-template-columns: repeat(4, minmax(68px, auto)); column-gap: 0; }
+main.tight h1 { font-size: 2.1rem; }
+main.tight .c-ends { position: absolute; left: 0; right: 0; top: -20px; padding: 0 8px; line-height: 19px; border-bottom: 1px solid var(--text); } main.tight .c-row { padding: 0 8px; } main.tight .c-row em { font-size: var(--t-1); }
+main.tight #line { grid-template-columns: auto auto 84px; column-gap: 20px; }
+@media (max-height: 760px) { main { padding-top: 24px; } #stage { margin-top: 18px; } #head { --row: 28px; --top: 26px; } }
+main.phone { --pad: 18px; padding-top: 22px; }
+main.phone h1 { font-size: 1.75rem; }
+main.phone #head { display: contents; }
+main.phone #line { position: sticky; top: 0; z-index: 20; background: var(--paper); margin: 16px calc(-1 * var(--pad)) 0; padding: 6px var(--pad) 8px; grid-template-columns: minmax(0, 1fr) auto 72px; grid-template-rows: minmax(28px, auto) minmax(28px, auto); column-gap: 10px; }
+main.phone .l-head { display: none; } main.phone .l-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; line-height: 20px; } main.phone .l-name b { font-size: var(--t-2); } main.phone .l-sub { margin-left: 0; line-height: 18px; } main.phone .l-row strong { font-size: var(--t-2); }
+main.phone .l-apart { grid-row: 1 / 3; height: auto; align-self: stretch; margin: 13px 0 13px -5px; } main.phone .l-apart span { left: 13px; }
+/* On a phone the switch is four rows, each with the pair measured from its own middle. */
+main.phone #company { display: block; margin-top: 14px; }
+main.phone .c-ends { display: grid; grid-template-columns: 108px 1fr 142px; line-height: 20px; padding: 0; } main.phone .c-ends span { display: block; } main.phone .c-ends > span:nth-child(1) { padding-left: 8px; } main.phone .c-ends > span:nth-child(2) { display: grid; grid-template-columns: 1fr 1fr; } main.phone .c-ends span span:first-child { text-align: right; padding-right: 7px; } main.phone .c-ends span span:last-child { padding-left: 7px; }
+main.phone .c-row { width: 100%; height: 40px; padding: 0; grid-template: none; grid-template-columns: 108px 1fr 72px 70px; text-align: left; } main.phone .c-row b { padding-left: 8px; } main.phone .c-row em { font-size: var(--t-1); text-align: right; padding-right: 6px; }
+main.tight:not(.phone) .c-row[data-with="area"] { padding-inline: 3px; }
+/* On a small screen label each pair above its numbers and give the
+   diverging bars their own column, aligned with shorter and longer. */
+@media (max-width: 430px) {
+  main.phone #company { --numbers: 164px; }
+  main.phone #company .c-ends { grid-template-columns: var(--numbers) 1fr; }
+  main.phone #company .c-ends > span:last-child { display: none; }
+  main.phone #company .c-row {
+    grid-template-columns: 1fr 1fr calc(100% - var(--numbers));
+    grid-template-rows: 25px auto;
+    height: auto;
+  }
+  main.phone #company .c-row b { grid-column: 1 / 3; }
+  main.phone #company .c-axis { grid-column: 3; grid-row: 1 / 3; }
+  main.phone #company .c-row em { padding: 0 0 8px 8px; text-align: left; line-height: 18px; }
+  main.phone #company .c-row em small { line-height: 16px; }
+  main.phone .g-head { white-space: normal; }
+  main.phone .g-head b { display: block; }
+  main.phone .band .nm { line-height: 20px; padding-top: 1px; }
+  main.phone .band .val { left: 9px; top: 21px; line-height: 18px; }
+}
+main.phone .c-axis { display: block; position: relative; height: 100%; }
+.c-axis::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.5px; margin-left: -.75px; background: var(--text); }
+.c-axis i { position: absolute; top: 50%; height: 8px; margin-top: -4px; transition: left var(--m-move) var(--m-ease), width var(--m-move) var(--m-ease); }
+.c-axis i.a { background: var(--a); margin-top: -9px; } .c-axis i.b { background: var(--b); margin-top: 1px; }
+main.phone #stage { margin-top: 24px; } main.phone #foot { margin-right: 0; margin-bottom: 40px; }
+@media (prefers-reduced-motion: reduce) { .band, .strap, .g-head, .g-mid, .g-line, .c-axis i { transition: none !important; } }
+@media (forced-colors: active) { .strap { forced-color-adjust: none; } }

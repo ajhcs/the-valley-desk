@@ -1,0 +1,39 @@
+{
+  "codes": {
+    "sql": "select json_extract(body,'$.rbcs.category') cat, json_extract(body,'$.rbcs.subcategory') sub, json_extract(body,'$.rbcs.family') fam, group_concat(code||':'||json_extract(body,'$.files')) codes from code_meanings where system in ('CPT','HCPCS') group by 1,2,3 order by 1,2,3"
+  },
+  "words": {
+    "sql": "select code, json_extract(body,'$.descriptor') d from code_meanings where system='HCPCS' and json_extract(body,'$.descriptor') is not null"
+  },
+  "lists": {
+    "sql": "select 'price-file:'||json_extract(e.body,'$.slug') id, json_extract(e.body,'$.publisher') publisher, json_extract(e.body,'$.updated') updated, coalesce(json_extract(o.body,'$.valid'),0) valid, json_extract(r.fields,'$.index_url') url, json_extract(r.fields,'$.checked_on') checked, json_extract(r.fields,'$.last_updated_source') dated_by, json_extract(e.body,'$.ccn') ccn from code_meaning_context o join commons_entities e on e.kind='price-file' and e.id=o.key left join commons_records r on r.record_type='hospital-price-file' and r.subject_id='price-file:'||json_extract(e.body,'$.slug') where o.section='code-outcomes' and o.collection='by_file'"
+  },
+  "later": {
+    "sql": "select r.subject_id id, json_extract(e.body,'$.updated') updated from commons_records r join commons_entities e on e.kind='price-file' and 'price-file:'||json_extract(e.body,'$.slug')=r.subject_id where r.record_type='hospital-price-file' and json_extract(r.fields,'$.full_price_status')='indexed' and e.id not in (select key from code_meaning_context where section='code-outcomes' and collection='by_file') order by 1"
+  },
+  "unread": {
+    "sql": "select count(*) n from commons_records where record_type='hospital-price-file' and json_extract(fields,'$.full_price_status')<>'indexed'"
+  },
+  "stays": {
+    "sql": "select code, json_extract(body,'$.files') n, coalesce(json_extract(body,'$.versions.44.mdc'),json_extract(body,'$.versions.43.mdc'),json_extract(body,'$.versions.42.mdc')) mdc, coalesce(json_extract(body,'$.versions.44.title'),json_extract(body,'$.versions.43.title'),json_extract(body,'$.versions.42.title')) title, coalesce(json_extract(body,'$.versions.44.type'),json_extract(body,'$.versions.43.type'),json_extract(body,'$.versions.42.type')) type from code_meanings where system='MS-DRG' order by code"
+  },
+  "brands": {
+    "sql": "select b.value code, json_extract(c.body,'$.brand') brand from code_meaning_context c, json_each(c.body,'$.billing_codes') b where c.section='drug-conditions' and c.collection='drugs' and json_extract(c.body,'$.brand') is not null"
+  },
+  "priced": {
+    "sql": "select d.drug code, count(distinct json_extract(e.body,'$.slug')) n, 1 drug from drug_price_files d join commons_entities e on e.kind='price-file' and e.id=d.file where d.file in (select key from code_meaning_context where section='code-outcomes' and collection='by_file') group by 1 union all select json_extract(r.fields,'$.code'), count(distinct r.subject_id), 0 from commons_records r where r.record_type in ('hospital-standard-charge','hospital-payer-rates') and r.subject_id in (select 'price-file:'||json_extract(p.body,'$.slug') from commons_entities p join code_meaning_context o on o.section='code-outcomes' and o.collection='by_file' and o.key=p.id where p.kind='price-file') group by 1"
+  },
+  "dates": {
+    "sql": "select system, json_extract(body,'$.added') added, json_extract(body,'$.ended') ended, group_concat(code) codes from code_meanings where system in ('CPT','HCPCS','MS-DRG') group by 1,2,3"
+  },
+  "other": {
+    "sql": "select substr(code,1,3) prefix, system, json_extract(body,'$.files') n, group_concat(code) codes from code_meanings where system not in ('CPT','HCPCS','MS-DRG') group by 1,2,3"
+  },
+  "links": {
+    "sql": [
+      "with audited as materialized (select p.id file,'price-file:'||json_extract(p.body,'$.slug') id from commons_entities p join code_meaning_context o on o.section='code-outcomes' and o.collection='by_file' and o.key=p.id where p.kind='price-file'),",
+      " links as (select a.id,d.drug code from drug_price_files d join audited a on a.file=d.file union select a.id,json_extract(r.fields,'$.code') from commons_records r join audited a on r.subject_id=a.id where r.record_type in ('hospital-standard-charge','hospital-payer-rates'))",
+      "select id,group_concat(code) codes from links group by id"
+    ]
+  }
+}

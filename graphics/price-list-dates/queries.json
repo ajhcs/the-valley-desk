@@ -1,0 +1,5 @@
+{
+  "lists": {
+    "sql": "select r.subject_id id, json_extract(r.fields,'$.publisher') publisher, json_extract(r.fields,'$.locations') places, case when json_extract(r.fields,'$.last_updated_on') like '____-__-__' then json_extract(r.fields,'$.last_updated_on') end updated, case when json_extract(r.fields,'$.last_updated_on') like '____-__' then json_extract(r.fields,'$.last_updated_on') end month, json_extract(r.fields,'$.last_updated_source') basis, json_extract(r.fields,'$.checked_on') read, ifnull(json_extract(r.fields,'$.full_price_reason'),'') like '%returned HTTP 403%' refused, json_extract(r.fields,'$.mrf_url') file, json_extract(r.fields,'$.index_url') page from commons_records r where r.record_type='hospital-price-file' order by r.subject_id"
+  }
+}

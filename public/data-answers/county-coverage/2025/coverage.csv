@@ -1,0 +1,41 @@
+indicator,description,survey_year,pa_counties,nj_counties,counties_both_forms
+ACCESS2,Current lack of health insurance among adults aged 18-64 years,2023,0,4,4
+ARTHRITIS,Arthritis among adults,2023,0,4,4
+BINGE,Binge drinking among adults,2023,0,4,4
+BPHIGH,High blood pressure among adults,2023,0,4,4
+BPMED,Taking medicine to control high blood pressure among adults with high blood pressure,2023,0,4,4
+CANCER,Cancer (non-skin) or melanoma among adults,2023,0,4,4
+CASTHMA,Current asthma among adults,2023,0,4,4
+CHD,Coronary heart disease among adults,2023,0,4,4
+CHECKUP,Visits to doctor for routine checkup within the past year among adults,2023,0,4,4
+CHOLSCREEN,Cholesterol screening among adults,2023,0,4,4
+COGNITION,Cognitive disability among adults,2023,0,4,4
+COLON_SCREEN,Colorectal cancer screening among adults aged 45–75 years,2022,5,4,9
+COPD,Chronic obstructive pulmonary disease among adults,2023,0,4,4
+CSMOKING,Current cigarette smoking among adults,2023,0,4,4
+DENTAL,Visited dentist or dental clinic in the past year among adults,2022,5,4,9
+DEPRESSION,Depression among adults,2023,0,4,4
+DIABETES,Diagnosed diabetes among adults,2023,0,4,4
+DISABILITY,Any disability among adults,2023,0,4,4
+EMOTIONSPT,Lack of social and emotional support among adults,2023,0,4,4
+FOODINSECU,Food insecurity in the past 12 months among adults,2023,0,4,4
+FOODSTAMP,Received food stamps in the past 12 months among adults,2023,0,4,4
+GHLTH,Fair or poor self-rated health status among adults,2023,0,4,4
+HEARING,Hearing disability among adults,2023,0,4,4
+HIGHCHOL,High cholesterol among adults who have ever been screened,2023,0,4,4
+HOUSINSECU,Housing insecurity in the past 12 months among adults,2023,0,4,4
+INDEPLIVE,Independent living disability among adults,2023,0,4,4
+LACKTRPT,Lack of reliable transportation in the past 12 months among adults,2023,0,4,4
+LONELINESS,Loneliness among adults,2023,0,4,4
+LPA,No leisure-time physical activity among adults,2023,0,4,4
+MAMMOUSE,Mammography use among women aged 50-74 years,2022,5,4,9
+MHLTH,Frequent mental distress among adults,2023,0,4,4
+MOBILITY,Mobility disability among adults,2023,0,4,4
+OBESITY,Obesity among adults,2023,0,4,4
+PHLTH,Frequent physical distress among adults,2023,0,4,4
+SELFCARE,Self-care disability among adults,2023,0,4,4
+SHUTUTILITY,Utility services shut-off threat in the past 12 months among adults,2023,0,4,4
+SLEEP,Short sleep duration among adults,2022,5,4,9
+STROKE,Stroke among adults,2023,0,4,4
+TEETHLOST,All teeth lost among adults aged >=65 years,2022,5,4,9
+VISION,Vision disability among adults,2023,0,4,4

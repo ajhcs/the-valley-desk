@@ -161,7 +161,7 @@ test("a pair links to the same distinct works across versions, parent systems, p
   assert.ok(matrix.includes(school.replaceAll("&", "&amp;")));
   assert.match(matrix, /aria-label="Bucks County and Camden County · 25 shared publications"/);
   assert.match(matrix, /<option value="school" selected>Estuary University/);
-  assert.match(matrix, /Partners · shared publications[\s\S]*?Delta College<\/a><span class="bar-n">26/);
+  assert.match(matrix, /Co-mentions · shared publications[\s\S]*?Delta College<\/a><span class="bar-n">26/);
   const matches = await d.text(county);
   assert.match(matches, /25 shared publications/);
   assert.equal(matches.match(/class="record record-publication/g)?.length, 24);

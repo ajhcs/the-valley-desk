@@ -1,0 +1,92 @@
+html { scrollbar-gutter: stable; }
+html.k-beside #app { --k-margin: 28px; padding-inline: 28px; }
+main { position: relative; min-height: 100vh; min-height: 100dvh; width: auto; margin: 0; padding: 34px clamp(32px, 5.5vw, 112px) 24px; --k-margin: clamp(32px, 5.5vw, 112px); }
+header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 56px; align-items: start; margin-bottom: 16px; }
+h1 { font-size: var(--t-4); line-height: 1.25; letter-spacing: -.025em; white-space: nowrap; }
+.stack { display: block; } .stack .said { padding-top: 10px; }
+.scope { margin-top: 4px; font-size: var(--t-2); line-height: 1.6; } .scope .k-word { font-weight: 600; }
+#county { color: var(--viz-1); } #with { color: var(--viz-2); } #on { color: var(--accent); }
+/* the figures of what is chosen: a row for a county, the same height whatever they say */
+.said { min-height: 124px; display: grid; align-items: end; justify-items: end; } .stack .said { justify-items: start; }
+#fig { border-collapse: collapse; font-size: var(--t-1); line-height: 16px; font-variant-numeric: tabular-nums; align-self: start; } #fig :is(th, td) { padding: 0 0 0 20px; text-align: right; font-weight: 400; vertical-align: baseline; white-space: nowrap; } #fig :is(th, td):first-child { padding-left: 0; text-align: left; }
+#fig thead th { height: 34px; vertical-align: bottom; padding-bottom: 3px; white-space: normal; max-width: 150px; } #fig thead th:nth-child(2) { white-space: nowrap; } #fig:not(.big) thead th:nth-child(3) { min-width: 132px; } #fig caption { text-align: left; margin-bottom: 4px; } #fig thead th:first-child { min-width: 130px; max-width: 150px; } #fig tbody :is(th, td) { font-size: var(--t-2); line-height: 24px; } #fig tbody th { font-weight: 600; } #fig tbody td:nth-child(-n+3) { font-weight: 600; } #fig .apart > * { border-top: 1px solid var(--line); } #fig .apart th { font-weight: 400; }
+#fig.big thead th { height: 20px; } #fig.big :is(th, td) { padding-left: 34px; } #fig.big :is(th, td):first-child { padding-left: 0; } #fig.big tbody :is(th, td) { font-size: var(--t-3); line-height: 34px; letter-spacing: -.01em; }
+.turn { display: inline-block; margin-top: 4px; font-size: var(--t-2); } .turn[hidden] { display: none; }
+
+/* the ladder */
+#pic { position: relative; }
+[data-view="nine"] { overflow: clip; overflow-clip-margin: 6px; }
+#pic > * { position: absolute; left: 0; top: 0; margin: 0; }
+[data-view="nine"] :is(.nth, .head), [data-view="nine"] .plate:not([aria-pressed="true"]) { visibility: hidden; }
+.live > :is(.plate, .rung, .shelf, .rail, .nth, .who, .head) { transition: transform var(--m-move) var(--m-ease), width var(--m-move) var(--m-ease), height var(--m-move) var(--m-ease), opacity var(--k-glide), visibility var(--k-glide), background-color var(--k-quick), color var(--k-quick); }
+.still > * { transition: none !important; }
+.rail { background: var(--text); border-radius: 2px; } .rung { height: 4px; background: var(--text); }
+.shelf { height: 1px; background: var(--line); }
+.rung.a { background: var(--viz-1); } .rung.b { background: var(--viz-2); } .rung.a, .rung.b, .rail { z-index: 1; } .nth { z-index: 1; } .rung.near.a:not(.b) { clip-path: inset(0 50% 0 0); } .rung.near.b:not(.a) { clip-path: inset(0 0 0 50%); }
+.rung.a.b { background: linear-gradient(90deg, var(--viz-1) 50%, var(--viz-2) 50%); }
+.nth { all: unset; box-sizing: border-box; height: 26px; text-align: center; font: 600 var(--t-2)/26px var(--sans); }
+.nth.a { color: var(--viz-1); } .nth.b { color: var(--viz-2); } .nth.a.b { color: var(--text); }
+.phone .plate { padding-inline: 6px; letter-spacing: -.2px; }
+.held .nth:not(.a, .b) { opacity: .45; }
+.head { font-size: var(--t-3); font-weight: 600; line-height: 28px; } .head.s0 { text-align: right; color: var(--viz-1); } .head.s1 { color: var(--viz-2); }
+.end { font-size: var(--t-2); line-height: 22px; white-space: nowrap; }
+
+.plate { --ink: var(--text); --fill: var(--map-2); --full: var(--viz-1); all: unset; box-sizing: border-box; position: absolute; display: flex; align-items: center; height: var(--ph); padding: 0 8px; background: var(--fill); color: var(--ink); font: 400 var(--t-1)/1 var(--sans); white-space: nowrap; cursor: pointer; overflow: hidden; border-radius: 1px; -webkit-tap-highlight-color: transparent; }
+.plate.s1 { --fill: var(--alternate-2); --full: var(--viz-2); }
+.plate.res { --fill: var(--full); --ink: var(--paper); font-weight: 600; }
+/* what the 95% range says, on the outer end: striped where it meets another county's, full where it meets none, open where there is none */
+.end95 { position: absolute; right: 0; top: 0; bottom: 0; width: 9px; display: none; }
+.meets > .end95 { display: block; background: repeating-linear-gradient(135deg, var(--paper) 0 1.8px, transparent 1.8px 4.6px); }
+.open > .end95 { display: block; background: var(--paper); border: 1.5px dotted color-mix(in oklab, var(--full, var(--text)) 70%, var(--paper)); border-left: 0; box-sizing: border-box; }
+.plate .nm { transition: opacity .18s; } .swap0 .plate.s0 .nm, .swap1 .plate.s1 .nm { opacity: 0; transition-duration: .06s; }
+[data-view="ladder"] .plate[data-code="v124"] { visibility: hidden; }
+.plate.off { opacity: .38; } .plate.on { opacity: 1; z-index: 3; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--text); }
+.plate:focus-visible { outline: 0; z-index: 4; box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--accent); }
+.phone .plate.shut { padding: 0; } .plate.shut .nm { visibility: hidden; } .plate.shut .end95 { width: 6px; }
+
+/* one measure, nine counties */
+.under { overflow: visible; pointer-events: none; opacity: 1; }
+[data-view="nine"] .under { animation: in .3s .3s both; } @keyframes in { from { opacity: 0; } }
+[data-view="nine"] :is(.nth, .head) { opacity: 0; pointer-events: none; }
+[data-view="nine"] .shelf { opacity: 0; }
+[data-view="nine"] .plate:not([aria-pressed="true"]) { opacity: 0; pointer-events: none; }
+[data-view="nine"] .plate { cursor: default; } [data-view="nine"] .plate .end95 { display: none; } [data-view="nine"] .plate.on { box-shadow: none; }
+[data-view="nine"] .plate[aria-pressed="true"] { --fill: var(--full); --ink: var(--paper); padding: 0 10px; font: 600 var(--t-2)/1 var(--sans); }
+[data-view="nine"] .plate .nm, .who { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 1px 10px; width: 100%; align-items: center; }
+.who { all: unset; box-sizing: border-box; position: absolute; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; align-content: center; padding: 0 10px; font-size: var(--t-2); line-height: 1; cursor: pointer; background: var(--paper); }
+[data-view="ladder"] .who { opacity: 0; transition: none; } .who:hover { box-shadow: inset 0 0 0 2px var(--viz-2); z-index: 1; } .who:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.who .v { font-weight: 600; } .r95 { grid-column: 1 / -1; text-align: right; font-size: var(--t-1); font-weight: 400; } .r95:empty { display: none; }
+[data-kind="groups"] :is(.shelf, .p, .v) { display: none; } #pic[data-kind="groups"] :is(.who, .nm) { grid-template-columns: 1fr; } .gh { font-size: var(--t-3); font-weight: 600; }
+.lead { fill: none; stroke: var(--field); stroke-width: 1; } .tick { stroke: var(--text); } .t1 { font-size: var(--t-1); }
+.range { stroke: var(--field); stroke-width: 5; opacity: .55; } .mid { stroke: var(--text); stroke-width: 2.5; }
+:is(.lead, .range, .mid).a { stroke: var(--viz-1); opacity: 1; } :is(.lead, .range, .mid).b { stroke: var(--viz-2); opacity: 1; } .range:is(.a, .b) { stroke-opacity: .5; } .lead:is(.a, .b) { stroke-width: 2; }
+
+/* key */
+.foot { display: grid; grid-template-columns: 146px minmax(0, 1fr); gap: 0 20px; align-items: baseline; margin-top: 10px; }
+.foot .ev-key { display: contents; } .foot .ev-state { min-height: 32px; align-items: center; } .foot .ev-key ul { gap: 0 26px; }
+.ends95 { display: contents; } .ends95 p { margin: 0; } .ends95 > p { grid-column: 1; line-height: 32px; } .ends95 > div { display: flex; flex-wrap: wrap; gap: 0 26px; padding-right: 160px; } .ends95 { font-size: var(--t-2); }
+.foot.quiet { display: none; }
+/* the group stands in bold beside it, so the word alone is enough and the key keeps its place */
+@media (min-width: 700px) { .foot.lit .ev-state span { font-size: 0; } .foot.lit .ev-state span::before { content: "Highlighting"; font-size: var(--t-2); } .foot .ev-state { flex-wrap: nowrap; gap: 12px; } }
+.sample { --fill: color-mix(in oklab, var(--text) 30%, var(--paper)); position: relative; flex: none; width: 30px; height: 16px; border-radius: 1px; background: var(--fill); }
+.sw rect { fill: var(--text); } .sw.pale rect { fill: color-mix(in oklab, var(--text) 30%, var(--paper)); }
+
+/* sheets */
+.c-heads, .c-row { display: grid; grid-template-columns: 112px 206px; gap: 0 20px; align-items: end; padding: 4px 20px; } .c-heads { font-size: var(--t-1); line-height: 1.3; padding-block: 6px 6px; }
+.c-row { min-height: 50px; } .c-row .finger { display: block; width: 206px; height: 34px; } .axis { display: flex; justify-content: space-between; } .axis span:nth-child(2) { display: flex; gap: 6px; } .axis svg { width: 13px; }
+.finger .r { fill: var(--text); } .finger .c { fill: color-mix(in oklab, var(--text) 40%, var(--paper)); } .finger .b { stroke: var(--field); }
+.counties.s0 { --k-on: var(--viz-1); } .counties.s1 { --k-on: var(--viz-2); }
+.m-row { display: grid; grid-template-columns: minmax(200px, 1fr) 96px 96px; gap: 0 14px; } .m-row .s0 { color: var(--viz-1); } .m-row .s1 { color: var(--viz-2); } .m-head { padding: 14px 20px 4px; font-weight: 600; }
+.nine, .past { width: 100%; border-collapse: collapse; margin-top: 12px; } :is(.nine, .past) caption { text-align: left; font-weight: 600; padding-bottom: 6px; } :is(.nine, .past) :is(td, th) { text-align: left; font-weight: 400; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); } :is(.nine, .past) thead th { font-size: var(--t-1); font-weight: 600; } .past small { display: block; font-size: var(--t-1); line-height: 1.3; } .past .cut th { border-top: 2px solid var(--text); padding-top: 8px; font-weight: 600; font-size: var(--t-1); }
+
+@media (max-height: 719px) and (min-width: 700px) { main { padding-block: 14px 12px; } .foot { margin-top: 2px; } .nth { height: 22px; line-height: 22px; } header { margin-bottom: 4px; } .said { min-height: 98px; } header:not(.stack) { column-gap: 32px; } .stack .said { padding-top: 8px; min-height: 106px; } #fig tbody :is(th, td) { line-height: 20px; } #fig.big tbody :is(th, td) { line-height: 30px; } }
+[data-view="nine"] { margin-bottom: 40px; } @media (max-width: 699px) { [data-kind="groups"] { margin-top: 14px; } }
+@media (max-width: 699px) {
+  main { padding: 18px 16px 64px; --k-margin: 16px; } header { display: block; margin-bottom: 10px; }
+  h1 { font-size: 1.375rem; white-space: normal; } .said { display: block; min-height: 0; padding: 8px 16px; margin-inline: -16px; } #fig { width: 100%; } #fig :is(th, td) { padding-left: 10px; } #fig thead th { height: auto; padding-top: 4px; } #fig thead th:first-child, #fig:not(.big) thead th:nth-child(3) { min-width: 0; } #fig .of { display: none; } #fig:not(.big) tbody :is(th, td) { font-size: .875rem; } #fig:not(.big) tbody td:nth-child(4) { font-size: var(--t-1); letter-spacing: -.01em; } .turn { margin-top: 8px; } .said.held { position: sticky; top: 0; z-index: 8; background: var(--paper); border-bottom: 1px solid var(--line); padding-bottom: 10px; } html { overflow-anchor: none; }
+  .head { font-size: var(--t-2); } .nth:not(:disabled) { cursor: pointer; overflow: visible; }
+  .nth:not(:disabled)::before { content: ""; position: absolute; inset: -6px -8px; } .nth[aria-expanded="true"] { text-decoration: underline 2px; text-underline-offset: 4px; }
+  .foot { display: block; padding: 0; margin-top: 18px; } .foot .ev-key { display: block; } .foot .ev-key ul { gap: 0 22px; } .ends95 { display: block; margin-top: 12px; } .ends95 > div { padding: 0; }
+  .c-heads, .c-row { grid-template-columns: 96px minmax(0, 206px); gap: 0 14px; padding-inline: 14px; } .c-row .finger { width: 100%; height: auto; }
+  .who, [data-view="nine"] .plate .nm { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 6px; }
+}

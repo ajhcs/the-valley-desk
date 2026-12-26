@@ -1,0 +1,110 @@
+:root {
+  --c: light-dark(#b85433, #de7750); --tint: light-dark(#efc3ae, #6b321f);
+  --land: light-dark(#ece9e1, #25282f); --land-far: light-dark(#f4f2ec, #1b1d23); --land-near: light-dark(#d5cfbf, #434956); --land-over: light-dark(#e0dbce, #333843);
+  --bank: color-mix(in srgb, var(--text) 52%, var(--paper));
+  --water: light-dark(#cfdfe0, #1c3238); --deep: light-dark(#2f5f66, #8fb8bd); --body: light-dark(#f7f4ed, #3b444d); --shade: light-dark(rgb(22 58 64 / .2), rgb(0 0 0 / .38));
+}
+html { overflow-x: hidden; } body { height: 100svh; }
+body { min-height: 560px; } .sr-only { top: 0; }
+main { all: unset; --k-margin: var(--pad); -webkit-tap-highlight-color: transparent; display: block; position: relative; width: 100%; height: 100%; overflow: hidden; }
+#river { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+svg text { font-size: var(--t-2); fill: var(--text); pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+
+/* the two shores */
+.block { fill: var(--land); stroke: var(--paper); stroke-width: 2; cursor: pointer; outline: none; transition: fill var(--k-quick); }
+.block.far { fill: var(--land-far); } .block.over { fill: var(--land-over); } .block.on { fill: var(--land-near); }
+.focus { fill: none; stroke: var(--accent); stroke-width: 3; pointer-events: none; }
+.shoreline { fill: none; stroke: var(--bank); stroke-width: 1.25; pointer-events: none; }
+/* where the two shares are equal, named the way a map names a line on the water */
+.water { fill: var(--water); pointer-events: none; }
+.even { fill: none; stroke: var(--deep); stroke-width: 1.25; pointer-events: none; opacity: .7; } .even.third { opacity: .32; }
+#river .equal { fill: var(--deep); paint-order: stroke; stroke: var(--water); stroke-width: 12px; stroke-linejoin: round; transition: transform var(--m-move) var(--m-ease); }
+.down #river .equal { stroke-width: 3px; } #river .equal.third { font-size: var(--t-1); }
+#river .county { font-size: var(--t-1); transition: transform var(--m-move) var(--m-ease); }
+#river:is(.arriving, .quick) :is(.county, .equal) { transition: none; }
+#river .county { paint-order: stroke; stroke: var(--land); stroke-width: 4px; stroke-linejoin: round; }
+.county.on, .county.over { font-weight: 600; }
+
+/* the company and its line */
+.rope { stroke: var(--c); pointer-events: none; } .rope.withheld { stroke-dasharray: 2 6; }
+/* the share at each end of the line, or the word for why there is none */
+#river .tip-end { transition: none !important; fill: var(--c); font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--water); stroke-width: 6px; stroke-linejoin: round; }
+#river .tip-end.word { letter-spacing: 0; }
+/* the land the share is counted on */
+.moor { fill: none; stroke: var(--c); stroke-width: 2.5; pointer-events: none; transition: opacity var(--k-quick); } .moor.withheld { stroke-dasharray: 2 6; } .arriving .moor { opacity: 0; }
+.knot { fill: var(--c); pointer-events: none; }
+.shades { fill: var(--shade); pointer-events: none; }
+.under circle { fill: var(--body); transition: fill var(--k-glide); pointer-events: none; } .under .on { fill: var(--tint); }
+.twins circle, .co circle, .arc { stroke: color-mix(in srgb, var(--text) 62%, var(--paper)); stroke-width: 1.25; }
+.twins circle { fill: var(--body); }
+.co { cursor: pointer; outline: none; }
+.co circle { fill: var(--body); transition: stroke var(--k-quick), fill var(--k-glide); }
+.arc { display: none; fill: none; pointer-events: none; } .part .arc { display: block; } .part circle { stroke: none; }
+.arc.withheld { stroke-dasharray: .1 4; stroke-linecap: round; stroke-width: 1.75; }
+/* the line passes under this company: a gap on each side, so it does not look joined to it */
+.moats { clip-path: url(#wet); pointer-events: none; } .moat { fill: var(--water); }
+.side .tot:not(:empty) { margin-left: 12px; }
+.co text { pointer-events: auto; transition: opacity var(--k-quick); }
+.co.over :is(circle, .arc) { stroke: var(--text); stroke-width: 2; } .co.part.over circle { stroke: none; }
+.co.on circle { fill: transparent; } .co.on :is(circle, .arc) { stroke: var(--c); stroke-width: 1.75; } .co.part.on circle { stroke: none; }
+.co.void circle { fill: var(--paper); stroke-dasharray: .1 5; stroke-linecap: round; stroke-width: 2; }
+.lead { font-weight: 600; fill: var(--c); }
+.out text, .tip text { paint-order: stroke; stroke: var(--water); stroke-width: 5px; stroke-linejoin: round; }
+.co:focus-visible :is(circle, .arc) { stroke: var(--accent); stroke-width: 3; }
+.gone { visibility: hidden; opacity: 0; }
+.moving .co:not(.stay) text, .arriving :is(.co text, .tip-end) { opacity: 0; transition: none; }
+
+/* names and figures */
+h1 { position: absolute; left: var(--pad); right: var(--pad); margin: 0; width: fit-content; margin-inline: auto; display: flex; align-items: end; gap: .26em; font-size: var(--t-4); line-height: 1.26; letter-spacing: -.025em; white-space: nowrap; }
+h1 .k-word { color: var(--c); }
+.what { position: absolute; left: var(--pad); right: var(--pad); margin: 0; text-align: center; font-size: var(--t-2); line-height: 1.5; }
+/* the gap, drawn as a measured length from heading to heading */
+.apart { position: absolute; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0; height: 1.8rem; color: var(--c); font-size: var(--t-2); white-space: nowrap; font-variant-numeric: tabular-nums; } .apart.ahead { color: var(--text); } .apart b { font-weight: 600; }
+.apart i { flex: 1 1 0; min-width: 0; height: 9px; background: linear-gradient(currentcolor, currentcolor) center / 100% 1.25px no-repeat; } .apart i:first-of-type { border-left: 1.25px solid; } .apart i:last-of-type { border-right: 1.25px solid; }
+.side { position: absolute; display: grid; gap: 4px; line-height: 1.3; } .side p { margin: 0; white-space: nowrap; } .side .name { height: 1.8rem; } .side .of { height: 1.3rem; }
+.one .side { display: flex; align-items: baseline; gap: 12px; height: 1.8rem; } .one:not(.down) .side.b { justify-content: flex-end; }
+.side.a { left: var(--pad); } .side.b { right: var(--pad); text-align: right; }
+.where { font-size: var(--t-3); font-weight: 600; letter-spacing: -.01em; }
+.of { font-variant-numeric: tabular-nums; } .of.ahead b { color: inherit !important; } .of b { color: color-mix(in oklab, var(--c) 82%, var(--text)); font-weight: 600; }
+h1, h1 *, .side, .side *, .apart { transition: none !important; }
+
+h1, .side, .what, .apart, .ev-key { z-index: 1; }
+
+/* the key: the page's own marks */
+.ev-key { position: absolute; left: var(--pad); } .ev-key ul { gap: 0 16px; } .tight .ev-key ul { gap: 0 10px; } .small .ev-key ul { gap: 0 6px; } .ev-key .ev-item { min-height: 28px; }
+.ev-key svg { stroke-width: 1.5; fill: none; }
+.m-land { fill: var(--land-near); } .m-co { fill: var(--body); stroke: color-mix(in srgb, var(--text) 62%, var(--paper)); } .m-bank { stroke: var(--bank); stroke-width: 2; }
+.m-even { stroke: var(--deep); } .m-way { stroke: var(--text); stroke-width: 1.25; } .turned svg { transform: rotate(90deg); } .m-rope { stroke: var(--c); } .m-gone { stroke: var(--text); stroke-width: 1.75; stroke-linecap: round; stroke-dasharray: .1 3.4; }
+
+/* the list of companies, wide enough for both shares, the gap and the members */
+.ev-list { --ev-on: var(--c); }
+html.k-beside { --k-list: max(36vw, min(640px, 100vw - 730px)) !important; } .ev-list[data-mode="beside"]:not(.is-full) { width: var(--k-list) !important; }
+.plans table { width: 100%; border-collapse: collapse; } .plans :is(th, td) { padding: 4px 0; text-align: left; vertical-align: top; font-weight: 400; } .plans :is(td, thead th) + :is(td, th) { width: 5.5rem; padding-left: 14px; text-align: right; }
+.plans thead th { font-weight: 600; vertical-align: bottom; border-bottom: 1px solid var(--line); } .plans tbody th { padding-top: 12px; font-weight: 600; } .plans tbody:focus { outline: none; }
+.pid { white-space: nowrap; } .plans .ev-act { margin-top: 10px; display: inline-block; white-space: normal; }
+
+/* the places on one shore */
+.list { --k-on: var(--text); width: min(38rem, calc(100vw - 24px)); }
+.list .k-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 7.5rem 4rem 5.5rem; gap: 0 12px; } .list .k-row span:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+.list .heads { cursor: default; font-weight: 600; align-items: end; background: var(--card); border-bottom: 1px solid var(--line); } .list .co-head { color: var(--c); }
+.list .all { border-bottom: 1px solid var(--line); }
+.list .sums { margin: 0; padding: 12px 20px 8px; border-top: 1px solid var(--line); }
+
+.low { --t-4: 1.875rem; } .tight { --t-4: 1.875rem; }
+/* the map turned a quarter: Pennsylvania above, New Jersey below */
+.down { --t-4: 2rem; } .small { --t-4: 1.625rem; }
+.down h1 { display: grid; align-content: start; justify-items: start; margin-inline: 0; }
+.down .what { text-align: left; } .small .what { font-size: var(--t-1); } .down .apart { justify-content: flex-end; gap: 8px; } .down .apart i { display: none; }
+.down .side { left: var(--pad); right: var(--pad); text-align: left; }
+.down .ev-key { right: var(--pad); }
+.small #river text:not(.big, .tip-end) { font-size: var(--t-1); }
+.small .county { letter-spacing: -.015em; }
+.small .list .k-row { letter-spacing: -.03em; }
+.small .list .k-row[aria-selected="true"] { font-weight: 400; }
+.small .list .k-row { grid-template-columns: minmax(0, 1fr) 3.85rem 3.9rem 3.05rem 3.4rem; gap: 0 5px; padding-inline: 12px; } .small .list .sums { padding-inline: 12px; } .small .list .heads { font-size: var(--t-1); }
+@media (prefers-reduced-motion: reduce) { main, main *, body { transition: none !important; } }
+
+.side .shore-counties { position: absolute; top: calc(100% + 3px); width: calc(50vw - var(--pad) - 12px); white-space: normal; font-size: var(--t-1); line-height: 16px; }
+.side.a .shore-counties, .down .side.b .shore-counties { left: 0; }
+html:not(.down) .side.b .shore-counties { right: 0; }
+.down .side .shore-counties { width: 100%; }

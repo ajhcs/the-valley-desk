@@ -1,0 +1,515 @@
+[
+  {
+    "slug": "emergency-visits",
+    "title": "Emergency visit times",
+    "topic": "In the hospital",
+    "answer": "In 2025, the median emergency visit for patients sent home after nonpsychiatric care lasted 4 hours 37 minutes at HUP and 3 hours 30 minutes at Cooper Hospital.",
+    "scope": "The 67-minute difference covers arrival to departure. HUP combines two campuses. These historical times cannot predict a wait today.",
+    "publisher": "CMS Timely and Effective Care, hospital",
+    "url": "https://data.cms.gov/provider-data/dataset/yv7e-xc69"
+  },
+  {
+    "slug": "patient-surveys",
+    "title": "What patients say about care",
+    "topic": "In the hospital",
+    "answer": "For 2025 stays, HUP scored 66% and Temple Hospital 54% on Medicare’s patient survey measure of getting help promptly.",
+    "scope": "HUP had 721 completed surveys and a 25% response rate. Temple had 707 and 12%. Those counts cover the whole survey.",
+    "publisher": "CMS Patient Survey, hospital",
+    "url": "https://data.cms.gov/provider-data/dataset/dgck-syfz"
+  },
+  {
+    "slug": "readmissions",
+    "title": "Back in the hospital within 30 days",
+    "topic": "In the hospital",
+    "answer": "Among Pennsylvania residents discharged after sepsis in October 2024 through September 2025, 141 of 546 stays at Einstein Philadelphia and 170 of 723 at HUP led to unplanned returns within 30 days.",
+    "scope": "Einstein’s 25.8% exceeded its own expected range. HUP’s 23.5% fell below its range. Admissions with COVID-19 were excluded in the previous report.",
+    "publisher": "Pennsylvania Health Care Cost Containment Council, Hospital Performance Report 2025",
+    "url": "https://www.phc4.org/reports/hospital-performance-report-2025/"
+  },
+  {
+    "slug": "hospital-outcomes",
+    "title": "Deaths and readmissions by condition",
+    "topic": "In the hospital",
+    "answer": "Penn Presbyterian’s risk-adjusted 30-day death rates were 10.7% after heart attack and 8.1% after heart failure for July 2022 through June 2025.",
+    "scope": "The heart score gives each death rate and each July 2023 through June 2025 readmission rate a quarter of the weight.",
+    "publisher": "CMS hospital complications and deaths",
+    "url": "https://data.cms.gov/provider-data/dataset/ynj2-r877"
+  },
+  {
+    "slug": "reported-rates",
+    "title": "Comparing two outcomes at once",
+    "topic": "In the hospital",
+    "answer": "Penn Presbyterian had lower 30-day heart failure readmission and death rates than the Hospital of the University of Pennsylvania (19.0% versus 19.7% and 8.1% versus 8.7%).",
+    "scope": "Readmissions start in July 2023 and deaths in July 2022, both through June 2025. These reported gaps may reflect chance.",
+    "publisher": "CMS unplanned hospital visits",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca"
+  },
+  {
+    "slug": "hospital-labels",
+    "title": "How much can a star rating tell you?",
+    "topic": "In the hospital",
+    "answer": "In 2025, the five-star hospital had a shorter median emergency visit for patients sent home in 24 of 60 pairings with two-star hospitals. One pair tied.",
+    "scope": "Five hospitals contributed on one side and 12 on the other. Half credit for the tie brings the share to 41%.",
+    "publisher": "CMS timely and effective care",
+    "url": "https://data.cms.gov/provider-data/dataset/yv7e-xc69"
+  },
+  {
+    "slug": "infection-ratios",
+    "title": "Hospital infections against predictions",
+    "topic": "In the hospital",
+    "answer": "The 2025 observed-to-predicted C. difficile infection ratio was 0.910 at the Hospital of the University of Pennsylvania and 1.470 at Cooper, a difference of 0.560 ratio units.",
+    "scope": "Of 703 pairs, 61 had disjoint 95% ranges and 642 had overlapping ranges. Seven hospitals lacked a usable range.",
+    "publisher": "CMS healthcare-associated infections",
+    "url": "https://data.cms.gov/provider-data/dataset/77hc-ibv8"
+  },
+  {
+    "slug": "measurement-dates",
+    "title": "Which months do hospital measures share?",
+    "topic": "In the hospital",
+    "answer": "Four heart failure results at Cooper and the Hospital of the University of Pennsylvania shared 12 months of care, July 2023 through June 2024.",
+    "scope": "Only the excess readmission ratio ends in June 2024. The other three measures run through June 2025 and use different groups of stays.",
+    "publisher": "CMS unplanned hospital visits",
+    "url": "https://data.cms.gov/provider-data/dataset/632h-zaca"
+  },
+  {
+    "slug": "restraint-hours",
+    "title": "Restraint time in psychiatric units",
+    "topic": "In the hospital",
+    "answer": "In 2024, restraint time averaged 2.46 minutes per psychiatric patient day at Jefferson Abington Hospital and 0.80 at Ancora Psychiatric Hospital.",
+    "scope": "Abington reported 153.10 hours over 3,731 patient days and Ancora 1,389.38 over 104,091. Two of 32 hospitals lacked publishable figures.",
+    "publisher": "CMS inpatient psychiatric quality measures",
+    "url": "https://data.cms.gov/provider-data/dataset/q9vs-r7wp"
+  },
+  {
+    "slug": "hospital-inspections",
+    "title": "Inside the inspection record",
+    "topic": "In the hospital",
+    "answer": "From January 13, 2010 to September 2, 2026, 34 of 80 Philadelphia-area hospitals had at least two inspections with a serious, condition-level Medicare citation.",
+    "scope": "The 735 records include 692 hospital inspections and 43 transplant-program inspections grouped with their hospitals. Visits citing nothing are missing before 2012.",
+    "publisher": "Centers for Medicare & Medicaid Services · Hospital inspection reports",
+    "url": "https://qcor.cms.gov/Hospital_2567_Reports"
+  },
+  {
+    "slug": "workplace-injuries",
+    "title": "Injuries and illness among hospital staff",
+    "topic": "In the hospital",
+    "answer": "In 2020, the Hospital of the University of Pennsylvania reported 539 staff injuries and illnesses (4.4 per 200,000 hours worked) and Temple University Hospital reported 462 (12.1 per 200,000 hours).",
+    "scope": "Each count covers a reporting establishment. A missing report leaves its rate unknown.",
+    "publisher": "OSHA injury tracking data",
+    "url": "https://www.osha.gov/itadata"
+  },
+  {
+    "slug": "veterans-care",
+    "title": "Philadelphia VA against five benchmarks",
+    "topic": "In the hospital",
+    "answer": "In the first fiscal quarter of 2026 release, Philadelphia’s VA medical center was on the favorable side of the national community hospital figure on 25 of 44 measures.",
+    "scope": "Medicare’s tests favored the VA on five, detected no difference on 22 and were unavailable on 17. Care dates vary by measure.",
+    "publisher": "VA community care comparisons",
+    "url": "https://www.data.va.gov/d/sg4t-7ysd"
+  },
+  {
+    "slug": "hospital-beds",
+    "title": "How many beds does a hospital have?",
+    "topic": "Hospital locations",
+    "answer": "The Hospital of the University of Pennsylvania had 1,111 licensed beds in 2025 and 782 beds in Medicare’s third-quarter 2026 certification file, a spread of 329 beds.",
+    "scope": "The reports use different definitions and dates. Temple’s 2025 license included 51 unstaffed beds among its 936 licensed beds.",
+    "publisher": "Pennsylvania Department of Health, hospital reports",
+    "url": "https://www.pa.gov/agencies/health/health-statistics/health-facilities/hospital-reports"
+  },
+  {
+    "slug": "hospital-numbers",
+    "title": "Hospital campuses that share a number",
+    "topic": "Hospital locations",
+    "answer": "In December 2026, Temple Health’s six inpatient locations in the Philadelphia region shared three Medicare numbers, while Main Line Health’s five locations had five.",
+    "scope": "Four Temple campuses share Medicare number 390027. The count excludes Main Line Realty Corporation’s 25% stake in Physicians Care Surgical Hospital.",
+    "publisher": "Centers for Medicare & Medicaid Services, Hospital Enrollments",
+    "url": "https://data.cms.gov/provider-characteristics/hospitals-and-other-facilities/hospital-enrollments"
+  },
+  {
+    "slug": "hospital-closures",
+    "title": "How much warning before a hospital closes?",
+    "topic": "Hospital locations",
+    "answer": "Hahnemann University Hospital’s last inpatient left July 25 or 26, 2019, 29–30 days after the June 26 public notice and 8–9 days after the July 17 inpatient notice.",
+    "scope": "The 13 hospitals have 39 possible hospital-service combinations. Five services ended before notice and eight have no record, leaving 26 with measurable warning.",
+    "publisher": "U.S. Bankruptcy Court, District of Delaware · Patient care ombudsman’s report",
+    "url": "https://casedocs.omniagentsolutions.com/cmsvol2/pub_47346/786167_1281.pdf#page=2"
+  },
+  {
+    "slug": "maternity-distance",
+    "title": "Miles to the nearest maternity ward",
+    "topic": "Hospital locations",
+    "answer": "Between January 2022 and December 2026, 41 Delaware County tract centers moved beyond five straight-line miles from the nearest listed maternity ward as the ward roster changed.",
+    "scope": "Using the same 2020–24 population at both dates, the estimated increase is 19,092 to 24,591 women aged 18–44, depending on wards outside the nine counties.",
+    "publisher": "U.S. Census Bureau · Population by poverty status, sex and age",
+    "url": "https://data.census.gov/table/ACSDT5Y2024.B17001"
+  },
+  {
+    "slug": "hospital-distance",
+    "title": "Beyond the closest emergency department",
+    "topic": "Hospital locations",
+    "answer": "From 1700 Pine Street in Norristown, Jefferson Einstein Montgomery is 1.8 straight-line miles away and Phoenixville Hospital is 9.8 miles away. Their median emergency visits for discharged patients lasted 300 and 177 minutes in 2025.",
+    "scope": "Medicare reports one result per hospital number across campuses. These medians cannot predict a patient’s visit or travel time.",
+    "publisher": "Centers for Medicare & Medicaid Services · Timely and effective care",
+    "url": "https://data.cms.gov/provider-data/sites/default/files/resources/0437b5494ac61507ad90f2af6b8085a7_1792599910/Timely_and_Effective_Care-Hospital.csv"
+  },
+  {
+    "slug": "hospital-emissions",
+    "title": "Greenhouse gases by hospital building",
+    "topic": "Hospital locations",
+    "answer": "The Hospital of the University of Pennsylvania’s older property reported 54,042.6 metric tons of CO₂e in 2014 and 33,685.2 in 2024. The Pavilion added 21,341.4 in 2024, bringing the combined total to 55,026.6.",
+    "scope": "Only the older property reported in 2014. Its emissions fell by 20,357.4 metric tons while the combined reporting footprint rose by 984.0.",
+    "publisher": "Philadelphia Office of Sustainability · Building Energy Benchmarking",
+    "url": "https://opendataphilly.org/datasets/large-building-energy-benchmarking-data/"
+  },
+  {
+    "slug": "drug-prices",
+    "title": "Hospital drug rates against a reference hospital",
+    "topic": "Prices and insurance",
+    "answer": "In 2025–26 filings for 26 shared drugs, 15 general hospitals had a median rate ratio below 1 and five above 1 relative to HUP. Each drug compares the hospital’s commercial and other plan rates with HUP’s.",
+    "scope": "The three eligible children’s and cancer hospitals share a separate set of 187 drugs with HUP. Shriners shares just six and is unranked.",
+    "publisher": "Penn Medicine price transparency",
+    "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
+  },
+  {
+    "slug": "system-prices",
+    "title": "Drug rates across health systems",
+    "topic": "Prices and insurance",
+    "answer": "Of 382 drugs in the December 2026 comparison, Temple Health had the lower median commercial and other plan rate for 227 and Penn Medicine for 155.",
+    "scope": "The hospitals and plans reporting each drug vary. A posted rate cannot establish what a patient paid.",
+    "publisher": "Penn Medicine price transparency",
+    "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
+  },
+  {
+    "slug": "insurance-files",
+    "title": "Which insurers appear in hospital price lists?",
+    "topic": "Prices and insurance",
+    "answer": "December 2026 records map four Medicare Advantage insurers to drug rates at Temple, HUP, Jefferson and Cooper. Counting HUP’s Cigna HealthSpring name as Medicare Advantage adds a fifth.",
+    "scope": "HUP names insurers for 88 of 533 drugs across plan types. The filings cannot establish network participation.",
+    "publisher": "Penn Medicine price transparency",
+    "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
+  },
+  {
+    "slug": "billing-codes",
+    "title": "Billing codes on hospital price lists",
+    "topic": "Prices and insurance",
+    "answer": "In the December 2026 inventory of 75 hospital price lists, 62 listed procedure code 70450, 33 listed procedure code 27447 and 61 listed inpatient stay group 470.",
+    "scope": "A code mention does not guarantee a usable price. The inpatient stay and procedure codes cover different services.",
+    "publisher": "CMS service classifications",
+    "url": "https://data.cms.gov/provider-summary-by-type-of-service/provider-service-classifications/restructured-betos-classification-system"
+  },
+  {
+    "slug": "price-list-dates",
+    "title": "When hospital price lists turn a year old",
+    "topic": "Prices and insurance",
+    "answer": "Of 91 hospital price lists checked by December 24, 2026, 87 reported a date and four did not. Fourteen Jefferson lists would turn a year old on September 15, 2027 if unchanged.",
+    "scope": "The anniversary follows each reported update date. It does not determine compliance.",
+    "publisher": "Jefferson Health price transparency",
+    "url": "https://www.jeffersonhealth.org/pay-my-bill/charge-description"
+  },
+  {
+    "slug": "payment-weights",
+    "title": "What complications add to Medicare weights",
+    "topic": "Prices and insurance",
+    "answer": "For fiscal 2027, Medicare’s relative weight for heart failure and shock rises from 0.5462 without a qualifying secondary diagnosis to 1.2685 with a major one.",
+    "scope": "Qualifying complications and comorbidities may be present at admission. Each weight applies before hospital-specific adjustments.",
+    "publisher": "CMS inpatient Table 5, fiscal 2027 (ZIP)",
+    "url": "https://www.cms.gov/files/zip/fy2027-ipps-fr-table-5.zip"
+  },
+  {
+    "slug": "medicare-drugs",
+    "title": "Part B spending by labeled condition",
+    "topic": "Prices and insurance",
+    "answer": "U.S. fee-for-service Medicare Part B spending in 2024 totaled $11.91 billion for 14 drugs labeled for lung cancer and $7.67 billion for seven labeled for breast cancer.",
+    "scope": "December 2026 label records identify potential uses. The spending covers all uses and includes $6.83 billion counted in both totals.",
+    "publisher": "CMS Medicare Part B spending by drug",
+    "url": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-b-spending-by-drug"
+  },
+  {
+    "slug": "advantage-enrollment",
+    "title": "Medicare Advantage on each side of the Delaware",
+    "topic": "Prices and insurance",
+    "answer": "In December 2026, Independence Health Group accounted for 32.6% of published Medicare Advantage enrollment in the five Pennsylvania counties and 4.2% in the four New Jersey counties.",
+    "scope": "Both shares use county of residence and omit plan counts of ten or fewer withheld by Medicare.",
+    "publisher": "CMS enrollment by contract, plan, state and county (ZIP)",
+    "url": "https://www.cms.gov/files/zip/monthly-enrollment-cpsc-december-2026.zip"
+  },
+  {
+    "slug": "plan-limits",
+    "title": "Medicare Advantage limits for 2027",
+    "topic": "Prices and insurance",
+    "answer": "Among published December 2026 enrollments in the nine counties, 2,188 Independence Blue Cross members and 2,811 Aetna members were in individual Medicare Advantage plans ending after 2026.",
+    "scope": "A continuing plan can leave a county. Published enrollment excludes withheld county counts, and the medical limit excludes premiums and pharmacy drugs.",
+    "publisher": "CMS Medicare Advantage plan and enrollment files",
+    "url": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data"
+  },
+  {
+    "slug": "shared-pharmacies",
+    "title": "Shared 340B pharmacies",
+    "topic": "Prices and insurance",
+    "answer": "Temple University Hospital and Thomas Jefferson University Hospital shared 84 contract pharmacies on December 23, 2026. Of those, 36 were in the nine counties and 48 were outside them.",
+    "scope": "HRSA identifies each pharmacy by number. Contracts alone cannot establish dispensing volume or whether a store was open.",
+    "publisher": "HRSA 340B contract pharmacy register",
+    "url": "https://340bopais.hrsa.gov/Reports"
+  },
+  {
+    "slug": "pharmacy-contracts",
+    "title": "Changes in 340B pharmacy contracts",
+    "topic": "Prices and insurance",
+    "answer": "From December 31, 2024 to December 23, 2026, Thomas Jefferson University Hospital’s 340B pharmacy count rose from 207 to 218 and Temple University Hospital’s rose from 105 to 128.",
+    "scope": "Each hospital counts distinct HRSA pharmacy numbers nationwide. A contract may begin and end between the two dates.",
+    "publisher": "HRSA 340B contract pharmacy register",
+    "url": "https://340bopais.hrsa.gov/Reports"
+  },
+  {
+    "slug": "hospital-repayments",
+    "title": "How Medicare divided the 340B repayment",
+    "topic": "Prices and insurance",
+    "answer": "Medicare’s November 2023 rule set $227,238,403.97 in one-time 340B payments for 30 of 70 regional Medicare numbers, including $85,689,413.90 for the Hospital of the University of Pennsylvania.",
+    "scope": "The total excludes $52,766,123.55 already paid in 2022. The rule establishes amounts due and does not confirm receipt.",
+    "publisher": "CMS final rule and Addendum AAA",
+    "url": "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient/regulations-notices/cms-1793-f"
+  },
+  {
+    "slug": "hospital-shortfalls",
+    "title": "Sixteen years of hospital shortfalls",
+    "topic": "Hospital finances",
+    "answer": "In fiscal years ending in 2025, 13 of 38 Delaware Valley hospital filers reported a combined $638.5 million in shortfalls.",
+    "scope": "With investment income included, Grand View and Jefferson Abington accounted for $197.3 million, or 30.9% of the shortfalls.",
+    "publisher": "IRS Form 990 filings",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+  },
+  {
+    "slug": "community-benefit",
+    "title": "Charity care and community benefit",
+    "topic": "Hospital finances",
+    "answer": "For fiscal years ending December 2024 or June 2025, 34 of 36 Philadelphia-area hospital filers reported $450.5 million in net charity care, 1.55% of their expenses.",
+    "scope": "Those 34 spent $29.10 billion of the group’s $29.24 billion, and the other two left the line blank.",
+    "publisher": "IRS Form 990, Schedule H",
+    "url": "https://www.irs.gov/forms-pubs/about-schedule-h-form-990"
+  },
+  {
+    "slug": "hospital-gains",
+    "title": "Changes in hospital discharges",
+    "topic": "Hospital finances",
+    "answer": "From reports beginning in 2022 to those beginning in 2024, Riddle’s annualized discharges rose 18.7% and Crozer-Chester’s fell 15.2% before its May 2025 closure.",
+    "scope": "Eleven of 41 comparable acute hospitals gained in discharges, patient-care margin and share of patient revenue across 64 hospitals.",
+    "publisher": "CMS hospital cost reports",
+    "url": "https://data.cms.gov/provider-compliance/cost-reports/hospital-provider-cost-report"
+  },
+  {
+    "slug": "where-the-money-goes",
+    "title": "Where each $100 goes",
+    "topic": "Hospital finances",
+    "answer": "For the year ending June 30, 2025, Children’s Hospital of Philadelphia reported $41.27 per $100 spent on management and general expenses, compared with $11.54 at Temple University Hospital.",
+    "scope": "Each filer classifies its own expenses in Part IX, column C, with total expenses on line 25 as the denominator.",
+    "publisher": "IRS Form 990 filings",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+  },
+  {
+    "slug": "hospital-spending",
+    "title": "How spending grew from a year you choose",
+    "topic": "Hospital finances",
+    "answer": "For each $100 spent in fiscal years beginning in 2019, Temple University Hospital spent $199.86 and Cooper spent $164.39 in years beginning in 2024.",
+    "scope": "Jeanes joined Temple’s return in February 2020, and using 2020 as the starting year puts Cooper ahead by $2.81 per $100.",
+    "publisher": "IRS Form 990 filings",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+  },
+  {
+    "slug": "hospital-borrowing",
+    "title": "Hospital borrowing through bonds",
+    "topic": "Hospital finances",
+    "answer": "Delaware Valley hospital bond issue prices rose $74.8 million from 2016–17 to 2023–24 excluding both universities, but fell $865.9 million when Penn’s UPHS entries were added.",
+    "scope": "Penn and Thomas Jefferson University report mixed activities, and issue prices can include refinancing.",
+    "publisher": "IRS Form 990, Schedule K",
+    "url": "https://www.irs.gov/forms-pubs/about-schedule-k-form-990"
+  },
+  {
+    "slug": "hospital-staff",
+    "title": "Who joined and left the tax return?",
+    "topic": "Hospital finances",
+    "answer": "From July 2024 through June 2025, Doylestown Hospital listed nine people taking up roles and five giving them up.",
+    "scope": "All nine starts give April 2025 without a day, and 27 other people have no date listed.",
+    "publisher": "IRS Form 990 filings",
+    "url": "https://www.irs.gov/charities-non-profits/form-990-series-downloads"
+  },
+  {
+    "slug": "hospital-leaders",
+    "title": "Leadership changes in public announcements",
+    "topic": "Hospital finances",
+    "answer": "In August 2022, Tony Reed moved from chief medical officer at Temple University Hospital to chief quality and safety officer at Inspira Health.",
+    "scope": "Public announcements supply the five moves and dates from August 2022 to April 2024, while tax returns match names and can list different titles.",
+    "publisher": "Inspira Health, July 2022",
+    "url": "https://www.businesswire.com/news/home/20220718005581/en/Inspira-Health-Appoints-Tony-Reed-as-Senior-Vice-President-Chief-Quality-and-Safety-Officer"
+  },
+  {
+    "slug": "district-deaths",
+    "title": "One cause of death in every Philadelphia district",
+    "topic": "Births and deaths",
+    "answer": "From 2017 to 2024 the age-adjusted rate of unintentional overdose deaths fell from 113.3 to 82.9 per 100,000 residents in River Wards and rose from 71.1 to 74.9 in North.",
+    "scope": "Between 216 and 234 of Philadelphia’s 889 deaths in 2024 had no assigned district, allowing for two withheld counts below 10.",
+    "publisher": "Philadelphia Vital Statistics · Mortality",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/"
+  },
+  {
+    "slug": "district-life-expectancy",
+    "title": "Life expectancy by district",
+    "topic": "Births and deaths",
+    "answer": "From 2019 to 2024 life expectancy at birth rose by at least a year for women in 13 of 17 reporting Philadelphia districts and for men in all 17.",
+    "scope": "At one decimal place, West Park women gained 0.4 years. Including every rise brings the women’s count to 14.",
+    "publisher": "Philadelphia Vital Statistics · Mortality",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/"
+  },
+  {
+    "slug": "district-births",
+    "title": "Where deaths exceeded births",
+    "topic": "Births and deaths",
+    "answer": "Deaths exceeded births in two Philadelphia districts in 2024, by 60 in Upper Northwest and 69 in West Park.",
+    "scope": "The citywide totals of 17,926 births and 13,707 deaths include 96 births and 683 deaths without an assigned district.",
+    "publisher": "Philadelphia Vital Statistics · Births",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-natality-births/"
+  },
+  {
+    "slug": "poverty-and-mortality",
+    "title": "Poverty and causes of death",
+    "topic": "Births and deaths",
+    "answer": "In 2022–2024 North averaged 1,017.8 age-adjusted deaths per 100,000 residents annually against Central’s 477.6. Comparable causes account for 337.5 of the 540.2 difference.",
+    "scope": "The 202.7 residual includes other causes, incomplete figures and rounding. District poverty rates cannot establish individual risk.",
+    "publisher": "Philadelphia Vital Statistics · Mortality",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/"
+  },
+  {
+    "slug": "causes-of-death",
+    "title": "Causes of death by year",
+    "topic": "Births and deaths",
+    "answer": "Philadelphia recorded 429 unintentional overdose deaths among residents in 2012 and 889 in 2024, an increase of 460.",
+    "scope": "Citywide totals include deaths without a published district count. Figures for 2025 are preliminary.",
+    "publisher": "Philadelphia Vital Statistics · Mortality",
+    "url": "https://opendataphilly.org/datasets/philadelphia-vital-statistics-mortality-deaths/"
+  },
+  {
+    "slug": "peak-overdoses",
+    "title": "Overdose deaths since the peak",
+    "topic": "Births and deaths",
+    "answer": "Philadelphia recorded 684 resident overdose deaths from June 2025 through May 2026, 45.2% below its 2022 peak of 1,248. Camden County recorded 138, 57.5% below its 2022 peak of 325.",
+    "scope": "The June 2025–May 2026 count is provisional. Only calendar years 2019–2024 enter the CDC peak comparison.",
+    "publisher": "CDC · Mapping Injury, Overdose, and Violence",
+    "url": "https://data.cdc.gov/d/psx4-wq38"
+  },
+  {
+    "slug": "overdose-counts",
+    "title": "Deaths by residence and by place of death",
+    "topic": "Births and deaths",
+    "answer": "In 2021, 1,276 people died of accidental overdoses in Philadelphia and 1,135 Philadelphia residents died of accidental overdoses regardless of where they died.",
+    "scope": "The net difference of 141 cannot identify nonresidents. The CDC’s 1,148 resident deaths include undetermined intent.",
+    "publisher": "Philadelphia Department of Public Health · Health of the City",
+    "url": "https://opendataphilly.org/datasets/health-of-the-city/"
+  },
+  {
+    "slug": "disability",
+    "title": "Disability at the same ages",
+    "topic": "Counties and neighborhoods",
+    "answer": "In 2020–24, the disability rate was 17.4% in Philadelphia and 11.5% in Bucks County. Applying Bucks County’s age mix to Philadelphia raises its estimate to 19.8%.",
+    "scope": "The Census survey covers civilians outside institutions. The comparison uses six age groups.",
+    "publisher": "U.S. Census Bureau · Disability by sex and age",
+    "url": "https://data.census.gov/table/ACSDT5Y2024.B18101"
+  },
+  {
+    "slug": "health-estimates",
+    "title": "Where two health estimates disagree",
+    "topic": "Counties and neighborhoods",
+    "answer": "The 2020–24 Census survey puts adult disability higher in Camden County than in Bucks County (17.0% versus 13.2%). The 2022 CDC model reverses the order (27.0% versus 29.9%).",
+    "scope": "The Census 90% ranges are separate. The CDC 95% ranges overlap.",
+    "publisher": "CDC PLACES · County estimates",
+    "url": "https://data.cdc.gov/d/fu4u-a9bh"
+  },
+  {
+    "slug": "tract-filters",
+    "title": "How many neighborhoods meet all three conditions?",
+    "topic": "Counties and neighborhoods",
+    "answer": "Of 537 Philadelphia and Camden County tracts, 97 reached all three thresholds of 25% in poverty, 25% of households without cars and 15% of adults with diabetes. Only 17 met them across each estimate’s range.",
+    "scope": "The 2020–24 Census ranges are 90% and the 2022 CDC model ranges are 95%. Missing figures prevent classifying 21 tracts.",
+    "publisher": "CDC PLACES · Census tract estimates",
+    "url": "https://data.cdc.gov/d/ai6z-tcin"
+  },
+  {
+    "slug": "county-health",
+    "title": "Health differences between counties",
+    "topic": "Counties and neighborhoods",
+    "answer": "In 2022, an estimated 18.6% of Philadelphia adults smoked cigarettes, compared with 12.1% in Montgomery County.",
+    "scope": "CDC models these age-adjusted percentages. The chart compares the published intervals without testing statistical significance.",
+    "publisher": "CDC PLACES, 2024 county data",
+    "url": "https://data.cdc.gov/d/fu4u-a9bh"
+  },
+  {
+    "slug": "county-priorities",
+    "title": "How priorities change the county rankings",
+    "topic": "Counties and neighborhoods",
+    "answer": "Chester County can rank first through third and Montgomery County first or second among nine counties when life expectancy comes first in the default five priorities for 2025.",
+    "scope": "These are local calculations with different weights that preserve the priority order. The 2025 release combines several observation years.",
+    "publisher": "University of Wisconsin Population Health Institute",
+    "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation"
+  },
+  {
+    "slug": "county-ranks",
+    "title": "Where a county ranks on each measure",
+    "topic": "Counties and neighborhoods",
+    "answer": "Among nine Delaware Valley counties, Philadelphia ranked last or tied for last on 17 of the 28 measures in this comparison of 2025 County Health Rankings data. Montgomery County ranked last on none.",
+    "scope": "The Desk ranked county estimates from different years. Some uncertainty intervals overlap.",
+    "publisher": "University of Wisconsin Population Health Institute",
+    "url": "https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation"
+  },
+  {
+    "slug": "three-counties",
+    "title": "Three counties side by side",
+    "topic": "Counties and neighborhoods",
+    "answer": "In 2024, Philadelphia recorded 59.6 drug overdose deaths per 100,000 residents, compared with 12.8 in Montgomery County and 35.3 in Camden County.",
+    "scope": "CDC assigns deaths by county of residence. These rates are unadjusted for age.",
+    "publisher": "CDC National Center for Injury Prevention and Control",
+    "url": "https://data.cdc.gov/d/psx4-wq38"
+  },
+  {
+    "slug": "growth-forecast",
+    "title": "Population growth against the forecast",
+    "topic": "Counties and neighborhoods",
+    "answer": "The 2025 population estimate for Philadelphia was 1,574,281 people, or 75,493 fewer than regional planners forecast.",
+    "scope": "The chart compares federal midyear estimates with the Delaware Valley Regional Planning Commission’s forecasts from a 2020 census baseline.",
+    "publisher": "Delaware Valley Regional Planning Commission",
+    "url": "https://catalog.dvrpc.org/dataset/adopted-2050-v2-0-population-employment-forecasts"
+  },
+  {
+    "slug": "health-jobs",
+    "title": "Health jobs and the regional economy",
+    "topic": "Counties and neighborhoods",
+    "answer": "In 2025, Philadelphia accounted for 35.3% of the nine counties’ private health care and social assistance jobs and 25.0% of their GDP.",
+    "scope": "The annual average counts jobs by workplace. GDP includes government activity.",
+    "publisher": "Bureau of Labor Statistics, Quarterly Census of Employment and Wages",
+    "url": "https://www.bls.gov/cew/"
+  },
+  {
+    "slug": "water-sampling",
+    "title": "When rivers and creeks were sampled",
+    "topic": "Counties and neighborhoods",
+    "answer": "Pennsylvania recorded bacteria sampling on 25 days along the Schuylkill River in 2007–26 and 76 days along Brandywine Creek in 2015–26.",
+    "scope": "The state records cover named sites in the five Pennsylvania counties. Gaps show when no sample was recorded here. Water safety cannot be inferred.",
+    "publisher": "Pennsylvania DEP · Water Quality Data System",
+    "url": "https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_WaterSamples/MapServer/1"
+  },
+  {
+    "slug": "grant-overhead",
+    "title": "Overhead per research dollar",
+    "topic": "Research funding",
+    "answer": "For fiscal 2025, the University of Pennsylvania’s 549 included NIH R01 projects had $112,545,813 in indirect costs and $234,847,750 in direct costs, or 47.9 cents per direct dollar.",
+    "scope": "The ratio uses sums across projects with both costs reported and more than $1 in direct costs. Negotiated rates use a different base.",
+    "publisher": "NIH RePORTER",
+    "url": "https://reporter.nih.gov/"
+  },
+  {
+    "slug": "research-moves",
+    "title": "NIH grants that changed institutions",
+    "topic": "Research funding",
+    "answer": "From September 2021 through December 2026, Temple University was the new recipient in 23 NIH award transitions and the earlier recipient in 18. Nine incoming and three outgoing transitions followed a K99 award with an R00.",
+    "scope": "Award records link investigators to successive institutions. They cannot confirm a job change or a lab opening, and late 2026 reporting is incomplete.",
+    "publisher": "NIH RePORTER",
+    "url": "https://reporter.nih.gov/"
+  }
+]

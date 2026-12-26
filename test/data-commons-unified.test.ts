@@ -105,11 +105,39 @@ test("search reads names first, codes only to fill, and serves the current gener
   assert.equal((await api("/search?q=x&kind=planet")).status, 400);
 });
 
+test("search rejects unsupported and repeated selectors before querying either search index", async t => {
+  const { api, statements } = fixture(t);
+  for (const filters of [
+    "kind=code&county=Bucks", "kind=code&kind=hospital", "kind=code&kind=code",
+    "q=failure", "kind=code&system=ICD10CM&system=MS-DRG", "size=1&size=2",
+    "format=json&format=csv", "format=xml", "county=Bucks&county=Camden", "county_fips=42017",
+  ]) {
+    const response = await api("/search?q=heart&" + filters);
+    assert.equal(response.status, 400, filters);
+    assert.equal((await response.json()).error, "invalid_query", filters);
+  }
+  assert.ok(!statements.some(s => s.text.includes(" MATCH ")));
+  const codes = await (await api("/search?q=heart&kind=code&system=MS-DRG")).json();
+  assert.deepEqual(codes.results.map((r: { id: string }) => r.id), ["MS-DRG:291"]);
+  const local = await (await api("/search?q=university&county=Camden&county=34007")).json();
+  assert.deepEqual(local.results.map((r: { id: string }) => r.id), ["facility:310014"]);
+});
+
 test("search terms are quoted prefixes, so FTS syntax in q cannot change the query", () => {
   assert.equal(ftsQuery('heart AND "failure" NOT x*'), '"heart"* "and"* "failure"* "not"*');
   assert.equal(ftsQuery("J9271"), '"j9271"*');
   assert.equal(ftsQuery("Hôpital"), '"hopital"*');
   assert.equal(ftsQuery("!!"), undefined);
+});
+
+test("resolve rejects competing IDs and unsupported filters before looking up a match", async t => {
+  const { api, statements } = fixture(t);
+  for (const query of ["", "id=", "id=390174&id=390111", "id=390174&id=390174", "id=390174&kind=drug", "id=390174&format=csv"]) {
+    const response = await api("/resolve?" + query);
+    assert.equal(response.status, 400, query);
+    assert.equal((await response.json()).error, "invalid_query", query);
+  }
+  assert.ok(!statements.some(s => s.text.includes("FROM commons_aliases")));
 });
 
 test("any identifier resolves to the hospital card, with absolute links", async t => {

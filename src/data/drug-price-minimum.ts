@@ -61,15 +61,16 @@ export function limitOverview(body: Json): Json {
     });
     for (const d of drugs as Json[]) {
       const m = Number(d.neg_median);
-      if (d.neg_median !== undefined && Number.isFinite(m)) { withNegotiated++; negotiated.push(m); if (m < 1) below.push(String(d.code)); }
+      if (d.neg_median != null && Number.isFinite(m)) { withNegotiated++; negotiated.push(m); if (m < 1) below.push(String(d.code)); }
     }
   }
   const middle = (v: number[]) => { const s = [...v].sort((p, q) => p - q), h = s.length >> 1; return s.length % 2 ? s[h]! : (s[h - 1]! + s[h]!) / 2; };
+  const publishable = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n >= minimumPublishers;
   const counties = isObject(body.by_county) ? Object.fromEntries(Object.entries(body.by_county).map(([fips, county]) => {
     if (!isObject(county) || !isObject(county.negotiated)) return [fips, county];
     return [fips, { ...county, negotiated: Object.fromEntries(Object.entries(county.negotiated).map(([drug, v]) => {
-      if (Array.isArray(v)) return [drug, Number(v[1]) < minimumPublishers ? [null, v[1]] : v];
-      if (isObject(v) && Number(v.publishers) < minimumPublishers) return [drug, { ...v, median: null }];
+      if (Array.isArray(v)) return [drug, !publishable(v[1]) ? [null, v[1]] : v];
+      if (isObject(v) && !publishable(v.publishers)) return [drug, { ...v, median: null }];
       return [drug, v];
     })) }];
   })) : body.by_county;

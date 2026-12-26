@@ -1,3 +1,4 @@
+import { databaseOverloaded, dataFault, type DataFault } from "../data/commons-telemetry";
 import type { ResearchDb, Prepared, QueryResult } from "./public-directory-research";
 
 // Statement text is used only to choose a fixed label. Never emit SQL, binds, paths or query strings.
@@ -27,12 +28,29 @@ export class DirectoryReads {
   private readonly operations: Record<string, Totals> = {};
   private readonly projections = { hit: 0, miss: 0, shared: 0 };
   private failures = 0;
+  private calls = 0;
+  private submitted = 0;
+  private blocked: unknown;
+  private readonly faults: Partial<Record<DataFault, number>> = {};
+
+  private submit(size: number) {
+    if (this.blocked) throw this.blocked;
+    this.calls++;
+    this.submitted += size;
+  }
+
+  private failed(error: unknown) {
+    const fault = dataFault(error);
+    this.faults[fault] = (this.faults[fault] ?? 0) + 1;
+    this.failures++;
+    if (databaseOverloaded(fault)) this.blocked = error;
+  }
 
   projection = (state: "hit" | "miss" | "shared") => { this.projections[state]++; };
 
   private record(label: string, result: QueryResult) {
     const meta = result.meta;
-    if (result.success === false) this.failures++;
+    if (result.success === false) this.failed("error" in result ? result.error : "Directory query unavailable");
     for (const counter of [this.total, this.operations[label] ??= empty()]) {
       counter.queries++;
       if (typeof meta?.rows_read === "number") counter.rows += meta.rows_read;
@@ -48,11 +66,12 @@ export class DirectoryReads {
       const prepared: Prepared = {
         bind: statement.bind && ((...args) => wrap(statement.bind!(...args), label)),
         all: async () => {
+          this.submit(1);
           try {
             const result = await statement.all();
             this.record(label, result);
             return result;
-          } catch (error) { this.failures++; throw error; }
+          } catch (error) { this.failed(error); throw error; }
         },
       };
       raw.set(prepared, { statement, label });
@@ -63,11 +82,12 @@ export class DirectoryReads {
       prepare: sql => wrap(db.prepare(sql), operation(sql)),
       batch: db.batch && (async statements => {
         const entries = statements.map(item => raw.get(item)!);
+        this.submit(entries.length);
         try {
           const results = await db.batch!(entries.map(item => item.statement));
           results.forEach((result, i) => this.record(entries[i]?.label ?? "other", result));
           return results;
-        } catch (error) { this.failures++; throw error; }
+        } catch (error) { this.failed(error); throw error; }
       }),
     };
   }
@@ -81,6 +101,8 @@ export class DirectoryReads {
       event: "directory_reads", route, status, elapsedMs: Math.round(elapsedMs),
       cache: cache === "hit" || cache === "miss" ? cache : "bypass",
       projections: this.projections, sampleRate: always ? 1 : 0.01,
+      calls: this.calls, submitted: this.submitted, faults: this.faults,
+      httpFailure: status >= 500, overloaded: Boolean(this.blocked),
       ...this.total, failures: this.failures, operations: this.operations,
     });
   }

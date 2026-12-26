@@ -13,6 +13,7 @@
   };
   let next = 0;
   async function rpc(method, params, signal) {
+    const id = ++next;
     const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": version, "mcp-method": method };
     if (params.name) headers["mcp-name"] = params.name;
     const response = await fetch("/mcp", {
@@ -20,23 +21,24 @@
       headers,
       signal,
       credentials: "omit",
-      body: JSON.stringify({ jsonrpc: "2.0", id: ++next, method, params: { ...params, _meta: meta } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
     });
     const message = await response.json();
     if (message.error) throw new Error(message.error.message);
+    if (!response.ok || message.id !== id || !message.result) throw new Error("Invalid MCP response.");
     return message.result;
   }
-  rpc("tools/list", {})
+  const registration = rpc("tools/list", {})
     .then(({ tools }) =>
       Promise.all(
-        tools.map((tool) =>
+        tools.map(async (tool) =>
           context.registerTool({
             name: tool.name,
             title: tool.title,
             description: tool.description,
             inputSchema: tool.inputSchema,
             ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
-            annotations: { readOnlyHint: true },
+            annotations: { readOnlyHint: true, untrustedContentHint: true },
             async execute(input, options) {
               const result = await rpc("tools/call", { name: tool.name, arguments: input || {} }, options && options.signal);
               if (result.isError) throw new Error(result.content[0].text);
@@ -46,5 +48,6 @@
         ),
       ),
     )
-    .catch(() => {});
+    .catch(() => { console.warn("Valley Desk browser tools are unavailable."); });
+  if (typeof context.waitUntil === "function") context.waitUntil(registration);
 })();
