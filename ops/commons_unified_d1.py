@@ -203,18 +203,22 @@ def stage(out, generation, loaded, data=None):
         verb = "INSERT INTO" if table in FTS else "INSERT OR REPLACE INTO"
         head = f"{verb} {table}({','.join(columns)}) VALUES"
         statement = []
+        pending_bytes = 0
         for row in rows:
             digest.update(dumps([table, list(row)]).encode() + b"\n")
             values = "(" + ",".join([str(generation)] + [literal(v) for v in row]) + ")"
-            if len(head) + len(values.encode()) + 2 > STATEMENT_LIMIT:
+            value_bytes = len(values.encode())
+            if len(head) + value_bytes + 2 > STATEMENT_LIMIT:
                 raise LoadError(f"{table} {row[:2]}: a row exceeds the D1 statement limit")
-            if statement and len(head) + sum(len(v.encode()) + 1 for v in statement) + len(values.encode()) + 2 > STATEMENT_LIMIT:
+            if statement and len(head) + pending_bytes + value_bytes + 2 > STATEMENT_LIMIT:
                 sql = head + ",".join(statement) + ";\n"
                 chunk.append(sql); chunk_size += len(sql.encode())
                 statement = []
+                pending_bytes = 0
                 if chunk_size > FILE_LIMIT:
                     flush()
             statement.append(values)
+            pending_bytes += value_bytes + 1  # Include the comma before the next row.
         if statement:
             sql = head + ",".join(statement) + ";\n"
             chunk.append(sql); chunk_size += len(sql.encode())
