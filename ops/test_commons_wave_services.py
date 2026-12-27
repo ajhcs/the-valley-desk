@@ -29,6 +29,11 @@ class CommonServiceEdition(unittest.TestCase):
             item = files.setdefault(key, {"file": key, "codes": [], **fields["edition"]})
             item["codes"].append({k: fields[k] for k in ("code", "code_system", "source_rows", "settings")})
 
+        # The archived service table predated the March filing date correction.
+        # Rebuilding from its original blank must retain the corrected edition.
+        corrected = files["c01b1e8d0979f48d"]
+        self.assertEqual(corrected["file_updated"], "2026-03-31")
+        corrected["file_updated"] = None
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             table, coverage, output = work / "table.json", work / "counties.json", work / name

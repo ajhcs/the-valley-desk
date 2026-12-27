@@ -72,6 +72,16 @@ class FilingDates(unittest.TestCase):
                             if digest != self.digest or date:
                                 with self.assertRaisesRegex(ValueError, self.fid):
                                     runpy.run_path(str(script), run_name="__main__")
+                            elif wave == "hospital-common-services":
+                                # The date correction applies to a single filing, but a
+                                # single filing cannot replace the issued regional edition.
+                                project = runpy.run_path(str(script))["project"]
+                                row, = project(json.loads(args[0].read_text()), json.loads(args[1].read_text())["files"])
+                                self.assertEqual(row["period_start"], "2026-03-31")
+                                self.assertEqual(row["fields"]["edition"]["file_updated"], "2026-03-31")
+                                with self.assertRaisesRegex(ValueError, "differs from issued"):
+                                    runpy.run_path(str(script), run_name="__main__")
+                                self.assertFalse(list(script.parent.glob("records-*.jsonl")))
                             else:
                                 runpy.run_path(str(script), run_name="__main__")
                                 result, = [p for p in script.parent.glob("records-*.jsonl") if p.stat().st_size]

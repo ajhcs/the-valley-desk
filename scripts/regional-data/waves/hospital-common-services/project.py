@@ -28,9 +28,8 @@ def file_records():
     return out
 
 
-def main():
-    table = json.loads(Path(sys.argv[1]).read_text())
-    counties = json.loads(Path(sys.argv[2]).read_text())["files"]
+def project(table, counties):
+    """Validate and project the supplied filings before checking the complete edition."""
     files = file_records()
     rows = []
     for f in table["files"]:
@@ -52,7 +51,13 @@ def main():
                            "edition": {"sha256": f["sha256"], "file_updated": updated,
                                        "original": "archived original pinned by the price-file pipeline"},
                            "source_rows": c["source_rows"], "settings": c["settings"]}})
-    rows.sort(key=lambda r: r["id"])
+    return sorted(rows, key=lambda r: r["id"])
+
+
+def main():
+    table = json.loads(Path(sys.argv[1]).read_text())
+    counties = json.loads(Path(sys.argv[2]).read_text())["files"]
+    rows = project(table, counties)
     payload = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
                       for r in rows).encode("utf-8")
     if hashlib.sha256(payload).hexdigest() != ISSUED_SHA256:
