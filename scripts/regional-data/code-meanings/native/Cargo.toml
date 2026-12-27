@@ -1,0 +1,9 @@
+[package]
+name = "valley-county-medians"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "valley-county-medians"
+path = "medians.rs"

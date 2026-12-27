@@ -3,6 +3,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -35,6 +36,30 @@ def builders():
 
 
 class Loader(unittest.TestCase):
+    def test_statement_limit_counts_delimiters_and_utf8_after_every_flush(self):
+        data = {"items": [], "aliases": [], "names": []}
+        # Identical serialized lengths, including a quoted apostrophe and a multibyte scalar.
+        data["entities"] = [("hospital", str(i), {"name": "Café d'été" * 16}) for i in range(5)]
+        with tempfile.TemporaryDirectory() as tmp:
+            def statements(name):
+                path = Path(tmp) / name
+                r = loader.stage(path, 3, "2026-12-16", data)
+                return [line for file in r["order"] if file.endswith("-insert.sql")
+                        for line in (path / file).read_bytes().splitlines(keepends=True)
+                        if b"INTO commons_entities(" in line]
+
+            rows = data["entities"]
+            data["entities"] = rows[:2]
+            pair, = statements("pair")
+            data["entities"] = rows
+            with patch.object(loader, "STATEMENT_LIMIT", len(pair)):
+                result = statements("exact")
+                self.assertEqual([len(s) for s in result[:2]], [len(pair)] * 2)
+                self.assertEqual(len(result), 3)
+                self.assertEqual(result[0], pair)
+            with patch.object(loader, "STATEMENT_LIMIT", len(pair) - 1):
+                self.assertEqual(len(statements("one-byte-short")), 5)
+
     def test_merge_puts_340b_on_hospitals_and_drops_aliases_without_a_card(self):
         data = loader.gather(builders())
         card = next(b for k, i, b in data["entities"] if k == "hospital")
