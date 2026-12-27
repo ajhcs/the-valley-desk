@@ -50,7 +50,7 @@ const trackNames: Record<string, string> = {
   "hospital-credit-filings": "Hospital bond disclosures in public filings",
   "hospital-capacity": "Hospital beds, occupancy and unit staffing",
   "hospital-utilization": "Hospital staffing and inpatient use",
-  "hospital-workforce": "Hospital workplace injuries and illnesses",
+  "hospital-workforce": "Hospital payroll staffing, paid hours and workplace injuries",
   "hospital-community": "Hospital community health reports",
   "hospital-pennsylvania": "Pennsylvania hospital performance and finances",
   "hospital-oversight": "Hospital ownership and oversight",

@@ -53,6 +53,77 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(summary['changes'], [dict(site_id='a', domain='prices', before='matched', after='held')])
         self.assertEqual([q['missing_count'] for q in queue], [1,2])
 
+    def test_rebuild_matches_published_matrix(self):
+        here = build.HERE
+        rebuilt = build.build(here/'roster', here/'links', here/'price-corpus.json')
+        raw = json.dumps(rebuilt, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
+        self.assertTrue(raw == (here/'matrix.json').read_text(), 'Rebuild the hospital coverage matrix')
+
+    def test_workplace_injuries_require_establishment_records(self):
+        def domains(kind):
+            return list(build.classifications('hospital-workforce', {'record_type': kind}))
+
+        self.assertEqual(domains('occupational-injury-summary'), ['workforce'])
+        self.assertEqual(domains('hospital-staffing-cost-report'), [])
+        self.assertEqual(domains('unclassified'), [])
+        injuries = {(row['source_id'], row['subject_id']) for path in
+                    (build.WAVES/'hospital-workforce').glob('records*.jsonl') for row in build.read_jsonl(path)
+                    if row['record_type'] == 'occupational-injury-summary'}
+        matched = [m for site in self.sites.values() for m in site['domains']['workforce']['matches']]
+        self.assertTrue(matched)
+        for m in matched + [m for m in self.matrix['unmatched'] if m['domain'] == 'workforce']:
+            self.assertIn((m['source_id'], m['subject_id']), injuries)
+            self.assertEqual(m['scope'], 'establishment')
+
+    def test_schedule_h_evidence_follows_the_cited_return_and_filer(self):
+        filings = {f['return_id']: f for f in json.loads((build.HERE.parent/'irs-990'/'filings.json').read_text())}
+        links = list(build.read_jsonl(build.HERE/'links'/'irs-990-filers.jsonl'))
+        self.assertTrue(links)
+        for link in links:
+            build.check_filer_link(link, filings)
+            number = re.search(r'\breturn (\d{18})\b', link['source_locator'])[1]
+            citation = filings[number]
+            matches = [m for m in self.sites[link['site_id']]['domains']['finance']['matches']
+                       if (m['source_id'], m['subject_id']) == (link['source_id'], link['subject_id'])]
+            self.assertEqual(len(matches), 1)
+            m, = matches
+            self.assertEqual((m['evidence_url'], m['evidence_locator']), (citation['archive'], link['source_locator']))
+            if link['source_id'] == 'regional:irs-990-hospital-filings':
+                self.assertEqual(m['record_url'], filings[m['record_locator']]['archive'])
+        for change in ({'subject_id': 'filing-organization:000000000'}, {'scope': 'site'},
+                       {'evidence_url': 'https://example.org/wrong.zip'}, {'source_locator': 'Schedule H'}):
+            with self.assertRaisesRegex(ValueError, 'Schedule H'):
+                build.check_filer_link(links[0] | change, filings)
+
+    def test_quality_citation_follows_first_reportable_measure(self):
+        def row(label, status, value):
+            return dict(source_id='series', subject_id='facility:1', record_type='inpatient-rehabilitation-quality',
+                        fields={'value': value}, status=status, source_url='https://example.org/' + label,
+                        source_locator=label)
+
+        hidden, missing = row('hidden', 'suppressed', 7), row('missing', 'unavailable', None)
+        zero, later = row('zero', 'reported', 0), row('later', 'reported', 9)
+        for sequence in ((hidden, missing, zero, later), (zero, missing, later, hidden)):
+            groups = {}
+            for record in (*sequence, dict(hidden, subject_id='facility:2'), dict(hidden, source_id='other')):
+                build.add_wave_group(groups, 'quality', record)
+            current = groups.pop(('quality', 'series', 'facility:1'))
+            self.assertEqual((current.scope, current.availability), ('provider', 'values'))
+            self.assertEqual((current.evidence_url, current.source_locator), (zero['source_url'], 'zero'))
+            self.assertEqual(len(groups), 2)
+            self.assertTrue(all(g.availability == 'unavailable' for g in groups.values()))
+
+    def test_quality_citations_resolve_to_value_records(self):
+        matches = [m for site in self.sites.values() for m in site['domains']['quality']['matches']
+                   if m['availability'] == 'values']
+        expected = {(m['source_id'], m['subject_id'], m['record_url'], m['record_locator']) for m in matches}
+        for track in {self.sources[m['source_id']]['track'] for m in matches}:
+            for path in (build.WAVES / track).glob('records*.jsonl'):
+                for r in build.read_jsonl(path):
+                    if build.availability(r) == 'values':
+                        expected.discard((r['source_id'], r['subject_id'], r['source_url'], r['source_locator']))
+        self.assertEqual(expected, set())
+
     def test_long_term_care_quality_reporting_provider(self):
         for site in ("nj:NJ23471A", "pa:120101", "pa:22460101", "pa:campus-kindred-havertown"):
             matches = [m for m in self.sites[site]['domains']['quality']['matches']
@@ -290,6 +361,38 @@ class CostReportEditions(unittest.TestCase):
         keys = Counter(r['source_record_id'] for r in rows)
         self.assertEqual([k for k, n in keys.items() if n > 1], [])
         return {r['source_record_id']: r for r in rows}
+
+    def test_duplicate_finance_editions_require_complete_matching_reports(self):
+        # One provider has two reports. Only the second has an amount, and zero counts.
+        source = 'cms-hospital-cost-report-2024'
+        fields = dict(cms_certification_number='000007', release_year=2024, amounts_usd={'assets': None})
+        first = dict(source_id=source, subject_id='facility:000007', county_fips='42101',
+                     source_url='https://example.org/2024.csv', source_record_id='1',
+                     status='unavailable', record_type='hospital-provider-cost-report', fields=fields)
+        second = dict(first, status='reported', source_record_id='2',
+                      fields=dict(fields, amounts_usd={'assets': 0}))
+        original = dict(source_id='regional:' + source, source_record_ids=['1', '2'], has_value=True,
+                        subject_id=first['subject_id'], county_fips=first['county_fips'], source_url=first['source_url'])
+        primary = {('2024', n): original for n in original['source_record_ids']}
+
+        def covered(rows):
+            return list(build.finance_rows(rows, {source}, primary))
+
+        self.assertEqual(covered([second, first]), [])
+        self.assertEqual(list(build.finance_rows([first, second], {source}, {})), [first, second])
+        for rows in ([], [first], [first, first, second], [first, dict(second, source_record_id='3')]):
+            with self.assertRaises(ValueError):
+                covered(rows)
+        for change in ({'subject_id': 'facility:000008'}, {'county_fips': '34007'},
+                       {'source_url': 'https://example.org/other.csv'}, {'source_id': 'other'},
+                       {'fields': dict(fields, release_year=2023)}, {'fields': dict(fields, cms_certification_number='7')},
+                       {'record_type': 'other'}, {'fields': fields}, {'status': 'suppressed'}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                covered([first, second | change])
+        original['has_value'] = False
+        self.assertEqual(covered([first, dict(second, fields=fields, status='unavailable')]), [])
+        with self.assertRaisesRegex(ValueError, 'amount availability'):
+            covered([first, second])
 
     def test_every_catalog_edition_reaches_the_matrix_once(self):
         self.assertTrue(self.editions)

@@ -6,6 +6,12 @@ Each match carries the source and subject IDs, reporting scope, source record UR
 
 A matched cell has at least one reported value or assessment. A lookup-only cell has a publisher lookup or a record with no reportable value. A CMS cost report counts as financial evidence only when at least one of its amounts is reported; zero and negative amounts count, and a filing whose amounts are all blank stays linked as a record without a value. A provider with several reports in one source has a value when any of them does. A site with an expressly documented program exclusion is marked not applicable. An unlinked source subject remains in the unmatched list. The price domain specifies indexed machine-readable files, selected billing-code prices, normalized price extracts and file-only lookups separately. The source record and its reporting period govern interpretation of a value.
 
+When CMS publishes the same cost reports in the finance wave and the primary numeric series, the checklist uses the primary series once. Each report must agree on its edition, report number, provider, county and source URL. The two series must agree on whether the provider has any reported amounts in that county. Both series remain available through the Commons.
+
+For quality measures, a provider with reported values links to a reportable measure in the group. Workplace injury counts use establishment injury records. The workforce track also carries payroll staffing and paid hours, which do not establish injury coverage or patient care staffing.
+
+For an IRS Schedule H association, the evidence link goes to the archive of the return naming the hospital. This link documents a relationship for that filing period. The separate financial record may cover a different year. The figures apply to the filing organization, which can report for several sites or an entire university. For bonds, the filer and issuer can differ.
+
 Run from the checkout root with Python 3.11 or later. The default build and checks use only checked-in source projections.
 
 ```sh

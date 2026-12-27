@@ -26,7 +26,7 @@ const categories = [
   ["hospital-prices", "Hospital prices"],
   ["hospital-price-extracts", "Standardized hospital price extracts"],
   ["hospital-oversight", "Ownership and inspections"],
-  ["hospital-workforce", "Workplace injuries"],
+  ["hospital-workforce", "Payroll staffing, paid hours and workplace injuries"],
   ["hospital-community", "Community health needs and plans"],
   ["hospital-credit", "Financial disclosures and credit ratings"],
   ["hospital-pennsylvania", "Pennsylvania performance and finance"],
