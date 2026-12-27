@@ -255,12 +255,11 @@ def make_record(spec, row, geo, county, joined_url, measure, period, locator=Non
     fid = row['Facility ID']
     note_from = footnote_column
     if value is None and not notes and spec['key'] == 'patient-experience':
-        # CMS puts the reason for a withheld HCAHPS result on the survey-count columns
-        # (for the 12 hospitals outside the IQR/OQR programs, footnote 19) rather than the result's own.
-        for column in ('Number of Completed Surveys Footnote', 'Survey Response Rate Percent Footnote'):
-            notes = [n.strip() for n in row[column].split(',') if n.strip()]
+        # CMS can explain a withheld score in a count or response-rate note. Keep the result column.
+        for note_column in ('Number of Completed Surveys Footnote', 'Survey Response Rate Percent Footnote'):
+            notes = [n.strip() for n in row[note_column].split(',') if n.strip()]
             if notes:
-                note_from = column
+                note_from = note_column
                 break
     fields = {
         'facility_id': fid, 'facility_name_as_reported': row.get('Facility Name') or geo['Facility Name'],
