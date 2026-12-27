@@ -247,7 +247,8 @@ def choose_divisor(amount, limit, candidates, kind, methodology, decision, packa
         return None, "file_rule_excludes_all"
     low, high = BANDS.get(kind, BAND)
     fits = lambda pool: [k for k in sorted(pool) if low <= amount / (k * limit) <= high]
-    inside, inside_all = fits(allowed), fits(candidates)
+    inside = fits(allowed)
+    inside_all = inside if allowed is candidates else fits(candidates)
     if len(inside) == 1:
         return inside[0], "only_in_band" if inside == inside_all else "file_rule"
     if len(inside) > 1 and charge_based and decision == "stated":
@@ -387,70 +388,69 @@ def apply_date_corrections(files):
     return files
 
 
-def build(v, lines, listing, locked_conventions=None):
-    locked_conventions = locked_conventions or {}
-    files = {f["id"]: f for f in listing}
-    ndc_items, ndc_packages = defaultdict(set), defaultdict(set)  # (hcpcs, ndc) → BILLUNITS, BILLUNITSPKG
-    for (hcpcs, ndc), terms in v.crosswalk.items():
-        for t in terms:
-            # Below one billing unit the crosswalk counts potency (e.g. alpha-1 proteinase inhibitor, 0.1),
-            # not an item a row could price, so it is not offered.
-            if number(t[3]) and Decimal(t[3]) >= 1:
-                ndc_items[(hcpcs, ndc)].add(Decimal(t[3]))
-            if number(t[4]) and Decimal(t[4]) >= 1:
-                ndc_packages[(hcpcs, ndc)].add(Decimal(t[4]))
+class BillingIndex:
+    """Crosswalks and FDA product lookups shared by all filings from one vocabulary."""
 
-    # An NDC missing from the FDA package list takes its product's strength when every listed
-    # package of the same labeler and product agrees.
-    prefix_products = defaultdict(set)
-    for ndc, pid in v.fda_packages.items():
-        prefix_products[ndc[:9]].add(pid)
+    def __init__(self, v):
+        self.v = v
+        self.ndc_items, self.ndc_packages = defaultdict(set), defaultdict(set)
+        self.prefix_products = defaultdict(set)
+        for ndc, pid in v.fda_packages.items():
+            self.prefix_products[ndc[:9]].add(pid)
 
-    def product(ndc):
-        pid = v.fda_packages.get(ndc)
+        self.code_routes = defaultdict(set)
+        self.smallest = defaultdict(set)
+        self.product_codes = defaultdict(set)
+        for (hcpcs, ndc), terms in v.crosswalk.items():
+            for t in terms:
+                # Below one billing unit the crosswalk counts potency (e.g. alpha-1 proteinase inhibitor,
+                # 0.1), not an item a row could price.
+                item, package = number(t[3]), number(t[4])
+                if item and item >= 1:
+                    self.ndc_items[hcpcs, ndc].add(item)
+                if package and package >= 1:
+                    self.ndc_packages[hcpcs, ndc].add(package)
+            prod = self.product(ndc)
+            if prod and prod.get("routename") and prod.get("dosageformname"):
+                self.code_routes[hcpcs].add(prod["routename"].upper())
+            self.smallest[hcpcs] |= self.ndc_items.get((hcpcs, ndc), set())
+            self.product_codes[ndc[:9]].add(hcpcs)
+        self.quarters = sorted({q for code in v.limits for q in v.limits[code]})
+
+    def product(self, ndc):
+        pid = self.v.fda_packages.get(ndc)
         if pid:
-            return v.fda_products.get(pid)
-        found = {pid for pid in prefix_products.get(ndc[:9], ()) if pid in v.fda_products}
-        return v.fda_products[found.pop()] if len(found) == 1 else None
+            return self.v.fda_products.get(pid)
+        found = {pid for pid in self.prefix_products.get(ndc[:9], ()) if pid in self.v.fda_products}
+        return self.v.fda_products[found.pop()] if len(found) == 1 else None
 
-    def prefix_value(ndc, reader):
-        if v.fda_packages.get(ndc):
-            return reader(v.fda_products.get(v.fda_packages[ndc]))
-        values = {reader(v.fda_products.get(pid)) for pid in prefix_products.get(ndc[:9], ())}
+    def prefix_value(self, ndc, reader):
+        # For an unlisted package, use the strength only when all packages of its product agree.
+        if self.v.fda_packages.get(ndc):
+            return reader(self.v.fda_products.get(self.v.fda_packages[ndc]))
+        values = {reader(self.v.fda_products.get(pid)) for pid in self.prefix_products.get(ndc[:9], ())}
         return values.pop() if len(values) == 1 else None
 
-    def strength(ndc):
-        return prefix_value(ndc, strength_mg_per_ml)
-
-    def each(ndc):
-        return prefix_value(ndc, strength_mg_each)
-
-    code_routes = defaultdict(set)  # routes of the products the crosswalk pairs with a code
-    smallest = defaultdict(set)
-    for hcpcs, ndc in v.crosswalk:
-        prod = product(ndc)
-        if prod and prod.get("routename") and prod.get("dosageformname"):
-            code_routes[hcpcs].add(prod["routename"].upper())
-        smallest[hcpcs] |= ndc_items.get((hcpcs, ndc), set())
-
-    def other_product(code, ndcs):
+    def other_product(self, code, ndcs):
         """A listed product no crosswalk pairs with any code, given by another route
         (subcutaneous Actemra or Simponi under the code for the IV product)."""
         for n in ndcs:
-            prod = product(n)
-            if v.crosswalk_ndc.get(n) or product_codes.get(n[:9]) or not prod:
+            prod = self.product(n)
+            if self.v.crosswalk_ndc.get(n) or self.product_codes.get(n[:9]) or not prod:
                 continue
             route, form = (prod.get("routename") or "").upper(), (prod.get("dosageformname") or "").upper()
-            if not route or not form or not code_routes.get(code):
+            if not route or not form or not self.code_routes.get(code):
                 continue  # older listings often omit both; they say nothing
-            if route not in code_routes[code]:
+            if route not in self.code_routes[code]:
                 return True
         return False
 
-    quarters = sorted({q for code in v.limits for q in v.limits[code]})
-    product_codes = defaultdict(set)  # first nine NDC digits (labeler and product) → crosswalked codes
-    for hcpcs, ndc in v.crosswalk:
-        product_codes[ndc[:9]].add(hcpcs)
+
+def filing_amounts(index, lines, files, locked_conventions=None):
+    """Determine filing conventions, then stream the private records and their unrounded ratios."""
+    v = index.v
+    ndc_items, ndc_packages = index.ndc_items, index.ndc_packages
+    locked_conventions = locked_conventions or {}
 
     # Pass 0: does each file state 'ME' in milligrams or in billing units?
     evidence = defaultdict(list)
@@ -474,9 +474,13 @@ def build(v, lines, listing, locked_conventions=None):
 
     # Pass 1: billing code, stated quantity and the file test.
     prepared, points = [], defaultdict(lambda: defaultdict(set))
+    quarters, limit_bases = {}, defaultdict(set)
     for line in lines:
         drug = line["drug"]
-        quarter = quarter_for(files[line["file"]]["updated"] or UNDATED_DAY, quarters)
+        fid = line["file"]
+        if fid not in quarters:
+            quarters[fid] = quarter_for(files[fid]["updated"] or UNDATED_DAY, index.quarters)
+        quarter = quarters[fid]
         in_force = [c for c in line["billing_codes"] if quarter in v.limits.get(c, {})]
         code = in_force[0] if len(in_force) == 1 else None
         problem = None
@@ -484,20 +488,20 @@ def build(v, lines, listing, locked_conventions=None):
             problem = "no_payment_limit_in_quarter" if not in_force else "billing_code_ambiguous"
         elif line["via"] == "code":
             # Codes the crosswalk gives this package, or else other packages of the same labeler and product.
-            named = [set(v.crosswalk_ndc.get(n) or product_codes.get(n[:9], ())) for n in line["ndcs"]]
+            named = [set(v.crosswalk_ndc.get(n) or index.product_codes.get(n[:9], ())) for n in line["ndcs"]]
             named = [s for s in named if s]
             if named and all(code not in s for s in named):
                 problem = "ndc_names_other_code"  # e.g. plain octreotide coded as the depot product
-            if not problem and other_product(code, line["ndcs"]):
+            if not problem and index.other_product(code, line["ndcs"]):
                 problem = "ndc_other_product"
         limit = v.limits[code][quarter] if code else None
         dose = dosage(limit[0]) if limit else None
         # Every quarter's terms for every NDC on the line: terms that changed or differ count as disagreeing.
         items = [x for n in line["ndcs"] for x in ndc_items.get((code, n), ())]
         packages = [x for n in line["ndcs"] for x in ndc_packages.get((code, n), ())]
-        strengths = [strength(n) for n in line["ndcs"] if strength(n) is not None]
-        eaches = [each(n) for n in line["ndcs"] if each(n) is not None]
-        least = min(smallest[code]) if code in WHOLE_ITEM_CODES and smallest.get(code) else None
+        strengths = [x for n in line["ndcs"] if (x := index.prefix_value(n, strength_mg_per_ml)) is not None]
+        eaches = [x for n in line["ndcs"] if (x := index.prefix_value(n, strength_mg_each)) is not None]
+        least = min(index.smallest[code]) if code in WHOLE_ITEM_CODES and index.smallest.get(code) else None
         units, how = stated_billing_units(line, dose, items, packages, strengths, eaches, least,
                                           line["file"] in me_units)
         base = base_amount(line)
@@ -515,16 +519,19 @@ def build(v, lines, listing, locked_conventions=None):
             if len(values) == 1:
                 candidates[name] = values.pop()
         basis = "awp" if code and quarter in v.awp_limited.get(code, ()) else "asp"
+        if limit:
+            limit_bases[drug].add(basis)  # Include lines even when no amount qualifies.
         prepared.append((line, quarter, code, limit, basis, problem, units, how, candidates))
     conventions = {f: {**file_convention(points.get(f, {})), "me_is_units": f in me_units}
                    for f in sorted({l["file"] for l in lines})}
     for file in conventions.keys() & locked_conventions.keys():
         conventions[file] = locked_conventions[file]
 
+    return conventions, limit_bases, _amounts(prepared, conventions)
+
+
+def _amounts(prepared, conventions):
     # Pass 2: each amount chooses its divisor.
-    private, groups = [], defaultdict(list)
-    reasons, bases, methods = Counter(), Counter(), Counter()
-    by_drug = defaultdict(Counter)  # drug → {'compared' or the reason an amount has no ratio: amounts}, nine counties only
     for line, quarter, code, limit, limit_basis, problem, units, how, candidates in prepared:
         decision = conventions[line["file"]]["decision"]
         limit_value = number(limit[1]) if limit else None
@@ -535,6 +542,7 @@ def build(v, lines, listing, locked_conventions=None):
         tablet_charge = {k: n for k, n in by_units.items() if n != ["unit"]} if how == "ndc_each_strength" else by_units
         for a in line["amounts"]:
             amount = Decimal(a["amount"])
+            ratio = None
             charge_based = a["kind"] in CHARGE_BASED or a.get("methodology") == "percent of total billed charges"
             offered = tablet_charge if charge_based else by_units
             rec = {"file": line["file"], "n": line["n"], "part": line["part"], "drug": line["drug"], "via": line["via"],
@@ -561,16 +569,27 @@ def build(v, lines, listing, locked_conventions=None):
                     ratio = per_unit / limit_value
                     rec |= {"basis": "+".join(by_units[chosen]), "method": method,
                             "per_unit": str(per_unit.quantize(RATIO_PLACES)), "ratio": str(ratio.quantize(RATIO_PLACES))}
-                    if a["kind"] in PUBLISHED_KINDS:
-                        groups[(line["file"], line["drug"], a["kind"], a.get("payer"), a.get("plan"))].append(ratio)
-            if a["kind"] in PUBLISHED_KINDS and line["file"] not in OUTSIDE_REGION:
-                by_drug[line["drug"]][rec.get("reason") or "compared"] += 1
-            if rec["basis"]:
-                bases[rec["basis"]] += 1
-                methods[rec["method"]] += 1
-            else:
-                reasons[rec["reason"]] += 1
-            private.append(dumps(rec))
+            yield rec, ratio
+
+
+def build(v, lines, listing, locked_conventions=None):
+    files = {f["id"]: f for f in listing}
+    conventions, limit_bases, records = filing_amounts(BillingIndex(v), lines, files, locked_conventions)
+    private, groups = [], defaultdict(list)
+    reasons, bases, methods = Counter(), Counter(), Counter()
+    by_drug = defaultdict(Counter)  # drug → {'compared' or the reason an amount has no ratio: amounts}, nine counties only
+    for rec, ratio in records:
+        if rec["kind"] in PUBLISHED_KINDS:
+            if ratio is not None:
+                groups[rec["file"], rec["drug"], rec["kind"], rec["payer"], rec["plan"]].append(ratio)
+            if rec["file"] not in OUTSIDE_REGION:
+                by_drug[rec["drug"]][rec.get("reason") or "compared"] += 1
+        if rec["basis"]:
+            bases[rec["basis"]] += 1
+            methods[rec["method"]] += 1
+        else:
+            reasons[rec["reason"]] += 1
+        private.append(dumps(rec))
 
     ratio_lines = []
     for (fid, drug, kind, payer, plan), ratios in sorted(groups.items(), key=lambda kv: tuple(x or "" for x in kv[0])):
@@ -595,10 +614,6 @@ def build(v, lines, listing, locked_conventions=None):
         if plan_group(ptype) != NOT_NEGOTIATED_GROUP:
             by_publisher[(drug, kind)][files[fid]["publisher"]].append(value)
         by_publisher[(drug, "negotiated_" + ptype)][files[fid]["publisher"]].append(value)
-    limit_bases = defaultdict(set)
-    for line, quarter, code, limit, limit_basis, *_ in prepared:
-        if limit:
-            limit_bases[line["drug"]].add(limit_basis)
     regional = {}
     for (drug, kind), pubs in sorted(by_publisher.items()):
         values = [Decimal(median(x)) for x in pubs.values()]

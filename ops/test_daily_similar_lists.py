@@ -2,6 +2,7 @@ from collections import defaultdict
 import json
 from pathlib import Path
 import sqlite3
+import tempfile
 import unittest
 
 import similar_lists
@@ -62,6 +63,27 @@ class Database:
 
 
 class SimilarListTests(unittest.TestCase):
+    def test_local_top_24_including_a_tie_across_the_cutoff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "search.sqlite"
+            db = sqlite3.connect(path)
+            try:
+                db.execute("CREATE VIRTUAL TABLE research_search USING fts5(title, keywords)")
+                db.executemany("INSERT INTO research_search(rowid,title,keywords) VALUES(?,?,?)",
+                               [(i * 3, "kidney transplant", "heart") for i in range(55, 0, -1)])
+                db.execute("INSERT INTO research_search(rowid,title,keywords) VALUES(200,'kidney kidney','heart')")
+                db.commit()
+                words = {1: ("kidney", "a"), 2: ("heart", "b"), 3: ("absent", "c")}
+                found = similar_lists.rank(path, words, 2)
+                for index, (term, key) in words.items():
+                    live = db.execute(similar_lists.RANK.format(match="?"), (term,)).fetchall()
+                    ordered = [row[0] for row in sorted(live, key=lambda row: (row[1], row[0]))]
+                    self.assertEqual(found[index], [key, ordered])
+                self.assertEqual(found[2][1], list(range(3, 73, 3)))
+                self.assertEqual(found[3][1], [])
+            finally:
+                db.close()
+
     def setUp(self):
         # Many small writes, so a load can be stopped or overtaken between them.
         self.addCleanup(setattr, similar_lists, "STATEMENT_BYTES", similar_lists.STATEMENT_BYTES)

@@ -25,6 +25,7 @@ import socket
 import subprocess
 import sys
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener
@@ -203,6 +204,8 @@ MARKS = re.compile(r'modeled|preliminary|provisional|unreliable|calculated', re.
 
 def split_marks(mapping, row):
     """Move a reviewed table row's marks out of `other`, so a marked year stays in its series."""
+    if row['other'] == '':
+        return {**row, 'marks': ''}
     splits = mapping.get('other_dimensions')
     kept, marks = [], []
     for part in filter(None, row['other'].split(' · ')):
@@ -241,6 +244,12 @@ def reviewed_table_rows(mapping):
             raise CommonsError('reviewed table columns differ from the contract')
         rows = list(reader)
     seen = set()
+    # Most bounds and estimates recur thousands of times within one release.
+    # Parse once per distinct string. The large-negative rule is checked below.
+    @lru_cache(maxsize=32_768)
+    def numeric(cell):
+        return number(cell, allow_large_negative=True)
+
     for number_, row in enumerate(rows, start=2):
         if None in row or None in row.values():
             raise CommonsError(f'reviewed table row {number_}: wrong number of cells')
@@ -253,9 +262,10 @@ def reviewed_table_rows(mapping):
             key = tuple(row[c] for c in ('measure', 'geo_type', 'geo_code', 'period', 'sex', 'race', 'age', 'other'))
             if row['status'] not in ('reported', 'suppressed', 'missing'):
                 raise CommonsError(f'reviewed table row {number_}: unknown status')
-            has_number = any(number(row[c], allow_large_negative=True) is not None for c in ('value', 'low'))
+            value, low, high = numeric(row['value']), numeric(row['low']), numeric(row['high'])
+            has_number = value is not None or low is not None
             if not mapping.get('allow_large_negative_values') and any(
-                    number(row[c]) is None and number(row[c], allow_large_negative=True) is not None for c in ('value', 'low', 'high')):
+                    v is not None and v <= -100_000_000 for v in (value, low, high)):
                 raise CommonsError(f'reviewed table row {number_}: an amount at or below -100,000,000 needs allow_large_negative_values')
             if has_number != (row['status'] == 'reported') or (row['status'] != 'reported' and any(row[c] for c in ('value', 'low', 'high'))):
                 raise CommonsError(f'reviewed table row {number_}: status and value disagree')
@@ -980,8 +990,7 @@ def dataset_metadata(mapping, record, profile):
             'kind': mapping['kind'], 'source_updated': mapping.get('publisher_release_date') or (profile or {}).get('publisher_updated')}
 
 
-def build(identifier, mapping, source_config, record, profile, fetch, today):
-    """Fetch and map one dataset. Returns (dataset, measures, observations, places)."""
+def map_rows(identifier, mapping, source_config, profile, fetch):
     rows, source_labels = fetch_rows(source_config, mapping, fetch)
     if len(rows) > MAX_ROWS:
         raise CommonsError('more rows than the commons accepts for one dataset')
@@ -1005,14 +1014,37 @@ def build(identifier, mapping, source_config, record, profile, fetch, today):
         expected = (profile or {}).get('regional_row_count')
         if require_complete and expected is not None and len(rows) != expected:
             raise CommonsError(f'place query count changed: expected {expected}, received {len(rows)}')
+    if mapping.get('reviewed_table') and len(records) + len(sites) != len(rows):
+        raise CommonsError(f'reviewed table lost rows: read {len(rows)}, mapped {len(records) + len(sites)}')
+    return measures, records, sites
+
+
+def build(identifier, mapping, source_config, record, profile, fetch, today, *, table_engine='python'):
+    """Fetch and map one dataset. Returns (dataset, measures, observations, places)."""
+    if table_engine == 'python':
+        measures, records, sites = map_rows(identifier, mapping, source_config, profile, fetch)
+    else:
+        # An unfamiliar mapping option may introduce a row rule. Use the
+        # general loader until the fast path can prove it handles the option.
+        supported = {'id', 'include', 'kind', 'license_basis', 'notice', 'limitations', 'universe',
+                     'publisher_release_date', 'reviewed_table', 'keep_missing', 'geography', 'period',
+                     'strata', 'measure', 'value', 'low', 'high', 'marks', 'suppressed', 'other_dimensions',
+                     'drop_other', 'measure_limitations', 'allow_large_negative_values', 'expected_rows',
+                     'expected_counties', 'preserve_geography_names'}
+        if (table_engine not in ('native', 'native-audit') or mapping.get('kind') != 'observations'
+                or not mapping.get('reviewed_table') or reviewed_table_mapping(mapping) != mapping
+                or not mapping.keys() <= supported):
+            raise CommonsError('native staging requires the standard reviewed observation mapping')
+        import native_observations
+        measures, records = native_observations.project(TABLES / mapping['reviewed_table'], mapping, identifier,
+                                                       check_r=table_engine == 'native-audit')
+        sites = []
     if expected := mapping.get('expected_counties'):
         absent = set(expected) - {r['geo'][4] for r in records} - {s['county'] for s in sites}
         if absent:
             raise CommonsError('expected counties are missing: ' + ', '.join(sorted(absent)))
     if (expected := mapping.get('expected_rows')) and len(records) + len(sites) < expected:
         raise CommonsError(f'expected at least {expected} rows, mapped {len(records) + len(sites)}')
-    if mapping.get('reviewed_table') and len(records) + len(sites) != len(rows):
-        raise CommonsError(f'reviewed table lost rows: read {len(rows)}, mapped {len(records) + len(sites)}')
     # The revision digest covers the published rows, not the loader's provenance notes.
     public = [{k: v for k, v in m.items() if not k.startswith('_')} for m in measures]
     digest = hashlib.sha256(json.dumps([public, records, sites], sort_keys=True, default=lambda v: sorted(v) if isinstance(v, set) else str(v)).encode()).hexdigest()[:16]
@@ -1204,7 +1236,7 @@ def _checked_ids(ids, available):
 
 
 def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, verify_loads=False,
-            monitor_state=None, reviewed_change=None, allow_pending=False):
+            monitor_state=None, reviewed_change=None, allow_pending=False, table_engine='python'):
     """Stage and, unless planning, load each included dataset that is due.
 
     Omit ids for every included dataset. An explicit empty collection does no work.
@@ -1217,6 +1249,11 @@ def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, ve
     # Only omission means every included dataset. Validate the whole selection before
     # consulting D1, preparing output or processing the first valid ID in a mixed list.
     selected = set(available) if ids is None else _checked_ids(ids, available)
+    if table_engine != 'python' and (table_engine not in ('native', 'native-audit') or not plan or d1 is not None
+            or any(not available[k].get('reviewed_table') or available[k]['kind'] != 'observations' for k in selected)):
+        raise SelectionError('native staging is offline and requires reviewed observation table IDs')
+    if table_engine != 'python' and out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise SelectionError('native staging needs a new or empty output directory')
     if not selected:
         return {}
     seed = {r['id']: r for r in json.loads((ROOT / 'scripts/regional-data/seed.json').read_text())}
@@ -1278,8 +1315,9 @@ def refresh(d1, out, today, ids=None, *, plan=False, force=False, fetch=None, ve
                 continue
             previous = source_changes.baseline(d1, identifier, prior, saved, detailed_ids=detailed_ids,
                                                site_key=lambda value: place_key(mapping, value))
+            options = {'table_engine': table_engine} if table_engine != 'python' else {}
             dataset, measures, records, sites = build(identifier, mapping, sources[identifier], seed[identifier], profile,
-                                                      fetch or profiles.default_fetch, today)
+                                                      fetch or profiles.default_fetch, today, **options)
             projected = source_changes.projection(sites, records, measures, detailed_ids=detailed_ids)
             report = reports[identifier] = source_changes.compare(identifier, previous, metadata, projected,
                                                                    revision=dataset['revision'].removeprefix(today + '-'), drop_limit=DROP_LIMIT)
@@ -1510,10 +1548,14 @@ def main():
     parser.add_argument('ids', nargs='*', help='Regional ids (default: every included dataset)')
     parser.add_argument('--load', action='store_true', help='Load into the valley-desk-data D1 database (default: stage only)')
     parser.add_argument('--force', action='store_true', help='Reload datasets even when current')
+    parser.add_argument('--table-engine', choices=('python', 'native', 'native-audit'), default='python',
+                        help='Stage selected reviewed observation tables offline with Polars and Rust, optionally checked in R')
     parser.add_argument('--allow-pending', action='store_true', help='Also stage datasets not yet cleared to load (local review only)')
     parser.add_argument('--monitor-state', type=Path, help='Directory holding last verified source baselines')
     parser.add_argument('--reviewed-change', help='Exact review token from source-changes.json for the single selected dataset')
     args = parser.parse_intermixed_args()
+    if args.table_engine != 'python' and (args.load or not args.ids):
+        parser.error('native staging requires explicit reviewed observation table IDs and cannot load D1')
     if args.reviewed_change is not None and (len(args.ids) != 1 or not args.load or not re.fullmatch('[a-f0-9]{64}', args.reviewed_change)):
         parser.error('--reviewed-change requires --load, one dataset ID and its source change token')
     if args.allow_pending and args.load:
@@ -1528,10 +1570,13 @@ def main():
                              monitor_state=args.monitor_state or args.out / 'source-baselines',
                              reviewed_change=args.reviewed_change)
         else:
-            result = refresh(None, args.out, today, ids, plan=True, force=True, allow_pending=args.allow_pending)
+            result = refresh(None, args.out, today, ids, plan=True, force=True, allow_pending=args.allow_pending,
+                             table_engine=args.table_engine)
     except SelectionError as error:
         parser.error(str(error))
     print(json.dumps(result, indent=2))
+    if args.table_engine != 'python' and any(r['status'] != 'staged' for r in result.values()):
+        raise SystemExit('native staging did not complete for every requested table')
     if args.load and result:
         import stored_answers
         print('stored answers', json.dumps(stored_answers.after_load(d1)), file=sys.stderr)

@@ -13,6 +13,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TRACK = "hospital-common-services"
 SOURCE = "common-service-rates-2026-12"
+# Plan classifications evolve independently of the original filing bytes.
+# A changed rollup needs its own reviewed edition, even on the same filings.
+ISSUED_SHA256 = "74748e33868a105c635bf8589d658a24af1e30db26720d4d5b158513ccc9305e"
 PRICES = HERE.parent / "hospital-prices"
 
 
@@ -50,7 +53,11 @@ def main():
                                        "original": "archived original pinned by the price-file pipeline"},
                            "source_rows": c["source_rows"], "settings": c["settings"]}})
     rows.sort(key=lambda r: r["id"])
-    (HERE / f"records-{SOURCE}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n" for r in rows))
+    payload = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+                      for r in rows).encode("utf-8")
+    if hashlib.sha256(payload).hexdigest() != ISSUED_SHA256:
+        raise ValueError(f"Output differs from issued {SOURCE}. Review plan groups and publish changes as a new edition.")
+    (HERE / f"records-{SOURCE}.jsonl").write_bytes(payload)
     print(len(rows), "records")
 
 

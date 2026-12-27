@@ -1,0 +1,14 @@
+[package]
+name = "common-filter"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[[bin]]
+name = "common-filter"
+path = "filter.rs"
+
+[dependencies]
+aho-corasick = "=1.1.5"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.150", features = ["raw_value"] }

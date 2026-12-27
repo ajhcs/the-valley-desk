@@ -1,8 +1,14 @@
 """Tests for drug line parsing and the per-unit rules. Run: python3 -B -m unittest test_drugs"""
 
 from decimal import Decimal as D
-from decimal import Decimal
 import drug_prices
+import gzip
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from expansion import scan_pin
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "context", "enrollment"))
@@ -138,6 +144,103 @@ class FilingQuarterTests(unittest.TestCase):
             self.assertEqual(listing[0]["updated"], "2026-03-31")
 
 
+class ScanPinTests(unittest.TestCase):
+    def test_reviewed_pair_rejects_stale_receipt_and_wrong_private_input(self):
+        receipt = (drug_prices.HERE / "expansion/scan-receipt.json").read_bytes()
+        data = gzip.compress(b"sample\n", mtime=0)
+        with patch.object(scan_pin, "PRIVATE_LINES_SHA256", sha256(data).hexdigest()):
+            with self.assertRaisesRegex(ValueError, "scan receipt"):
+                scan_pin.verify_scan(receipt + b" ", BytesIO(data))
+            with self.assertRaisesRegex(ValueError, "private price lines"):
+                scan_pin.verify_scan(receipt, BytesIO(data[:-1]))
+            stream = BytesIO(data)
+            self.assertEqual(scan_pin.verify_scan(receipt, stream), sha256(receipt).hexdigest())
+            self.assertEqual(gzip.decompress(stream.read()), b"sample\n")
+
+    def test_stale_baseline_metadata_cannot_enter_the_expansion(self):
+        reviewed = drug_prices.HERE / "expansion/baseline"
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for path in reviewed.glob("*.json"):
+                (folder / path.name).write_bytes(path.read_bytes())
+            self.assertEqual(len(scan_pin.baseline_inputs(folder)), 5)
+            for path in folder.glob("*.json"):
+                data = path.read_bytes()
+                path.write_bytes(b"{}")
+                with self.subTest(path=path.name), self.assertRaisesRegex(ValueError, "113-drug panel"):
+                    scan_pin.baseline_inputs(folder)
+                path.write_bytes(data)
+
+    def test_missing_or_altered_baseline_ratio_stops_expansion(self):
+        rows = b'{"ratio":"1.00"}\n{"ratio":"2.00"}\n'
+        with TemporaryDirectory() as tmp, patch.object(scan_pin, "BASELINE_RATIOS_SHA256", sha256(rows).hexdigest()):
+            path = Path(tmp) / "hospital-drug-ratios.jsonl"
+            path.write_bytes(rows)
+            self.assertEqual(scan_pin.baseline_ratios(path), [{"ratio": "1.00"}, {"ratio": "2.00"}])
+            for wrong in (rows.splitlines(keepends=True)[0], rows.replace(b"2.00", b"3.00")):
+                path.write_bytes(wrong)
+                with self.assertRaisesRegex(ValueError, "baseline ratios"):
+                    scan_pin.baseline_ratios(path)
+
+    def test_fresh_output_refuses_leftovers_and_keeps_them_intact(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            previous = out / ".previous"
+            previous.write_text("original")
+            for path in (out, previous):
+                with self.assertRaisesRegex(ValueError, "--out"):
+                    scan_pin.prepare_output(path)
+            self.assertEqual(list(out.iterdir()), [previous])
+            self.assertEqual(previous.read_text(), "original")
+            empty = out / "empty"
+            empty.mkdir()
+            for path in (empty, out / "new"):
+                self.assertEqual(scan_pin.prepare_output(path), path / "receipts")
+                with self.assertRaisesRegex(ValueError, "--out"):
+                    scan_pin.prepare_output(path)
+
+
+class BillingIndexTests(unittest.TestCase):
+    def test_shared_index_keeps_conventions_and_excluded_amounts_separate(self):
+        ndc = "00012345601"
+        vocab = SimpleNamespace(crosswalk={("J1559", ndc): [("1 MG", "", "", "4", "4")]},
+                                crosswalk_ndc={ndc: {"J1559"}}, fda_packages={}, awp_limited={},
+                                limits={"J1559": {"2026-01": ("1 MG", "10")}})
+        files = {fid: dict(id=fid, updated="2026-03", publisher=fid) for fid in ("a", "b")}
+        locked = {"a": dict(decision="stated", me_is_units=True), "b": dict(decision="per_unit", me_is_units=False)}
+        lines = [dict(file=fid, n=1, part=1, via="code", drug="J1559", billing_codes=["J1559"], ndcs=[ndc],
+                      drug_unit="4", drug_type="ME", amounts=[dict(kind="gross", amount="80"),
+                      dict(kind="negotiated", amount="80", methodology="case rate")]) for fid in files]
+        index = drug_prices.BillingIndex(vocab)
+        streamed = []
+        for line, expected in zip(lines, (D(2), D(8))):
+            tested, bases, records = drug_prices.filing_amounts(index, [line], files, locked)
+            self.assertEqual(tested, {line["file"]: locked[line["file"]]})
+            self.assertEqual(bases, {"J1559": {"asp"}})
+            (gross, ratio), (bundled, excluded) = records
+            self.assertEqual(ratio, expected)
+            self.assertIsNone(excluded)
+            self.assertEqual(bundled["reason"], "bundled_amount_not_per_unit")
+            streamed.extend([gross, bundled])
+        private, conventions, _, summary = drug_prices.build(vocab, lines, files.values(), locked)
+        self.assertEqual(streamed, list(map(json.loads, private)))
+        self.assertEqual(conventions, locked)
+        self.assertEqual(summary["amounts_without_ratio_by_reason"], {"bundled_amount_not_per_unit": 2})
+
+    def test_group_before_rounding_and_retain_basis_for_empty_line(self):
+        vocab = SimpleNamespace(crosswalk={}, fda_packages={}, awp_limited={"J1559": {"2026-01"}},
+                                limits={"J1559": {"2026-01": ("1 MG", "20"), "2026-04": ("1 MG", "10")}})
+        files = [dict(id="a", updated="2026-04", publisher="A"), dict(id="b", updated="2026-01", publisher="B")]
+        line = dict(file="a", drug="J1559", billing_codes=["J1559"], ndcs=[], n=1, part=1, via="code",
+                    amounts=[dict(kind="cash", amount=x) for x in ("10.00049", "10.00069")])
+        lines = [line, dict(line, file="b", amounts=[])]
+        private, _, ratios, summary = drug_prices.build(vocab, lines, files)
+        self.assertEqual([json.loads(rec)["ratio"] for rec in private], ["1.0000", "1.0001"])
+        # The exact midpoint rounds up. Averaging the rounded amounts instead would round down.
+        self.assertEqual(json.loads(ratios[0])["median_ratio"], "1.0001")
+        self.assertEqual(summary["regional_by_drug"]["J1559"]["limit_basis"], ["asp", "awp"])
+
+
 class PlanTypeTests(unittest.TestCase):
     def test_va_community_care_payer_id(self):
         for plan in ("VACCN", "VA CCN", "vaccn"):
@@ -271,30 +374,30 @@ class VettedRules(unittest.TestCase):
     """Rules added when the drug set grew to 113 drugs (December 16, 2026 review)."""
 
     def test_cell_therapy_dose(self):
-        self.assertEqual(drug_prices.dosage("up to 5.0 x 10^6 CAR-positive viable T cells"), (Decimal(1), "DOSE"))
+        self.assertEqual(drug_prices.dosage("up to 5.0 x 10^6 CAR-positive viable T cells"), (D(1), "DOSE"))
         line = {"drug_type": "ML", "drug_unit": "70"}
-        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal(1), "DOSE"), [], [], []), (None, "per_dose_code"))
+        self.assertEqual(drug_prices.stated_billing_units(line, (D(1), "DOSE"), [], [], []), (None, "per_dose_code"))
 
     def test_powder_strength_is_not_read(self):
         powder = {"dosageformname": "INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION", "active_numerator_strength": "120", "active_ingred_unit": "mg/1.5mL"}
         self.assertIsNone(drug_prices.strength_mg_per_ml(powder))
         solution = dict(powder, dosageformname="INJECTION, SOLUTION")
-        self.assertEqual(drug_prices.strength_mg_per_ml(solution), Decimal(80))
+        self.assertEqual(drug_prices.strength_mg_per_ml(solution), D(80))
 
     def test_tablets_count_by_strength_not_bottle(self):
         tablet = {"dosageformname": "TABLET, EXTENDED RELEASE", "active_numerator_strength": "4", "active_ingred_unit": "mg/1"}
-        self.assertEqual(drug_prices.strength_mg_each(tablet), Decimal(4))
+        self.assertEqual(drug_prices.strength_mg_each(tablet), D(4))
         self.assertIsNone(drug_prices.strength_mg_each(dict(tablet, dosageformname="INJECTION, SOLUTION")))
         line = {"drug_type": "EA", "drug_unit": "1"}
         # Envarsus: 0.25 mg billing unit, one 4 mg tablet is 16 units, not a 1,600-unit bottle.
-        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("0.25"), "MG"), [Decimal(1600)], [Decimal(1600)], [], [Decimal(4)]),
-                         (Decimal(16), "ndc_each_strength"))
+        self.assertEqual(drug_prices.stated_billing_units(line, (D("0.25"), "MG"), [D(1600)], [D(1600)], [], [D(4)]),
+                         (D(16), "ndc_each_strength"))
 
     def test_depot_dose_below_smallest_item(self):
         line = {"drug_type": "ME", "drug_unit": "1"}
-        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("7.5"), "MG"), [], [], [], (), Decimal(1)), (None, "below_smallest_item"))
+        self.assertEqual(drug_prices.stated_billing_units(line, (D("7.5"), "MG"), [], [], [], (), D(1)), (None, "below_smallest_item"))
         line = {"drug_type": "ME", "drug_unit": "22.5"}
-        self.assertEqual(drug_prices.stated_billing_units(line, (Decimal("7.5"), "MG"), [], [], [], (), Decimal(1)), (Decimal(3), "same_unit"))
+        self.assertEqual(drug_prices.stated_billing_units(line, (D("7.5"), "MG"), [], [], [], (), D(1)), (D(3), "same_unit"))
 
     def test_me_in_billing_units_by_file(self):
         inspira = [(D(40), D(40), D(400), D(10)), (D(12), D(12), D(6), D("0.5")), (D(100), D(100), D(500), D(5)), (D(10), D(10), D(100), D(10))]

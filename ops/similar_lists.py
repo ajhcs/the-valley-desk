@@ -33,8 +33,11 @@ TEXT = ("SELECT l.rowid AS listing,l.kind,l.title,l.keywords," + FIELDS + " AS f
         "FROM research_listings l {join} WHERE l.rowid>{after} ORDER BY l.rowid LIMIT {limit}")
 # The record count and the total words in each column, which every score depends on.
 TOTALS = "SELECT hex(block) AS totals FROM research_search_data WHERE id=1"
-RANK = ("SELECT rowid AS listing,rank AS score FROM research_search WHERE research_search MATCH {match} "
-        "ORDER BY rank LIMIT 24")
+_MATCH = "SELECT rowid AS listing,rank AS score FROM research_search WHERE research_search MATCH {match} "
+RANK = _MATCH + "ORDER BY rank LIMIT 24"
+# A second sort key lets local SQLite keep just the best 24 as it scans
+# matches. Keep the reader's original query as the independent D1 check.
+LOCAL_RANK = _MATCH.format(match="?") + "ORDER BY rank,rowid LIMIT 24"
 
 
 class Changed(Exception):
@@ -80,8 +83,7 @@ def rank(path, words, workers):
     def best(match):
         if not hasattr(local, "index"):
             local.index = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-        found = local.index.execute(RANK.format(match="?"), (match,)).fetchall()
-        return [listing for listing, _ in sorted(found, key=lambda row: (row[1], row[0]))]
+        return [listing for listing, _ in local.index.execute(LOCAL_RANK, (match,))]
 
     with ThreadPoolExecutor(workers) as pool:
         lists = pool.map(best, (match for match, _ in words.values()), chunksize=200)

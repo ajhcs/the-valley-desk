@@ -29,12 +29,11 @@ MAX_RECORDS = 20_000
 MAX_BYTES = 12_000_000
 MAX_FIELDS_BYTES = 12_000
 MAX_INSERT_BYTES = 85_000
+CONTROL_CHARACTERS = re.compile(r'[\x00-\x1f\x7f]')
 
 
 def valid_text(value, limit=300):
-    return isinstance(value, str) and 0 < len(value.strip()) <= limit and not any(
-        ord(char) < 32 or ord(char) == 127 for char in value
-    )
+    return isinstance(value, str) and 0 < len(value.strip()) <= limit and not CONTROL_CHARACTERS.search(value)
 
 
 def valid_url(value):
