@@ -13,7 +13,7 @@ const modes = {
 type Mode = keyof typeof modes;
 type Pickers = Record<string, string>;
 type Paper = { id: string; title: string; published: string; venue: string | null; topic: string; authors: number | null; roots: string; detail?: string; byline?: string };
-type Mark = { name: string; a: number; b?: number; text: string; url?: string; key?: string };
+type Mark = { sharedPapers?: number; name: string; a: number; b?: number; text: string; url?: string; key?: string };
 type Input = { key: string; label: string; options?: Pickers };
 const yearFirst = 2023;
 const pageSize = 20;
@@ -108,13 +108,14 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, edition: J
     const selection = params[key];
     return choices[key] = (selection && (!options || Object.hasOwn(options, selection))) ? selection : fallback;
   }
-  const pick = params.pick;
+  let pick = params.pick;
   const marks: Mark[] = [];
   let lead = "", note = "", scope = `January ${yearFirst} through ${day}`;
   let values: (number | string)[] = [];
   const detail = new Map<string, string>();
   let endpoints: Paper[] = [];
   let matched: number | undefined;
+  let bylineIds: string | undefined;
   const root = (key: string, title: string, fallback: string) => input(key, title, fallback, names);
   const select = (list: string[]) => { matched = list.length; values = [JSON.stringify(list)]; };
   const topicOptions = Object.fromEntries(topics.map(t => [t, t]));
@@ -123,13 +124,23 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, edition: J
     const include = input("include", "Rank by", "health", { health: "Health and life sciences", all: "All subjects" }) === "all";
     values = [venue, second];
     const data = await rows<{ id: string; topic: string; roots: string }>(db, `SELECT id,topic,roots FROM ${works} j WHERE ${venues}`, ...values);
-    const counts = new Map<string, [number, number]>();
-    for (const row of data) for (const id of families(row.roots)) {
-      const n = counts.get(id) ?? [0, 0];
-      if (row.topic && row.topic !== "Other science") n[0]++;
-      n[1]++; counts.set(id, n);
+    const counts = new Map<string, [number, number]>(), shared = new Map<string, number>();
+    for (const row of data) {
+      const roots = families(row.roots), health = row.topic && row.topic !== "Other science";
+      // Each work has distinct roots. Count pairs for the selected institution
+      // in the same pass and with the same subject filter as the evidence.
+      const together = pick && (include || health) && roots.includes(pick);
+      for (const id of roots) {
+        const n = counts.get(id) ?? [0, 0];
+        if (health) n[0]++;
+        n[1]++; counts.set(id, n);
+        if (together) shared.set(id, (shared.get(id) ?? 0) + 1);
+      }
     }
-    for (const [key, [a, total]] of counts) marks.push({ name: name(key), key, a, b: total - a, text: `${count(a)} health · ${count(total)} total` });
+    for (const [key, [a, total]] of counts) marks.push({
+      name: name(key), key, a, b: total - a, text: `${count(a)} health · ${count(total)} total`,
+      ...(counts.has(pick) && key !== pick ? { sharedPapers: shared.get(key) ?? 0 } : {}),
+    });
     marks.sort((a,b) => include ? (b.a + b.b!) - (a.a + a.b!) || bySize(a,b) : bySize(a,b));
     const first = marks[0];
     lead = first && (first.a || include) ? `${first.name} leads with ${label(include ? first.a + first.b! : first.a)} in ${[...new Set([venue, second].filter(Boolean))].join(" and ")}.` : marks.length ? "Only other or unassigned subjects match these journal titles." : "No matching journal titles. Try the shelves for exact spellings.";
@@ -268,34 +279,55 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, edition: J
   } else if (mode === "bylines") {
     const a = input("a","First subject heading","Alzheimer Disease"), b = input("b","Second subject heading","Depression");
     const cut = Number(input("cut","Minimum authors","10",{"2":"2","5":"5","10":"10","20":"20","30":"30"}));
-    // Return one row per size, never the full ID list for common headings.
-    // DISTINCT handles repeated headings and the combined threshold counts each work once.
-    const data = await rows<Size & { term: string | null }>(db,`WITH hits AS MATERIALIZED (
+    // Follow SQLite lower() for heading comparisons. It folds ASCII only.
+    // Keep the old Unicode-lowercase selection links when unambiguous.
+    const words = [...new Set([a,b].map(word => word.replace(/[A-Z]/g, letter => letter.toLowerCase())))];
+    const bands = [[1,1],[2,4],[5,9],[10,19],[20,29],[30,Infinity]] as const;
+    const options = words.flatMap(word => bands.map(([low,high]) => ({
+      key: `${word}|${low}`, args: [low, Number.isFinite(high) ? high : Number.MAX_SAFE_INTEGER, word],
+    })));
+    const selected = options.find(r => r.key===pick) ?? options.find(r => fold(r.key)===pick);
+    if (selected) pick = selected.key;
+    values = selected?.args ?? [cut,a,b];
+    // The heading index covers the first twelve terms. Include longer records
+    // separately and recheck every heading. Broad headings favor the full scan.
+    const narrow = indexed && !words.some(word => generic.has(word));
+    const scope = narrow ? `j.id IN (
+      SELECT x.value FROM research_journal_terms h CROSS JOIN json_each(h.ids) x WHERE h.term IN (lower(?),lower(?))
+      UNION ALL SELECT id FROM research_journal_works WHERE type='article' AND json_array_length(terms)>12
+    ) AND ` : "";
+    // Retain a small, complete set of IDs for this selection when the histogram
+    // has already found them. Bound the JSON before aggregation. Large results
+    // and any omitted IDs keep the original live page query.
+    const target = selected ? "authors BETWEEN ? AND ? AND term=?" : "authors>=?";
+    const data = await rows<Size & { term: string | null; ids: string | null }>(db,`WITH hits AS MATERIALIZED (
         SELECT DISTINCT j.id,lower(t.value) term,j.authors FROM ${works} j, json_each(j.terms) t
-        WHERE j.type='article' AND lower(t.value) IN (lower(?),lower(?)))
-      SELECT term,authors,count(*) n FROM hits GROUP BY term,authors
-      UNION ALL SELECT NULL,NULL,count(DISTINCT id) FROM hits WHERE authors>=?
-      ORDER BY term,authors`,a,b,cut);
-    const qualifying = data.find(r=>r.term===null)!.n;
+        WHERE ${scope}j.type='article' AND lower(t.value) IN (lower(?),lower(?)))
+      SELECT term,authors,count(*) n,NULL ids FROM hits GROUP BY term,authors
+      UNION ALL SELECT NULL,NULL,count(DISTINCT id),(
+        SELECT CASE WHEN count(*)<=1024 THEN json_group_array(id) END FROM (
+          SELECT DISTINCT id FROM hits WHERE ${target}
+            AND length(CAST(json_quote(id) AS BLOB))<=96 LIMIT 1025
+        )
+      ) FROM hits WHERE authors>=?
+      ORDER BY term,authors`,...(narrow ? [a,b] : []),a,b,...(selected?.args ?? [cut]),cut);
+    const { n: qualifying, ids } = data.find(r=>r.term===null)!;
     const headlines = [];
     const sum = (items:Size[]) => items.reduce((total,r)=>total+r.n,0);
-    values = [cut,a,b];
-    for (const word of [...new Set([fold(a),fold(b)])]) {
+    for (const word of words) {
       const set = data.filter(r=>r.term===word), sizes = set.filter(r=>(r.authors??0)>0);
       const m = median(sizes,sum(sizes));
-      headlines.push(`${word.charAt(0).toUpperCase()+word.slice(1)} · ${m===null ? "median unavailable" : "median " + m + " authors"} (${count(sum(sizes))} of ${label(sum(set))} with a count)`);
-      for (const [low,high] of [[1,1],[2,4],[5,9],[10,19],[20,29],[30,Infinity]]) {
+      headlines.push(`${word.replace(/^[a-z]/, letter => letter.toUpperCase())} · ${m===null ? "median unavailable" : "median " + m + " authors"} (${count(sum(sizes))} of ${label(sum(set))} with a count)`);
+      for (const [low,high] of bands) {
         const n=sum(sizes.filter(r=>r.authors!>=low && r.authors!<=high));
         const key=word+"|"+low;
         marks.push({name:`${word} · ${low===high ? low : high===Infinity?"30+":low+"–"+high} authors`,a:n,text:label(n),key});
-        if (key===pick) {
-          values = [low,Number.isFinite(high)?high:Number.MAX_SAFE_INTEGER,word];
-        }
       }
     }
     lead = headlines.join(". ") + ".";
     note = `Articles with exact subject headings. The histogram uses every known size. ${label(qualifying)} across either heading have at least ${cut} authors. Open a paper’s stored byline for regional flags. A partial byline can undercount local affiliations.`;
     matched = marks.find(m=>m.key===pick)?.a ?? qualifying;
+    if (ids && JSON.parse(ids).length === matched) bylineIds = ids;
   } else {
     const a = root("a","First institution","main-line-health"), b = root("b","Second institution","wistar");
     const set = await rows<{id:string;roots:string}>(db,`SELECT id,roots FROM ${works} j WHERE json_array_length(roots)>1 AND (${inFamily} OR ${inFamily})`,a,b);
@@ -322,18 +354,19 @@ async function summarize(db: ResearchDb, mode: Mode, params: Pickers, edition: J
   const total = matched ?? (await rows<{n:number}>(db,`SELECT count(*) n FROM ${works} j WHERE ${paperFilter(mode, choices)}`,...values))[0].n;
   const selection = (selected?.name ?? (mode==="bylines" ? `At least ${choices.cut} authors` : "")) + (together ? " and "+together.name : "");
   return { view: {mode,choices,inputs,day,scope,lead,note,marks,selection,endpoints,names,total},
-    values, details: Object.fromEntries(detail) };
+    values, bylineIds, details: Object.fromEntries(detail) };
 }
 
 async function evidence(db: ResearchDb, summary: Awaited<ReturnType<typeof summarize>>, page: number) {
   const { view, values, details } = summary;
   const { mode, choices } = view;
-  const filter = paperFilter(mode, choices);
+  const ids = mode==="bylines" ? summary.bylineIds : undefined;
+  const filter = (ids ? "j.id IN (SELECT value FROM json_each(?)) AND " : "") + paperFilter(mode, choices);
   const marks = [...view.marks];
   const papers = await rows<Paper>(db,`SELECT j.id,j.title,j.published,j.venue,j.topic,j.authors,j.roots
       ${mode==="bylines" ? ",json_extract(l.record,'$.authors') byline" : ""}
     FROM ${works} j CROSS JOIN research_visible l ON l.id=j.id AND l.kind='publication'
-    WHERE ${filter} ORDER BY j.published DESC,j.id LIMIT ? OFFSET ?`, ...values,pageSize,(page-1)*pageSize);
+    WHERE ${filter} ORDER BY j.published DESC,j.id LIMIT ? OFFSET ?`, ...(ids ? [ids] : []),...values,pageSize,(page-1)*pageSize);
   for (const p of papers) {
     if (Object.hasOwn(details, p.id)) p.detail = details[p.id];
     if (mode==="between") marks.push({name:p.title,url:pubPath(p.id),a:1,text:p.detail!});
@@ -360,18 +393,43 @@ export function journalCsv(r: Report, records: boolean) {
   return data.map((row,i)=>[...row,...(i ? [r.day,r.scope,r.note,source] : ["Snapshot","Period","Definition","View"])].map(cell).join(",")).join("\r\n")+"\r\n";
 }
 
+// Scanning forward and back should produce the same first-page link as a
+// selection. Keep the CSV's explicit source address and page number intact.
+function viewUrl(params: Pickers) {
+  return url(Object.fromEntries(Object.entries(params).filter(([key, value]) =>
+    !(key === "page" && value === "1") && !(!value && (key === "pick" || key === "topic" || key === "search")))));
+}
+
+function pairPicker({ mode, choices, marks, names }: Report) {
+  if (mode !== "journals" || !choices.pick || marks.length < 2) return "";
+  const fields = ["mode","a","b","include","pick"].map(key =>
+    `<input type="hidden" name="${key}" value="${html(choices[key])}">`).join("");
+  const options = marks.filter(m => m.key !== choices.pick).map(m =>
+    `<option value="${html(m.key!)}"${m.key===choices.topic?" selected":""}>${html(m.name)} · ${label(m.sharedPapers!)}</option>`).join("");
+  return `<details class="adjust"><summary>Compare ${html(names[choices.pick] ?? choices.pick)} with another institution</summary>
+    <form action="${journalsPath}#journal-evidence" method="get">${fields}
+      <label>Second institution<select name="topic" required><option value="">Choose an institution</option>${options}</select></label>
+      <button type="submit" class="button primary">Show shared papers</button>
+    </form></details>`;
+}
+
 function journalGraphics(r: Report) {
   const { mode, choices, marks } = r;
   const scale = Math.max(1,...marks.map(m=>m.a+(m.b??0)));
   const displays = marks.map((m,i)=>{
-    const href = m.url ?? url({...choices,pick:m.key!,...(mode==="journals"?{topic:""}:{})})+"#journal-evidence";
+    const href = m.url ?? viewUrl({...choices,pick:m.key!,...(mode==="journals"?{topic:""}:{})})+"#journal-evidence";
     const x = mode==="words" ? m.a : m.a/(mode==="topics"||mode==="shelves"?m.a+(m.b??0)||1:scale);
     const y = mode==="words" ? m.b! : (m.b??0)/scale;
     const visual = mode==="between" ? `<i class="fold">${i+1}</i>` : mode==="books" ? `<i class="book">${count(m.a)}</i>`
       : mode==="groups" ? `<i class="round">${count(m.a)}</i>`
       : `<i class="bar" style="--a:${(100*x).toFixed(3)}%;--b:${(100*y).toFixed(3)}%"><i></i><i></i></i>`;
-    const joint = mode==="journals" && choices.pick && choices.pick!==m.key ?
-      `<a class="joint" href="${html(url({...choices,topic:m.key!}))}#journal-evidence">With ${html(r.names[choices.pick]??choices.pick)}</a>`:"";
+    let joint = "";
+    if (m.sharedPapers !== undefined) {
+      const text = `${label(m.sharedPapers)} with ${html(r.names[choices.pick] ?? choices.pick)}`;
+      joint = m.sharedPapers
+        ? `<a class="joint" href="${html(viewUrl({...choices,topic:m.key!}))}#journal-evidence">${text}</a>`
+        : `<span class="joint">${text}</span>`;
+    }
     return `<li><a class="entry" href="${html(href)}"${m.key && choices.pick===m.key?' aria-current="true"':""}>
       <span class="label">${html(m.name)}</span><span aria-hidden="true" class="art">${visual}</span>
       <span class="read">${html(m.text)}</span></a>${joint}</li>`;
@@ -401,21 +459,21 @@ export function renderJournals(r?:Report) {
       ${mode==="bylines"?`<details><summary>${p.authors===null?"Unknown author count":count(p.authors)+" authors"} · ${regional} regional flags among ${byline.length} stored names</summary>${html(byline.map(a=>a.name+(a.regional?" (regional)":"")).join(", "))}</details>`:""}
       <small>Work ID ${html(p.id)} · <a href="${html(url({mode:"between",a:p.id}))}">Compare headings</a></small></li>`;
   };
-  const move = (n:number,text:string)=>`<a href="${html(url({...choices,page:String(n)}))}#journal-evidence">${text}</a>`;
+  const move = (n:number,text:string)=>`<a href="${html(viewUrl({...choices,page:String(n)}))}#journal-evidence">${text}</a>`;
   const content = `<div class="frame page">${head}
     <section class="drawing" data-drawing="journals" data-from="${journalsRoute}"><div class="app journal">
     <nav aria-label="Publication comparisons">${nav}</nav>
     <p class="stamp">${html(r.scope)} · Directory snapshot ${html(r.day)}</p>
     <h2>${html(r.lead)}</h2>
     ${mode==="journals" ? `<a class="switch" href="${html(url({...choices,include:choices.include==="all"?"health":"all"}))}">${choices.include==="all"?"Rank by health and life sciences":"Include other science in the ranking"}</a>`:""}
-    ${form}
+    ${form}${pairPicker(r)}
     ${r.endpoints.map((p,i)=>`<p>${i+1}. ${link(p)}</p>`).join("")}
     <p>${html(r.note)}</p>
     ${journalGraphics(r)}
     <details><summary>How these papers count</summary><p>Public directory publications from 2023 through the snapshot date. Linked preprints and grouped printings count once. We use the representative record’s date, journal, byline, topic and headings. We exclude retracted records and use affiliations from eligible versions. Schools and hospitals count with their parent institution. Dates refer to publication, not directory listing. Recent years can be incomplete.</p><p><a href="/discover/works?kind=publication">Publication directory</a> · <a href="/discover/connections">Institutional connections</a></p></details>
     ${r.marks.length?`<p><a href="${get("chart")}">Download ${mode==="between"?"these bridges":"comparison"} (CSV)</a></p>`:""}
     <section id="journal-evidence" tabindex="-1"><h2>${label(total)}${r.selection?" · "+html(r.selection):""}</h2>
-    ${choices.pick?`<a href="${html(url({...choices,pick:"",...(mode==="journals"?{topic:""}:{})}))}#journal-evidence">Reset selection</a>`:""}
+    ${choices.pick?`<a href="${html(viewUrl({...choices,pick:"",...(mode==="journals"?{topic:""}:{})}))}#journal-evidence">Reset selection</a>`:""}
     ${r.papers.length?`<p>Showing ${count((page-1)*pageSize+1)}–${count((page-1)*pageSize+r.papers.length)} of ${count(total)}, newest first. <a href="${get("records")}">Download this page of papers (CSV)</a></p>
     <ol class="records" start="${(page-1)*pageSize+1}">${r.papers.map(article).join("")}</ol>`:"<p>No papers on this page.</p>"}
     <nav aria-label="Pages of papers">${page>1?move(page-1,"Previous papers"):""}${page*pageSize<total?move(page+1,"Next papers"):""}</nav>

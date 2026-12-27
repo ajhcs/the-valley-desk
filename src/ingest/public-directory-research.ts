@@ -2214,6 +2214,7 @@ export function pageLinks(path: string, params: URLSearchParams, page: number, t
     const target = new URLSearchParams(params);
     if (n > 1) target.set("page", String(n));
     else target.delete("page");
+    target.sort(); // Match canonical key order, preserving repeated values and their order.
     // The neighbouring pages and the last one are read from a cursor, not counted off from the start.
     if (cursors && n === page + 1) target.set("after", cursors.last);
     else if (cursors && n === page - 1 && n > 1) target.set("before", cursors.first);
@@ -2395,7 +2396,11 @@ export function renderResearch({ header, path, params, data, catalog, options, s
   const narrowed = params.get("kind") ?? "";
   const current = kinds.find((kind) => narrowed === kind);
   // The projects-only fallback does not query the mixed directory's date columns.
-  const dates = enabled ? researchDates(params, path, !!byDate, !!software) : { inputs: "", chips: [], useDateInput: false, since: "" };
+  // Keep the scope in the query and RSS feed. The HTML path already carries
+  // it, so Previous from page two can reopen the profile without a filter.
+  const linkParams = scope ? new URLSearchParams(params) : params;
+  if (scope) linkParams.delete(scope);
+  const dates = enabled ? researchDates(linkParams, path, !!byDate, !!software) : { inputs: "", chips: [], useDateInput: false, since: "" };
   active += dates.chips.length;
   const intent = [...dates.chips];
   if (current && path === browsePath && words?.length) {
@@ -2451,7 +2456,7 @@ export function renderResearch({ header, path, params, data, catalog, options, s
     ? ""
     : kindLedger(
         data.counts.map((row) => {
-          const next = new URLSearchParams(params);
+          const next = new URLSearchParams(linkParams);
           next.delete("page");
           next.set("kind", row.kind);
           return { kind: row.kind, n: row.works, current: narrowed === row.kind, href: path + "?" + next };
@@ -2490,7 +2495,7 @@ export function renderResearch({ header, path, params, data, catalog, options, s
         <p class="results-meta">${range ? `<span>${range}</span>` : ""}${versions > 0 ? `<span title="A preprint and its journal version count once">${count(data.total)} records with versions</span>` : ""}${order}${feedLink}</p>
       </div>`}
       ${list}
-      ${byDate ? pageLinks(path, params, data.page, undefined, byDate.next) : pageLinks(path, params, data.page, totalPages, false, data.cursors)}
+      ${byDate ? pageLinks(path, linkParams, data.page, undefined, byDate.next) : pageLinks(path, linkParams, data.page, totalPages, false, data.cursors)}
     </section>
   </div>`;
 }

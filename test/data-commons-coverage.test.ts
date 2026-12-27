@@ -46,12 +46,32 @@ test("coverage opens across all topics and preserves the hospital filter and aud
   const html = await (await page("")).text();
   assert.match(html, /<h1>Data coverage<\/h1>/);
   assert.match(html, /77,026 billing codes, including 648/);
+  assert.match(await (await page("utm_source=reader&gclid=sample&fbclid=a&msclkid=b&utm_id=c&UTM_SOURCE=d")).text(), /<h1>Data coverage<\/h1>/);
+  assert.match(await (await page("utm_medium=email&unit=hospital")).text(), /id="cv-controls"/);
   for (const unit of ["county","hospital","organization","institution","municipality","tract","other","service"])
     assert.ok(html.includes("unit=" + unit), unit);
   assert.ok(html.includes("list=service-sites"));
   assert.match(html, /view=records/);
   assert.doesNotMatch(html, /All tools|NaN|Infinity/);
   assert.match(await (await page("unit=hospital")).text(), /id="cv-controls"/);
+});
+
+test("a long-expired coverage page offers a direct route back to real data", async t => {
+  const { page, point } = fixture(t);
+  point(base, "municipality:3400506670", 100);
+  const read = async (q: string) => (await page(q)).text();
+  const near = await read("unit=county&page=100000");
+  assert.match(near, /href="[^"]*unit=county#locations">First page/);
+  assert.doesNotMatch(near, /page=99999|>Page CSV<|>JSON</);
+  const many = await read("unit=municipality&county=34005&page=100000");
+  assert.match(many, /No matching entries on this page/);
+  assert.match(many, /href="[^"]*unit=municipality&amp;county=34005&amp;page=4#locations">Last page/);
+  assert.match(many, /scope=all">All 40 CSV/);
+  assert.doesNotMatch(many, /page=99999|>Page CSV<|>JSON</);
+  const last = await read("unit=municipality&county=34005&page=4");
+  assert.match(last, /37–40 of 40 results/);
+  assert.match(last, /page=3#locations">← Previous/);
+  assert.match(last, />Page CSV</);
 });
 
 test("fixed denominators retain areas with no data and keep two Bordentowns distinct", async t => {
@@ -84,6 +104,37 @@ test("explain reference-only municipalities and link to a separate survey year",
   assert.match(survey, /county=42101&amp;question=diabetes_2022[^"]*">Check the 2022 survey/);
 });
 
+test("one-year ACS evidence stays distinct from five-year coverage for the same end year", async t => {
+  const { page, api, point, lookup } = fixture(t);
+  const city = "municipality:3400506670";
+  point(base,city,13,"2024");
+  point(base,city,17,"2020-2024");
+  point(base,city,15,"2015-2019");
+  const q = "unit=municipality&question=measure:" + base + "&county=34005";
+  const annual = await lookup(q);
+  assert.equal(annual.filters.period, "2024");
+  assert.equal(annual.rows.find(r => r.id === city)!.evidence[0].value, 13);
+  const html = await (await page(q)).text();
+  assert.match(html, /2024 · ACS one-year estimate/);
+  assert.match(html, /2020–2024 under <a href="#cv-period">Period/);
+  assert.match(html, /<select id="cv-period" name="period">[^]*?<option value="2024" selected/);
+  for (const [period, scope] of [["2024", "one-year"], ["2020-2024", "five-year"], ["2015-2019", "five-year"]]) {
+    const query = q + "&period=" + period;
+    for (const format of ["json", "csv"]) {
+      const response = await api(query + "&format=" + format);
+      assert.equal(response.status, 200);
+      assert.ok((await response.text()).includes("ACS " + scope + " estimate"));
+    }
+    const result = await lookup(query);
+    assert.equal(result.filters.period, period);
+    assert.ok(result.rows.every(r => r.evidence[0].scope === "ACS " + scope + " estimate"));
+  }
+  const five = await (await page(q + "&period=2020-2024")).text();
+  assert.match(five, /2020-2024 · ACS five-year estimate/);
+  assert.doesNotMatch(five, /href="#cv-period"/);
+  assert.equal((await lookup(q + "&period=2020-2024")).rows.find(r => r.id === city)!.evidence[0].value, 17);
+});
+
 test("poverty rates require both same-period counts, a positive base and consistent values", async t => {
   const { lookup, point, db } = fixture(t);
   point(base,tract,0);
@@ -105,7 +156,7 @@ test("poverty rates require both same-period counts, a positive base and consist
 });
 
 test("later survey gaps never borrow an older survey or a different tract vintage", async t => {
-  const { point, measure, lookup } = fixture(t);
+  const { point, measure, lookup, page } = fixture(t);
   point("cdc-ai6z-tcin/diabetes-crdprv",tract,0,"2022");
   measure("cdc-cwsq-ngmh/diabetes-crdprv");
   point("cdc-cwsq-ngmh/diabetes-crdprv","tract:42101000100",5,"2023");
@@ -114,14 +165,46 @@ test("later survey gaps never borrow an older survey or a different tract vintag
   assert.equal(data.summary.found,0);
   assert.equal(data.rows[0].evidence[0].result,"Reported zero");
   assert.match(data.rows[0].result,/unavailable/);
+  const html = (await (await page(q)).text()).replaceAll("&amp;", "&");
+  assert.ok(html.includes(data.rows[0].evidence[0].href!), "the reported zero remains inspectable");
+  assert.ok(!html.includes(data.rows[0].evidence[1].href!));
+  assert.match(html, /PA survey unavailable/);
   const earlier = await lookup(q + "&q=42101000100");
   assert.match(earlier.outside!, /outside the 2024/);
   assert.equal(earlier.history![0].first,"2023");
   assert.equal(earlier.total,0);
 });
 
+function coverageRequest(html: string, level: string) {
+  const form = html.match(/<div class="measure-checks">[^<]*<form method="get" action="\/discover\/data">(.*?)<\/form>/)![1]!;
+  assert.ok(form.includes('aria-label="Check research coverage by ' + level + '"'));
+  const query = new URLSearchParams();
+  for (const match of form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)) query.append(match[1]!, match[2]!);
+  return query;
+}
+
+test("requesting a coverage check preserves its shareable filter and source links without JavaScript", async t => {
+  const { d1, point } = fixture(t);
+  point("survey/health", tract, 7, "2022");
+  const env = { VALLEY_DATA_DB: d1 };
+  const get = (query: string) => serveCommonsPage(new Request(origin + "/discover/data?" + query), env, origin);
+  const page = await get("measure=survey%2Fhealth&geo_id=" + tract + "&period=2022&county=42101");
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.doesNotMatch(html, /href="[^"]*question=measure%3A/);
+  assert.match(html, /href="\/discover\/data\?view=coverage"/);
+  assert.match(html, /href="[^"]*\/api\/data\/v1\/observations\?/);
+  assert.match(html, /href="[^"]*\/api\/data\/v1\/provenance\?/);
+  const query = coverageRequest(html, "census tract");
+  assert.deepEqual(Object.fromEntries(query), { view: "coverage", unit: "tract", question: "measure:survey/health",
+    id: tract, county: "Philadelphia", period: "2022" });
+  const coverage = await get(query.toString());
+  assert.equal(coverage.status, 200);
+  assert.match(await coverage.text(), /Evidence inventory/);
+});
+
 test("custom measures protect suppressed, missing, multiple and interval-only values", async t => {
-  const { lookup, point, db } = fixture(t);
+  const { lookup, point, db, page, api } = fixture(t);
   point("survey/health",tract,999,"2021",1);
   point("survey/health",other,null,"2021");
   db.prepare("UPDATE observations SET low=2,high=5 WHERE geo_id=?").run(other);
@@ -135,6 +218,20 @@ test("custom measures protect suppressed, missing, multiple and interval-only va
   assert.equal(data.rows[0].evidence[0].value,undefined);
   assert.equal(data.rows[1].result,"Bounds only");
   assert.equal(data.rows[2].result,"No observation");
+  const html = (await (await page(q + "&period=2021")).text()).replaceAll("&amp;", "&");
+  const absent = data.rows[2].evidence[0].href!;
+  assert.ok(absent && !html.includes(absent));
+  assert.match(html, /No observation/);
+  assert.match(html, /We have no row for this place and period/);
+  assert.match(html, /Inspect source history/);
+  for (const row of data.rows.slice(0, 2)) assert.ok(html.includes(row.evidence[0].href!));
+  for (const format of ["json", "csv"]) {
+    const exported = await (await api(q + "&period=2021&format=" + format)).text();
+    assert.ok(exported.includes(absent));
+  }
+  const groups = await lookup(q);
+  const shown = (await (await page(q)).text()).replaceAll("&amp;", "&");
+  for (const row of groups.rows.slice(0, 2)) assert.ok(shown.includes(row.evidence[0].href!));
   assert.match((await lookup(q)).rows[0].result,/Multiple/);
   assert.match((await lookup(q)).rows[1].result,/Subgroup/);
   assert.equal((await lookup(q)).summary.found,0);
@@ -213,16 +310,14 @@ test("profiles prioritize sole gaps and immediately withdraw hidden links and hi
   assert.doesNotMatch(await (await page("id=pa:0")).text(),/390174|Scores/);
 });
 
-test("measure links preserve geographic IDs, source-scale values and comparable displayed bounds", async t => {
+test("measure requests preserve geographic IDs, source-scale values and comparable displayed bounds", async t => {
   const { lookup, point, db, d1 } = fixture(t);
   const id = "county-health-rankings-2025/v060";
   point(id,"county:34007",0.101,"2025");
   db.exec("UPDATE measures SET unit=''; UPDATE observations SET low=0.088,high=0.115");
   const request = new Request(origin + "/discover/data?measure=" + id + "&geo_id=county:34007&period=2025");
   const body = await (await serveCommonsPage(request, { VALLEY_DATA_DB:d1 }, origin)).text();
-  const href = body.match(/href="([^"]*view=coverage[^"]+)"/)?.[1].replaceAll("&amp;","&");
-  assert.ok(href);
-  const data = await lookup(new URL(href,origin).search);
+  const data = await lookup(coverageRequest(body, "county").toString());
   assert.equal(data.filters.id,"county:34007");
   assert.equal(data.total,1);
   assert.equal(data.rows[0].evidence[0].value,0.101);

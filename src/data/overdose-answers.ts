@@ -1,8 +1,12 @@
 import editions from "../../scripts/regional-data/answers/overdoses/editions.json" with { type: "json" };
+import { answerTables } from "./answer-tables";
 import type { DataAnswer } from "./commons-answers";
 import { html } from "../ingest/public-directory-ui";
 
 const current = "/discover/data/answers/overdoses";
+const countsV1 = answerTables({ counts: "Annual counts" });
+// A new cutoff initially has only the source record and CSV supplied by its builder.
+const tablesFor = (day: string) => day === "2025-04-29" || day === "2026-05-11" ? countsV1 : undefined;
 const latest = editions.at(-1)!;
 const pathFor = (day: string) => current + "/" + day;
 const permanent = pathFor(latest.evidence_through);
@@ -41,7 +45,7 @@ export const overdoseAnswer: DataAnswer = {
   evidence: editions.map(e => ({
     keywords: [...e.rows.map(row => row.year), e.answerability.exact_2024_city_count ? "CHART" : ""].join(" "),
     edition: e.evidence_through, summary: e.answer, scope: e.population + ". " + e.limits,
-    source: { name: e.sources.at(-1)!.publisher, url: e.sources.at(-1)!.url }, files: ["answer.json", "counts.csv"],
+    source: { name: e.sources.at(-1)!.publisher, url: e.sources.at(-1)!.url }, files: ["answer.json", "counts.csv", ...(tablesFor(e.evidence_through)?.additional ?? [])],
   })),
   current, permanent, title, summary: latest.answer, editionLabel: date(latest.evidence_through),
   matches: path => path === current || editions.some(e => path === pathFor(e.evidence_through)),
@@ -71,7 +75,11 @@ export const overdoseAnswer: DataAnswer = {
       return `<tr><th scope="row"><a href="${html(row.url)}">${row.year}</a></th>
         <td>${row.count === null ? "Not reported" : row.count.toLocaleString("en-US")}</td><td>${change}</td></tr>`;
     }).join("");
-    const formats = [["counts.csv", "Annual counts · CSV", "text/csv"], ["answer.json", "Answer and sources · JSON", "application/json"]] as const;
+    const tables = tablesFor(day);
+    const formats = [
+      ...(tables ? [] : [["counts.csv", "Annual counts · CSV", "text/csv"]] as const),
+      ["answer.json", "Answer and sources · JSON", "application/json"],
+    ] as const;
     const content = `<nav class="answer-links"><a href="/discover/data/answers">All answers</a><a href="#editions">Compare dates</a><a href="#sources">Sources</a></nav>
       <h1>${html(title)}</h1><p><strong>Evidence through ${date(day)}</strong>${cutoff !== day ? " · Latest edition by " + date(cutoff) : ""}</p>
       <p class="lede">${html(summary)}</p>
@@ -80,6 +88,7 @@ export const overdoseAnswer: DataAnswer = {
       <p>These city counts follow where the death occurred. Counts by home address cover a different population.
         ${edition.answerability.exact_2024_city_count ? "The city excludes suicide, homicide and cases of undetermined intent from this series." : ""}</p>
       <p>${html(edition.method)}</p>
+      ${tables?.downloads(base) ?? ""}
       <div class="answer-links">${formats.map(([file, label]) => `<a download href="${base}${file}">${label}</a>`).join("")}</div>
       <section id="editions"><h2>What did the city report by then?</h2>
         <p>Choose a date to see the latest available edition on or before it. The April announcement described a preliminary decline.</p>
@@ -97,7 +106,7 @@ export const overdoseAnswer: DataAnswer = {
       spatialCoverage: { "@type": "Place", name: "Philadelphia, Pennsylvania" },
       creator: { "@type": "Organization", name: "The Valley Desk" }, isAccessibleForFree: true,
       isBasedOn: edition.sources.map(s => s.url),
-      distribution: formats.map(([file, label, encodingFormat]) => ({
+      distribution: [...(tables?.formats ?? []), ...formats].map(([file, label, encodingFormat]) => ({
         "@type": "DataDownload", name: label, encodingFormat, contentUrl: url.origin + base + file,
       })),
     } };

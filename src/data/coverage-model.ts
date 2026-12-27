@@ -12,6 +12,13 @@ export type Selection = {
   unit: Unit; county: string; question: string; period: string; q: string; show: string;
   page: number; id: string; find: string; list: string;
 };
+// The ACS loader combines annual and five-year products in each measure.
+export function acsEstimateScope(period: string) {
+  if (/^\d{4}$/.test(period)) return "ACS one-year estimate";
+  const span = /^(\d{4})-(\d{4})$/.exec(period);
+  return span && Number(span[2]) - Number(span[1]) === 4 ? "ACS five-year estimate" : "ACS estimate";
+}
+
 export const pageSize = 12;
 export const associationCounties: Record<string, string> = {
   ...datasetCountyNames("regional:irs-990-hospital-filings"), unassigned: "County unassigned",

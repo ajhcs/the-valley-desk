@@ -1,3 +1,4 @@
+import { answerTables, tableIndex } from "./answer-tables";
 import { editionJson } from "./commons-editions";
 import { overdoseAnswer } from "./overdose-answers";
 import { povertyAnswer } from "./poverty-insurance-answer";
@@ -14,11 +15,14 @@ const files = "/data-answers/county-coverage/2025/";
 const title = "Which CDC PLACES indicators cover all nine counties?";
 const summary = "Five of 40 indicators in the 2025 county release have both crude and age-adjusted estimates across the Delaware Valley. All five use the 2022 survey.";
 const source = "https://data.cdc.gov/d/swc5-untb";
+const tables = answerTables({
+  grid: "Full grid", coverage: "Coverage by indicator",
+  observations: "Reported rows with source links", sleep: "Short sleep",
+});
 const formats = [
-  ["grid.csv", "Full grid · CSV", "text/csv"],
   ["places.xlsx", "Workbook", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
   ["places.sqlite", "SQLite", "application/vnd.sqlite3"],
-  ["places.parquet", "Parquet", "application/vnd.apache.parquet"],
+  ["places.parquet", "Grid with source links · Parquet", "application/vnd.apache.parquet"],
 ] as const;
 const download = (name: string, label: string) => `<a download href="${files}${name}">${label}</a>`;
 const forms = { AgeAdjPrv: "Age-adjusted", CrdPrv: "Crude" };
@@ -80,11 +84,11 @@ function coverage(params: URLSearchParams) {
     <p>Crude estimates reflect each county’s age mix. Age adjustment standardizes that mix. Keep the two forms separate. Adjusted rates cannot give head counts. <a href="https://www.cdc.gov/places/faqs/index.html">CDC cautions against using PLACES to track local change over time.</a></p></section>
     <section id="downloads"><h2>Download the evidence</h2>
       <p>The grid covers 40 indicators × two forms × nine counties. It keeps 370 reported estimates and 350 unavailable combinations. Percentages are already on a 0 to 100 scale. Keep county codes as text.</p>
+      ${tables.downloads(files)}
       <nav class="answer-links">${formats.map(([name, label]) => download(name, label)).join("")}</nav>
-      <p>${download("coverage.csv","Coverage by indicator")} · ${download("observations.csv","Reported rows with source links")} · ${download("sleep.csv","Short sleep CSV")}</p>
       <details class="methods"><summary>Repeat the calculation</summary>
       <p>Count a county only when both forms have a reported estimate for the same indicator and survey year. Keep indicators with nine such counties. The survey is the Behavioral Risk Factor Surveillance System (BRFSS).</p>
-      <p>${download("query.sql","SQLite queries")} · ${download("duck.sql","DuckDB queries for Parquet")} · ${download("reproduce.zip","Source snapshots, R and Python checks, and data (ZIP)")} · ${download("SHA256SUMS.txt","SHA-256 checksums")}</p></details>
+      <p>${download("query.sql","SQLite queries")} · ${download("duck.sql","DuckDB queries for Parquet")} · ${download("reproduce.zip","Source snapshots, R and Python checks, and data (ZIP)")} · ${download("SHA256SUMS.txt","Original release checksums")}</p></details>
     </section>
     <section id="source"><h2>Sources and corrections</h2>
       <p><a href="${source}">${html(edition.citation)}</a> Public domain. <a href="${edition.release_notes}">CDC release notes</a>.</p>
@@ -108,7 +112,7 @@ const placesAnswer: DataAnswer = {
     ...edition.counties.map(c => [c.fips, c.name, c.state].join(" "))].join(" "),
   current, permanent, title, summary, editionLabel: "2025 edition",
   evidence: [{ edition: "2025", summary, scope: "Nine counties, 40 CDC PLACES indicators, two forms. Pennsylvania has no 2023 estimates in this release.",
-    source: { name: "CDC PLACES, 2025 county release", url: source }, files: ["answer.json", "grid.csv", "places.sqlite", "places.parquet", "places.xlsx", "observations.csv", "coverage.csv", "sleep.csv", "query.sql", "duck.sql", "schema.sql", "reproduce.zip", "SHA256SUMS.txt"] }],
+    source: { name: "CDC PLACES, 2025 county release", url: source }, files: ["answer.json", "grid.csv", "places.sqlite", "places.parquet", "places.xlsx", "observations.csv", "coverage.csv", "sleep.csv", "query.sql", "duck.sql", "schema.sql", "reproduce.zip", "SHA256SUMS.txt", ...tables.additional] }],
   matches: path => path === current || path === permanent,
   render(url) {
     const content = coverage(url.searchParams);
@@ -120,7 +124,7 @@ const placesAnswer: DataAnswer = {
       creator: { "@type": "Organization", name: "The Valley Desk" }, isAccessibleForFree: true,
       isBasedOn: source, citation: edition.citation, temporalCoverage: "2022/2023",
       spatialCoverage: edition.counties.map(c => ({ "@type": "Place", name: c.name + " County, " + c.state, identifier: c.fips })),
-      distribution: formats.map(([name, label, encodingFormat]) => ({ "@type": "DataDownload", name: label, encodingFormat, contentUrl: origin + files + name })),
+      distribution: [...tables.formats, ...formats].map(([name, label, encodingFormat]) => ({ "@type": "DataDownload", name: label, encodingFormat, contentUrl: origin + files + name })),
     };
     return { content, canonical: permanent, schema };
   },
@@ -138,7 +142,7 @@ export function serveDataAnswer(request: Request, origin: string, nonce: string 
   const answer = answers.find(entry => entry.matches(path));
   const result = answer?.render(url);
   const indexTitle = "Research questions";
-  const indexContent = list ? `<h1>${indexTitle}</h1><p>Choose an answer to inspect the calculation, cite a dated edition or download the data. <a href="/api/data/v1/answers">All editions as JSON</a></p>${answers.map(a =>
+  const indexContent = list ? `<h1>${indexTitle}</h1><p>Choose an answer to inspect the calculation, cite a dated edition or download the data. <a href="/api/data/v1/answers">All editions as JSON</a> · <a href="/data-answers/${tableIndex}">CSV, JSON and Parquet catalog</a></p>${answers.map(a =>
     `<section><h2><a href="${a.current}">${html(a.title)}</a></h2><p class="lede">${html(a.summary)}</p>
       <a href="${a.permanent}">${html(a.editionLabel)} and evidence</a></section>`).join("")}` : "";
   const status = list ? 200 : result?.status ?? (result ? 200 : answer ? 400 : 404);

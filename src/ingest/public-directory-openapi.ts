@@ -483,7 +483,10 @@ const comparisonSchemas = {
     mode: { ...textField, enum: journalModes }, choices: { type: "object" }, day: textField,
     inputs: listOf(record({ key: textField, label: textField, options: { type: "object" } }, ["key", "label"])),
     scope: textField, lead: textField, note: textField, selection: textField, names: { type: "object" },
-    marks: listOf(record({ name: textField, a: { type: "number" }, b: { type: "number" }, text: textField, url: textField, key: textField }, ["name", "a", "text"])),
+    marks: listOf(record({
+      name: textField, a: { type: "number" }, b: { type: "number" }, text: textField, url: textField, key: textField,
+      sharedPapers: { type: "integer", minimum: 0, description: "In journals mode, works shared with the selected institution under the active subject filter. Omitted for the selected institution itself and when none is selected." },
+    }, ["name", "a", "text"])),
     papers: listOf(journalPaper), endpoints: listOf(journalPaper), total: { type: "integer" }, page: { type: "integer" },
   }),
 };

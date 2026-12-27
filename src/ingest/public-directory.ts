@@ -101,7 +101,7 @@ import { activeGroups, groupList, insightLine, partnerList, partners, pickSimila
 import {
   bridgingListings, connectionFigures, connectionsPath, figureFields, publicationFigures, renderConnections, sharedPublications,
 } from "./public-directory-publications";
-import { cacheKey, dataVersion, defaultCache, detailVersionHeader, forCache, fromCache, responseRevisionSql, versionFromRow, type CacheStore } from "./public-directory-cache";
+import { cacheKey, dataVersion, directoryUrl, defaultCache, detailVersionHeader, forCache, fromCache, responseRevisionSql, versionFromRow, type CacheStore } from "./public-directory-cache";
 import { readProject, readProjectCatalog } from "./public-directory-store";
 import { DirectoryTimings } from "./public-directory-timings";
 import { renderResultsRegion } from "./public-directory-results";
@@ -723,7 +723,7 @@ async function renderPublicDirectory(
   prefetched?: FetchedDetail,
 ): Promise<Response> {
   const head = request.method === "HEAD";
-  const { pathname, search, searchParams } = new URL(request.url);
+  const { pathname, search, searchParams } = directoryUrl(request);
   const api = isDirectoryApi(pathname);
   if (request.method !== "GET" && !head) {
     return new Response(null, { status: 405, headers: api ? { ...noStore, ...directoryApiCors, allow: "GET, HEAD, OPTIONS" } : { ...noStore, allow: "GET, HEAD" } });
@@ -1275,6 +1275,9 @@ async function renderPublicDirectory(
       };
       // The page's place in the list is read once and kept out of every link the page builds.
       const cursor = takeCursor(searchParams);
+      // The path selects the scope. An old link can repeat or contradict it.
+      // Use it once in the actual query and once in the JSON alternate.
+      if (scoped) searchParams.delete(scoped[1]);
       const params = new URLSearchParams(searchParams);
       // The project-only fallback shares the HTML software catalog. Keep the
       // mixed JSON endpoint's explicit scope even when no other kind is visible.

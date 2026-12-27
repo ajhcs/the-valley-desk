@@ -5,6 +5,7 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import worker from "../worker.js";
+import { cacheKey } from "../src/ingest/public-directory-cache";
 
 const origin = "https://thevalleydesk.org";
 
@@ -15,6 +16,20 @@ function schemaOf(html: string) {
   assert.equal(value["@context"], "https://schema.org");
   return (value["@graph"] ?? [value]) as Record<string, any>[];
 }
+
+test("attribution only affects the incoming navigation while filters, cursors and revisions still separate cache entries", () => {
+  const path = "/discover/works?county=camden&county=bucks&q=C%2B%2B&page=2&after=2026%7Edoi%3A1";
+  const key = (query: string, revision = "r1", variant = "page") =>
+    cacheKey(new Request(origin + query), revision, variant).url;
+  const tagged = new Request(origin + path + "&utm_source=chatgpt&utm_campaign=paper&gclid=ui&fbclid=ref&msclkid=link");
+  assert.equal(cacheKey(tagged, "r1", "page").url, key(path));
+  assert.match(tagged.url, /utm_source=chatgpt/);
+  for (const change of ["&county=chester", "&unknown=1", "&sort=name"]) assert.notEqual(key(path), key(path + change));
+  assert.notEqual(key(path), key(path.replace("after=", "before=")));
+  assert.notEqual(key(path), key(path, "r2"));
+  assert.notEqual(key(path), key(path, "r1", "fragment"));
+  assert.notEqual(key("/api/directory/listings"), key("/api/directory/listings?utm_source=test"));
+});
 
 test("landing pages answer in computed sentences and carry matching metadata", async () => {
   const dir = mkdtempSync(join(process.cwd(), "node_modules", ".research-seo-"));
@@ -54,6 +69,25 @@ test("landing pages answer in computed sentences and carry matching metadata", a
     assert.equal(crumbs["@type"], "BreadcrumbList");
     const description = /<meta name="description" content="([^"]+)"/.exec(institution)![1];
     assert.match(description, new RegExp(`has ${works} publications`));
+
+    const profile = "/discover/institution/fixture-institute";
+    const tagged = await text(profile + "?utm_source=example&fbclid=test");
+    assert.doesNotMatch(tagged, /utm_source|fbclid/);
+    assert.match(tagged, /Fictional Estuary Research Institute has/);
+    assert.match(tagged, /href="\/discover\/institution\/fixture-institute\?page=2" rel="next"/);
+    const second = await text(profile + "?institution=bad&page=2&institution=fixture-institute");
+    assert.match(second, /href="\/discover\/institution\/fixture-institute" rel="prev"/);
+    assert.match(second, /rel="canonical" href="https:\/\/thevalleydesk.org\/discover\/institution\/fixture-institute\?page=2"/);
+    assert.match(second, /type="application\/json" href="\/api\/directory\/listings\?institution=fixture-institute&amp;page=2&amp;sort=activity"/);
+    for (const shown of [institution, second]) {
+      const link = /type="application\/json" href="([^"]+)"/.exec(shown)![1].replaceAll("&amp;", "&");
+      const json = JSON.parse(await text(link)) as { listings: { record: { id: string } }[] };
+      const items = schemaOf(shown)[0].mainEntity.itemListElement as { url: string }[];
+      assert.deepEqual(json.listings.map(i => i.record.id), items.map(i => decodeURIComponent(i.url.split("/").at(-1)!)));
+    }
+    const byDate = await text(profile + "?date_from=2025&county=camden");
+    assert.match(byDate, /href="\/discover\/institution\/fixture-institute\?county=camden">Published or updated/);
+    assert.doesNotMatch(byDate, /href="\/discover\/institution\/fixture-institute\?[^"]*institution=/);
 
     // An alias or name reaches the same page and names the reference ID as canonical.
     assert.match(await text("/discover/institution/fictional-estuary-research-institute"), /rel="canonical" href="https:\/\/thevalleydesk.org\/discover\/institution\/fixture-institute"/);

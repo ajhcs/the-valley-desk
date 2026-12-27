@@ -145,6 +145,65 @@ test("all four answer editions have replayable links, script-free findings and l
   dataset(await page(reader + "answers/overdoses?as_of=2025-12-31"), historic.url);
 });
 
+test("fixed answer tables match the public files, dated API, MCP and reader metadata", async () => {
+  const root = "/data-answers/";
+  const index = root + "tables.v1.json";
+  assert.ok((await page(reader + "answers")).includes(index));
+  const frozen = readFileSync("public" + index);
+  assert.equal(sha(frozen), "100cbd554d098febb20b24ee96dc3536687d46b97d38539ea8dd0ab351da0d65");
+  const catalog = JSON.parse(frozen.toString());
+  assert.equal(catalog.editions.length, 4);
+  const all = (await json(api + "answers")).questions;
+  const editions = all.flatMap((a: any) => a.editions);
+  assert.deepEqual(catalog.editions.map((e: any) => e.id + "/" + e.edition).sort(),
+    editions.filter((e: any) => e.files.some((file: any) => file.name === "tables.v1.json"))
+      .map((e: any) => e.id + "/" + e.edition).sort());
+  let total = 0;
+  for (const { id, edition, manifest, tables } of catalog.editions) {
+    const prefix = origin + root + id + "/" + edition + "/";
+    const record = editions.find((e: any) => e.id === id && e.edition === edition);
+    const files = new Set(record.files.map((f: any) => f.url));
+    assert.equal(files.size, record.files.length);
+    const assistant = findEditions(origin, { kind: "answer", id, edition })[0]!;
+    assert.deepEqual(assistant.files, record.files);
+    assert.equal("latest" in assistant && assistant.latest,
+      all.find((q: any) => q.id === id).latest === record.api);
+    const body = await page(record.url);
+    const schema = dataset(body, record.url);
+    const checked = (file: { url: string; sha256: string; bytes: number }) => {
+      assert.ok(file.url.startsWith(prefix) && files.has(file.url), file.url);
+      const bytes = readFileSync("public" + pathname(file.url));
+      assert.equal(bytes.length, file.bytes);
+      assert.equal(sha(bytes), file.sha256);
+      return bytes;
+    };
+    assert.equal(manifest.url, prefix + "tables.v1.json");
+    assert.ok(body.includes(pathname(manifest.url)));
+    const spec = JSON.parse(checked(manifest).toString());
+    assert.equal(spec.api, record.api);
+    assert.equal(spec.page, record.url);
+    checked(spec.record);
+    assert.deepEqual(spec.tables.map((t: any) => t.name), tables);
+    for (const table of spec.tables) {
+      for (const file of [table.files.csv, table.files.json, table.files.parquet]) {
+        checked(file);
+        assert.ok(schema.distribution.some((d: any) => d.contentUrl === file.url && d.encodingFormat === file.media_type));
+      }
+      const rows = JSON.parse(checked(table.files.json).toString());
+      assert.equal(rows.length, table.rows);
+      assert.deepEqual(Object.keys(rows[0]), Object.keys(table.columns));
+      if (table.name === "counts") {
+        assert.ok(rows.every((row: any) => row.evidence_through === edition));
+        assert.equal(rows.find((row: any) => row.year === 2024).count, edition === "2025-04-29" ? null : 1069);
+      }
+      if (table.name === "grid") assert.equal(rows.filter((r: any) => r.estimate === null).length, 350);
+      if (table.name === "census") assert.ok(rows.some((r: any) => r.GEO_ID === "0500000US34005" && r.geo_code === "34005"));
+      total += rows.length;
+    }
+  }
+  assert.equal(total, 2738);
+});
+
 test("all 57 opening comparisons agree across the catalog, reader and source page without running JavaScript", async () => {
   const { total, graphics } = await json(api + "graphics");
   assert.equal(total, 57);
@@ -230,6 +289,8 @@ test("dated asset bindings stay gated, preserve bytes and expose downloads to cr
     ["/graphic-assets/2026-12-24/emergency-visits.js", "text/javascript"],
     ["/graphic-resources/2026-12-24/emergency-visits/edition.json", "application/json"],
     ["/data-answers/overdoses/2025-04-29/counts.csv", "text/csv"],
+    ["/data-answers/tables.v1.json", "application/json"],
+    ["/data-answers/poverty-insurance/2020-2024/census.v1.parquet", "application/vnd.apache.parquet"],
   ]) {
     let reads = 0;
     const assets = (request: Request) => {

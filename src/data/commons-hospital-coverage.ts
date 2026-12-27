@@ -478,7 +478,11 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
   if (!Number.isSafeInteger(unmatchedPage) || unmatchedPage < 1) throw new QueryError("Invalid unmatched page.");
   const start = (unmatchedPage - 1) * 30, sourceNames = new Map(matrix.sources.map((s) => [s.id,s.title]));
   const unlinked = matrix.unmatched.slice(start,start+30).map((u) => `<tr><th scope="row">${externalLink(u.evidence_url,u.display_name || u.subject_id || u.source_id)}</th><td>${html(sourceNames.get(u.source_id) || u.source_id)}</td><td>${html(scopeName(u.scope))}</td><td>${html(u.note)}</td></tr>`).join("");
-  const unmatchedNav = [unmatchedPage > 1 ? link(url({county,domain,unmatched_page:String(unmatchedPage-1)})+"#unmatched","Previous") : "",start + 30 < matrix.unmatched.length ? link(url({county,domain,unmatched_page:String(unmatchedPage+1)})+"#unmatched","Next") : ""].filter(Boolean).join(" · ");
+  const unmatchedUrl = (page: number) => url({county,domain,unmatched_page:page === 1 ? "" : String(page)}) + "#unmatched";
+  const unmatchedNav = [unmatchedPage > 1 ? link(unmatchedUrl(unmatchedPage - 1),"Previous") : "",
+    start + 30 < matrix.unmatched.length ? link(unmatchedUrl(unmatchedPage + 1),"Next") : ""].filter(Boolean).join(" · ");
+  const pastEnd = matrix.unmatched.length && !unlinked
+    ? `<p>No unmatched entities on this page. ${link(unmatchedUrl(1),"First page")}</p>` : "";
   return {status:200,title,content:`<div class="rr-view">${navigation}<h2>${html(countyName)} · ${count(matrix.selected_hospitals)} inpatient hospital sites</h2>
     ${hospitalDefinitions()}
     <details class="figure-source"><summary>What counts</summary>
@@ -493,5 +497,5 @@ export async function hospitalCoverageView(db: CommonsDb, params: URLSearchParam
     <div class="table-scroll coverage-grid" role="region" aria-label="Hospital site and reporting domain coverage" aria-describedby="coverage-scroll" tabindex="0"><table class="data-table"><thead><tr><th scope="col">Hospital site</th><th scope="col">County</th>${domains}</tr></thead><tbody>${siteRows}</tbody></table></div>
     <h2 id="unmatched">Unmatched source entities · ${count(matrix.unmatched.length)}</h2>
     <p>These source entities have no verified link to a roster site. County views include entities with that county identified.</p>
-    ${unlinked ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source entity</th><th scope="col">Source</th><th scope="col">Reporting unit</th><th scope="col">Reason</th></tr></thead><tbody>${unlinked}</tbody></table></div>${unmatchedNav}` : ""}</div>`};
+    ${unlinked ? `<div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Source entity</th><th scope="col">Source</th><th scope="col">Reporting unit</th><th scope="col">Reason</th></tr></thead><tbody>${unlinked}</tbody></table></div>${unmatchedNav}` : pastEnd}</div>`};
 }

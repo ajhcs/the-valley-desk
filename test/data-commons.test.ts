@@ -409,7 +409,7 @@ test("PLACES pages name the CDC release and the BRFSS survey year, list the newe
   assert.doesNotMatch(other, /CDC release|Survey year/);
 
   const pastTheEnd = await text("/discover/data?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv&page=9");
-  assert.match(pastTheEnd, /No rows on this page.*page=1">Return to first page/);
+  assert.match(pastTheEnd, /No rows on this page.*href="\?measure=cdc-swc5-untb%2Fdiabetes-ageadjprv">Return to first page/);
   assert.doesNotMatch(pastTheEnd, /No values match these filters/);
   assert.doesNotMatch(pastTheEnd, /CDC PLACES 2025 coverage/);
   assert.match(pastTheEnd, /Source: CDC\. No endorsement\./, "the source notice stays on an out-of-range page");

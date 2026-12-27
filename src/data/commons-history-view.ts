@@ -115,9 +115,11 @@ async function listView(db: CommonsDb, params: URLSearchParams, origin: string) 
     <label>Change<select name="category">${selectOptions(categoryLabels, f.category, "All changes")}</select></label>
     <label>As of<input type="date" name="as_of" value="${html(f.as_of ?? "")}"></label>
     <button class="button primary" type="submit">Apply</button></form>`;
-  const pages = [f.page > 1 ? link(url({ ...fields, page: f.page - 1 }), "← Newer") : "", result.next_page ? link(url({ ...fields, page: result.next_page }), "Older →") : ""].filter(Boolean).join("");
+  const pages = [f.page > 1 ? link(url({ ...fields, page: f.page > 2 ? f.page - 1 : undefined }), "← Newer") : "", result.next_page ? link(url({ ...fields, page: result.next_page }), "Older →") : ""].filter(Boolean).join("");
+  const pastEnd = f.page > 1 && !result.events.length && result.total > 0;
   const body = result.events.length
     ? `<ol class="history-events">${result.events.map((e) => eventRow(e, f.site)).join("")}</ol>${pages ? `<nav class="rr-paging" aria-label="History pages">${pages}</nav>` : ""}`
+    : pastEnd ? `<p class="history-empty">No events on this page. ${link(url(fields), "First page")}</p>`
     : `<p class="history-empty">No reviewed history events have been published${filtered ? " for this selection" : " yet"}.${filtered ? " " + link(url({}), "Clear filters") : ""}</p>`;
   const exportQuery = { ...fields, page: f.page > 1 ? f.page : undefined };
   return { status: 200, title: "Institutional history", content: `<div class="rr-view history-view">
@@ -125,7 +127,7 @@ async function listView(db: CommonsDb, params: URLSearchParams, origin: string) 
     ${scope.length ? `<p class="rr-meta">${html(scope.join(" · "))}${f.site ? " · " + link(sitePage(f.site), "Site profile") : ""}${filtered ? " · " + link(url({}), "Clear filters") : ""}</p>` : ""}
     ${form}
     <div class="rr-heading"><p class="history-count"><strong>${result.total.toLocaleString("en-US")}</strong> ${result.total === 1 ? "event" : "events"}${result.events.length ? ` · reviewed ${html(when(result.events.map((e) => e.reviewed.date).sort().at(-1)!))}` : ""}</p>
-      <span>${link(url({ ...exportQuery, format: "csv" }, api), "CSV")} · ${link(url(exportQuery, api), "JSON")}</span></div>
+      ${pastEnd ? "" : `<span>${link(url({ ...exportQuery, format: "csv" }, api), "CSV")} · ${link(url(exportQuery, api), "JSON")}</span>`}</div>
     ${body}</div>` };
 }
 

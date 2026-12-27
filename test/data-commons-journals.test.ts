@@ -31,6 +31,47 @@ function directory() {
   return {db,sqlite,paper,refresh,get,ask};
 }
 
+test("journal pairs remain selectable without advertising empty results as links", async t => {
+  const { sqlite, paper, refresh, ask, get } = directory();
+  t.after(() => sqlite.close());
+  paper("p1", ["left","unit","right"], "Joint subject");
+  paper("p2", ["third"], "No overlap");
+  paper("p3", ["left","fourth"], "Other subject", [], { topic: "Other science" });
+  for (let i=0; i<21; i++) paper("other"+i, ["left"], "Only left "+i);
+  refresh();
+  const record = await ask("pick=left");
+  const page = renderJournals(record).content;
+  assert.match(page, /<form action="\/discover\/journals#journal-evidence" method="get">/);
+  assert.match(page, /<input type="hidden" name="pick" value="left">/);
+  assert.match(page, /<select name="topic" required>/);
+  assert.match(page, /<option value="third">/);
+  assert.doesNotMatch(page, /<a [^>]+href="[^"]*topic=third/);
+  assert.equal((await ask("pick=left&topic=third")).total, 0);
+  assert.equal((await ask("pick=left&topic=right")).total, 1);
+  assert.equal((await ask("pick=left&topic=fourth")).total, 0);
+  assert.equal((await ask("pick=left&topic=fourth&include=all")).total, 1);
+  const back = renderJournals(await ask("pick=left&page=2")).content;
+  assert.doesNotMatch(back, /<a href="\/discover\/journals\?[^"]*page=1#/);
+  assert.doesNotMatch(page, /(?:pick|topic)=(?:&amp;|#|")/);
+  const old = await get(journalsPath+"?mode=journals&pick=left&topic=third&page=1");
+  assert.equal(old.status, 200);
+  assert.match(await old.text(), /0 papers · left and third/);
+  assert.match(page, /<a class="joint" href="[^"]*topic=right#journal-evidence">1 paper with left<\/a>/);
+  assert.match(page, /<span class="joint">0 papers with left<\/span>/);
+  for (const include of ["health", "all"]) {
+    const report = await ask("pick=left&include="+include);
+    for (const mark of report.marks) {
+      if (mark.key==="left") assert.equal(mark.sharedPapers, undefined);
+      else assert.equal(mark.sharedPapers, (await ask("pick=left&include="+include+"&topic="+mark.key)).total);
+    }
+  }
+  assert.ok((await ask("pick=missing")).marks.every(m => m.sharedPapers===undefined));
+  sqlite.exec("INSERT INTO publication_removals(id) VALUES('p1')");
+  assert.equal((await get(journalsRoute+"?pick=left")).status, 503);
+  refresh();
+  assert.equal((await ask("pick=left&topic=right")).marks.some(m => m.key==="right"), false);
+});
+
 test("journal summaries use the same work IDs, parent affiliations and removal gate on every surface",async t=>{
   const {db,sqlite,paper,refresh,get,ask}=directory(); t.after(()=>sqlite.close());
   paper("pmid:1",["unit","left"],"=1+1",["Depression"]);
@@ -304,4 +345,77 @@ test("journal paging reuses one calculation, drops unrelated filters and recheck
   assert.equal(corrected.total,24);
   assert.equal(corrected.papers.length,4);
   assert.ok(corrected.papers.every(r=>r.id!=="pmid:124"));
+});
+
+test("bylines include later headings and use complete candidate sets on every page", async t => {
+  const {db,sqlite,paper,refresh,ask}=directory();
+  t.after(()=>sqlite.close());
+  for (let i=0;i<25;i++) {
+    const terms=i===24 ? [...Array(12).fill("other"),"Study | design"] : ["Study | design","Study | design","Depression"];
+    paper("pmid:"+(111+i),["left"],"Record "+i,terms);
+  }
+  paper("space",["left"],"Whitespace",[" Study | design "]);
+  paper("review",["left"],"Review",["Study | design"],{type:"review"});
+  paper("unknown",["left"],"Blank author count",["Study | design"],{author_count:null});
+  refresh();
+  const prepare=db.prepare, sql:string[]=[];
+  db.prepare=(q:string)=>{sql.push(q);return prepare(q);};
+  const choice="mode=bylines&a=Study+%7C+design&b=Depression&cut=5";
+  const band=choice+"&pick=study+%7C+design%7C5";
+  const overview=await ask(choice);
+  assert.equal(overview.total,25);
+  assert.equal(overview.papers.length,20);
+  assert.equal(Object.hasOwn(overview,"bylineIds"),false);
+  const first=await ask(band), next=await ask(band+"&page=2");
+  assert.equal(first.total,25);
+  assert.equal(next.papers.length,5);
+  assert.deepEqual([...first.papers,...next.papers].map(p=>p.id),Array.from({length:25},(_,i)=>"pmid:"+(111+i)));
+  assert.ok(sql.some(q=>q.includes("research_journal_terms")));
+  assert.ok(sql.some(q=>q.includes("j.id IN (SELECT value FROM json_each(?)) AND j.type='article'")));
+  assert.equal((await ask(choice+"&pick=invalid")).total,overview.total);
+  sqlite.exec("UPDATE research_summary_publications SET n=1 WHERE field='journal-index'; DELETE FROM research_journal_terms");
+  sql.length=0;
+  assert.deepEqual((await ask(band+"&page=2")).papers,next.papers);
+  assert.ok(!sql.some(q=>q.includes("research_journal_terms")));
+  sqlite.exec("INSERT INTO publication_removals(id) VALUES('pmid:135')");
+  assert.equal(await journalData(db,new URLSearchParams(band)),undefined);
+  refresh();
+  assert.equal((await ask(band)).total,24);
+});
+
+test("bylines keep exact live filtering for large selections and long identifiers",async t=>{
+  const {db,sqlite,paper,refresh,ask}=directory();
+  t.after(()=>sqlite.close());
+  for (let n=0;n<1025;n++) paper("pmid:"+(20000+n),["left"],"Article "+n,["Humans","Trial"]);
+  paper("doi:"+"long".repeat(40),["left"],"Long identifier",["Rare"]);
+  refresh();
+  const prepare=db.prepare, sql:string[]=[];
+  db.prepare=(q:string)=>{sql.push(q);return prepare(q);};
+  const broad=await ask("mode=bylines&a=Humans&b=Trial&cut=5&page=52");
+  assert.equal(broad.total,1025);
+  assert.equal(broad.papers.length,5);
+  assert.ok(!sql.some(q=>q.includes("research_journal_terms")));
+  const long=await ask("mode=bylines&a=Rare&pick=rare%7C5");
+  assert.equal(long.total,1);
+  assert.equal(long.papers[0].id,"doi:"+"long".repeat(40));
+  assert.ok(!sql.some(q=>q.includes("j.id IN (SELECT value FROM json_each(?)) AND j.type='article'")));
+});
+
+test("byline buckets keep exact non-ASCII subject labels and recognize older folded links",async t=>{
+  const {sqlite,paper,refresh,ask}=directory();
+  t.after(()=>sqlite.close());
+  paper("upper",["left"],"Capital Greek beta",["Β-catenin"]);
+  paper("lower",["right"],"Lowercase Greek beta",["β-catenin"]);
+  refresh();
+  const q="mode=bylines&a=Β-Catenin&b=tissue&cut=5";
+  const summary=await ask(q);
+  assert.equal(summary.total,1);
+  assert.equal(summary.marks.find(m=>m.key==="Β-catenin|5")?.a,1);
+  const saved=await ask(q+"&pick=β-catenin%7C5");
+  assert.equal(saved.choices.pick,"Β-catenin|5");
+  assert.deepEqual(saved.papers.map(p=>p.id),["upper"]);
+  const pair="mode=bylines&a=Β-catenin&b=β-catenin&cut=5";
+  assert.equal((await ask(pair)).total,2);
+  assert.deepEqual((await ask(pair+"&pick=β-catenin%7C5")).papers.map(p=>p.id),["lower"]);
+  assert.deepEqual((await ask(pair+"&pick=Β-catenin%7C5")).papers.map(p=>p.id),["upper"]);
 });
