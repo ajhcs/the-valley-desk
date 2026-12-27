@@ -24,6 +24,11 @@ export function applyRows(source, patch) {
   const pack = JSON.parse(source);
   ok(sha(source) === patch.previous_sha256 && pack.query_sha256 === patch.query_sha256, "unexpected price edition");
   function replace(before, after) {
+    // JavaScript writes 30.0 as 30. If the exact text is missing, use the spelling in the file.
+    if (!source.includes(before)) {
+      const spelled = before.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/(?<=[,[]-?\d+)(?=[,\]\\])/g, "(?:\\.0)?");
+      before = source.match(new RegExp(spelled))?.[0] ?? before;
+    }
     const start = source.indexOf(before);
     ok(start >= 0 && start === source.lastIndexOf(before), "expected one exact price row");
     source = source.slice(0, start) + after + source.slice(start + before.length);
