@@ -2,11 +2,11 @@ import { dialysisSites, opioidTreatmentSites, phillyFoodSites, regionalFoodSites
 import { stateListHospital } from "./state-hospital-lists";
 import { footnoteText, patientGroup } from "./hospital-quality-words";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
-import { databaseOverloaded, dataFault, type CommonsTrace, type DataFault } from "./commons-telemetry";
+import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-telemetry";
+import { backoff, interruptedRead, recordInterruption, retryAfter } from "./commons-backoff";
 import { publishedCounty, publishedObservations, snapshotHeaders, snapshotPage } from "./commons-published-fallback";
 import { commonsVersion } from "./commons-version";
-import { cachedProjection, ProjectionTimeout, type ProjectionCache } from "../ingest/public-projection-cache";
-import { DirectoryQueryError } from "../ingest/public-directory-reads";
+import { cachedProjection, type ProjectionCache } from "../ingest/public-projection-cache";
 import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, opensWithoutFilters, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { openApiPath } from "../ingest/public-directory-openapi";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
@@ -121,11 +121,6 @@ export type CommonsEnv = DirectoryContext & {
 export type DatasetRow = { id: string; title: string; publisher: string; source_url: string; license: string | null; citation: string; notice: string; kind: Entity; loaded: string; source_updated: string | null; row_count: number };
 export type MeasureRow = { id: string; dataset_id: string; label: string; unit: string; topic: string; source_field: string; geo_types: string; period_start: string | null; period_end: string | null; n: number };
 
-// Only errors actually returned by the data binding qualify. A similar error
-// message from a renderer, query parser or other service is not a D1 failure.
-const interruptedReads = new WeakSet<Error>();
-const temporary = (fault: DataFault) => fault === "overloaded_queue" || fault === "overloaded_resources" || fault === "timeout";
-
 async function all<T>(db: CommonsDb, sql: string, ...args: unknown[]): Promise<T[]> {
   const statement = db.prepare(sql);
   return (await (args.length ? statement.bind(...args) : statement).all<T>()).results;
@@ -144,7 +139,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
   function measure(stmt: ReadStatement, sql: string): ReadStatement {
     async function attempt<T>() {
       // A cache miss, compatibility path or delayed import retry must not
-      // issue another read after this request has already hit overload.
+      // issue another read after this request has hit overload or timed out.
       if (blocked) {
         if (trace) trace.dataSkipped = (trace.dataSkipped ?? 0) + 1;
         throw blocked;
@@ -168,8 +163,8 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
         return result;
       } catch (error) {
         const fault = dataFault(error);
-        if (databaseOverloaded(fault)) blocked = error;
-        if (error instanceof Error && temporary(fault)) interruptedReads.add(error);
+        if (databaseOverloaded(fault) || fault === "timeout") blocked = error;
+        recordInterruption(error, fault);
         if (trace) {
           trace.dataFailures++;
           trace.dataFaults[fault] = (trace.dataFaults[fault] ?? 0) + 1;
@@ -251,12 +246,6 @@ const headers = {
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 const problem = (status: number, error: string, message: string, detail: Record<string, unknown> = {}) => json({ error, message, ...detail }, status, { "cache-control": "no-store" });
-
-function retryAfter(response: Response, seconds: number) {
-  response.headers.set("retry-after", String(seconds));
-  response.headers.append("access-control-expose-headers", "retry-after");
-  return response;
-}
 
 export async function datasets(db: CommonsDb): Promise<DatasetRow[]> {
   return all<DatasetRow>(db, `SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets ORDER BY ${releaseOrder("title")},title`);
@@ -807,21 +796,15 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     }
   } catch (error) {
     if (error instanceof QueryError) return problem(400, "invalid_query", error.message);
-    // Spread retries for both the reader and its waiters. Only a direct D1
-    // interruption qualifies for the separately dated observations snapshot.
-    const interrupted = error instanceof Error && interruptedReads.has(error);
-    const backoff = interrupted || error instanceof ProjectionTimeout ||
-      (error instanceof DirectoryQueryError && temporary(error.fault));
-    const seconds = backoff ? 30 + Math.floor(Math.random() * 31) : 0;
-    if (observationFilters && interrupted) {
+    if (observationFilters && interruptedRead(error)) {
       const snapshot = publishedObservations(origin, url.searchParams, observationFilters);
       // A dated edition has its own schema. Never claim the live API succeeded.
       if (snapshot) return retryAfter(json({ error: "commons_unavailable",
         message: "Live observations are unavailable. A saved CDC PLACES 2025 edition is included.", snapshot },
-        503, { ...snapshotHeaders(snapshot), "access-control-expose-headers": "x-data-freshness, x-data-checked-at, x-data-release" }), seconds);
+        503, { ...snapshotHeaders(snapshot), "access-control-expose-headers": "x-data-freshness, x-data-checked-at, x-data-release" }));
     }
     const response = relatedLinks(problem(503, "commons_unavailable", "The data commons could not answer. Try again shortly."), request, env);
-    return backoff ? retryAfter(response, seconds) : response;
+    return backoff(response, error);
   }
 }
 
@@ -1866,7 +1849,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
     ({ status, title, content } = await explorer(withProjections(env.VALLEY_DATA_DB, env, cache, request.signal), url, origin, nonce, env));
   } catch (error) {
     // The explorer normalizes its URL in place. Match the original selection.
-    const snapshot = error instanceof Error && !(error instanceof QueryError) && interruptedReads.has(error)
+    const snapshot = !(error instanceof QueryError) && interruptedRead(error)
       ? publishedCounty(origin, new URL(request.url).searchParams) : undefined;
     if (snapshot) {
       ({ title, content } = snapshotPage(snapshot));

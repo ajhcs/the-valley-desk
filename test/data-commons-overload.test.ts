@@ -125,6 +125,24 @@ test("an overloaded revision check cannot fan out into the live organization sca
   assert.equal((await request()).status, 200);
 });
 
+test("a timed-out cache check never starts a second scan or reuses an unverified answer", async t => {
+  const { binding, statements, fault, store } = setup(t);
+  const env = { VALLEY_DATA_DB: binding, CF_VERSION_METADATA: { id: "build" } };
+  fault.match = /FROM datasets ORDER BY id/;
+  fault.message = "D1 timed out. Private text";
+  let cacheReads = 0;
+  store.match = async () => { cacheReads++; return new Response("withdrawn"); };
+  for (const url of [api, origin + "/api/data/v1/explorer"]) {
+    statements.length = 0;
+    const response = await serveCommonsApi(new Request(url), env, origin, { store });
+    assert.equal(response.status, 503);
+    assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
+    assert.doesNotMatch(await response.text(), /Private text|withdrawn/);
+    assert.equal(statements.length, 1);
+    assert.equal(cacheReads, 0);
+  }
+});
+
 test("one interrupted organization read gives every waiting API client the same backoff policy", { timeout: 5000 }, async t => {
   for (const [message, retry] of [
     ["D1 DB is overloaded. Too many requests queued.", true],
