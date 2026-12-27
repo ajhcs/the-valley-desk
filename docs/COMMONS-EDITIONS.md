@@ -46,6 +46,10 @@ The verifier first reproduces the December 26 tables from the snapshot. It check
 
 For Penn and Temple, compare `?kind=commercial` with `?kind=pooled` on the same 382 drugs. The coverage choice changes which system has the lower median for 59 drugs. In the commercial view, both systems’ rates are grouped by type of plan for 307 of the 382, and those groups can include plans with no stated type. The other 75 use named plans. Penn includes Princeton outside the nine counties. Cite the system, price type, shared set and review date together.
 
+### Corrected single tables
+
+`hospital-beds` gained three Medicare cost reports on December 27. A graphic with one opening table is corrected in place. `edition.json` holds the current rows. `graphics/pricing/original.json` holds the row edits back to the first publication, which the manifest lists in `history` as `edition-original.json`. A page opened earlier has already loaded its only table. The archived snapshot predates these reports, so its replay gives the first publication.
+
 **Answers.** Run the relevant offline builder with assertions enabled. These commands rewrite page inputs in the source tree and downloads under `public/data-answers/`.
 
 ```sh

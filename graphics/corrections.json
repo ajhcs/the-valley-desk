@@ -108,6 +108,30 @@
       "url": "https://thevalleydesk.org/graphic-resources/2026-12-24/billing-codes/edition.json",
       "sha256": "b51d4fa0d244af1cd516c83bd97391818657da9ef211b669469eb8663ea5daa6",
       "locator": "75 lists in this edition"
+    },
+    {
+      "kind": "dataset",
+      "id": "cms-cost-report-2014",
+      "name": "CMS hospital cost reports, 2014 release",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/64bbb8b4-55c1-410f-a676-afff804e571c/CostReport_2014_Final.csv",
+      "sha256": "7ef533424449ea46329b5f4ba18da112254b6fa83ee0d8b60c8563c6ccf078be",
+      "locator": "Report 589310"
+    },
+    {
+      "kind": "dataset",
+      "id": "cms-cost-report-2017",
+      "name": "CMS hospital cost reports, 2017 release",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/e708feb7-2645-4e94-8e97-7780f93d41a0/CostReport_2017_Final.csv",
+      "sha256": "405888ab4b9e19c0e2597b59f024f0cbaddaa0d0432682ddafbfb8493760df97",
+      "locator": "Report 694392"
+    },
+    {
+      "kind": "dataset",
+      "id": "cms-cost-report-2018",
+      "name": "CMS hospital cost reports, 2018 release",
+      "url": "https://data.cms.gov/sites/default/files/2026-09/e26efb20-0229-4b2a-861f-0552d9260bab/CostReport_2018_Final.csv",
+      "sha256": "784e2f27f5ff126235c36576d2a838f8752437c5edcff7c90dda62dc59f69195",
+      "locator": "Report 725472"
     }
   ],
   "changes": [
@@ -222,6 +246,16 @@
       "sources": [
         "code-audit"
       ]
+    },
+    {
+      "graphic": "hospital-beds",
+      "date": "2026-12-27",
+      "note": "We said we held no Medicare cost report for three years that have one. Montgomery County Emergency Service reported 73 beds for 2014. Kensington Hospital reported 30 beds for 2017 and 31 for 2018. Two of the reports misspell the county and one leaves it blank, so we had missed them. The year is the one in which the report began. No other count in this graphic changes.",
+      "sources": [
+        "cms-cost-report-2014",
+        "cms-cost-report-2017",
+        "cms-cost-report-2018"
+      ]
     }
   ],
   "previous_sha256": {
@@ -230,6 +264,7 @@
     "/graphic-resources/2026-12-24/insurance-files/edition.json": "47be4f716295b86ac85b20f175e90d974aac3c15b677af7664258365a5bef7ff",
     "/graphic-resources/2026-12-24/billing-codes/edition.json": "0038d03380d98cdcc7c534669b328289ec050d89bc9cf1232555a0e0e6122720",
     "/graphic-resources/2026-12-24/price-list-dates/edition.json": "25ece338fe7cd313444d07132c43ddbcef0fb5df004548fd0698cb5e59633f39",
-    "/graphic-resources/2026-12-24/pricing/plans.json": "927812193d39bea3e6423904d13b8900a291d1f3264b6721dfe6bdbb1948420d"
+    "/graphic-resources/2026-12-24/pricing/plans.json": "927812193d39bea3e6423904d13b8900a291d1f3264b6721dfe6bdbb1948420d",
+    "/graphic-resources/2026-12-24/hospital-beds/edition.json": "f6c3c0306af9335783267e725ccce72948aafa81a82d6edb44298b9124bada8e"
   }
 }

@@ -354,7 +354,7 @@ test("corrections preserve the edition and identify the source on the affected g
   const { graphics } = await json(api + "graphics");
   const overdoses = ["overdose-counts", "peak-overdoses"];
   const corrections = z.fromJSONSchema(graphicCorrectionSchema);
-  const revised = ["hospital-inspections", "workplace-injuries", "billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices", ...overdoses].sort();
+  const revised = ["hospital-beds", "hospital-inspections", "workplace-injuries", "billing-codes", "drug-prices", "insurance-files", "price-list-dates", "system-prices", ...overdoses].sort();
   assert.deepEqual(graphics.filter((g: any) => g.correction).map((g: any) => g.id).sort(), revised);
   const index = await page(reader + "graphics");
   for (const g of graphics.filter((g: any) => g.correction)) {
@@ -362,7 +362,7 @@ test("corrections preserve the edition and identify the source on the affected g
     assert.deepEqual((await json(g.api)).correction, g.correction);
     const { date, note, sources } = g.correction;
     const priceUpdate = ["drug-prices", "system-prices", "insurance-files", "billing-codes"].includes(g.id);
-    assert.equal(date, priceUpdate ? "2026-12-27" : "2026-12-26");
+    assert.equal(date, priceUpdate || g.id === "hospital-beds" ? "2026-12-27" : "2026-12-26");
     assert.equal(g.edition, "2026-12-24");
     const [entry] = findEditions(origin, { kind: "graphic", id: g.id, edition: g.edition });
     assert.ok("correction" in entry);
@@ -387,6 +387,18 @@ test("corrections preserve the edition and identify the source on the affected g
       const digest = createHash("sha256").update(readFileSync("graphics/" + g.id + "/edition.json")).digest("hex");
       assert.equal(digest, inspections ? "5c436ea8b5cd1b73abd2d4afed3e337661ed0f0a30e9dbb06590c4b485548c7e"
         : "3e8ea5d2e24f549b486a05cdef357b0c5430b065514961019c6a2d7ba9d4ed9c");
+    } else if (g.id === "hospital-beds") {
+      assert.match(note, /73 beds for 2014.*30 beds for 2017 and 31 for 2018/);
+      const pack = JSON.parse(readFileSync("graphics/hospital-beds/edition.json", "utf8")).tables.cost;
+      const added = pack.rows.filter((r: any) => sources.some((s: any) => s.locator === "Report " + r[5]));
+      assert.deepEqual(added.map((r: any) => [r[0], r[1], r[7]]),
+        [["facility:390025", 2017, 30], ["facility:390025", 2018, 31], ["facility:394033", 2014, 73]]);
+      const built = await buildGraphics(["hospital-beds"]);
+      const file = (name: string) => built.find((f: any) => f.name === "graphic-resources/2026-12-24/hospital-beds/" + name)!.source;
+      const first = JSON.parse(file("edition-original.json")).tables.cost.rows;
+      assert.deepEqual(pack.rows.filter((r: any) => !added.includes(r)), first);
+      const { history } = JSON.parse(file("manifest.json"));
+      assert.deepEqual(history.map((h: any) => h.sha256), [sha(file("edition-original.json"))]);
     } else if (overdoses.includes(g.id)) {
       assert.match(note, /county of death, regardless of residence/);
       assert.match(note, /accidental deaths, deaths of undetermined intent and some homicides/);
@@ -425,7 +437,7 @@ test("corrections preserve the edition and identify the source on the affected g
       assert.equal(dataset(view, g.url).dateModified, date);
       for (const source of sources) if (source.locator) assert.ok(view.includes(html(source.locator)));
       assert.ok(view.includes('id="correction"') && view.includes(html(note)));
-      assert.match(view, /Corrected December 26, 2026/);
+      assert.match(view, g.id === "hospital-beds" ? /Corrected December 27, 2026/ : /Corrected December 26, 2026/);
       if (priceUpdate) {
         assert.match(view, /Corrected December 27, 2026.*Corrected December 26, 2026/s);
         assert.ok(view.includes(html(g.correction.previous[0].note)));
