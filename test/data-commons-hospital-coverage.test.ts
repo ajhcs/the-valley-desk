@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import type { CommonsDb } from "../src/data/commons";
-import { hospitalCoverageApi, hospitalCoverageView } from "../src/data/commons-hospital-coverage";
+import { hospitalCoverageApi, hospitalCoverageView, researchRoster } from "../src/data/commons-hospital-coverage";
 
 function fixture() {
   const db = new DatabaseSync(":memory:");
@@ -27,6 +27,48 @@ function fixture() {
     return {all:async()=>all(),bind:(...values:string[])=>({all:async()=>all(...values)})};}} as CommonsDb;
   return {db,d1};
 }
+
+test("research fetches only its roster while filtered checklists keep the full regional denominator", async t => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const queries: string[] = [];
+  const counted: CommonsDb = { prepare(sql) { queries.push(sql); return d1.prepare(sql); } };
+  const checklist = async (query: string) => {
+    queries.length = 0;
+    return (await hospitalCoverageApi(counted, new URLSearchParams(query))).json();
+  };
+  const full = await checklist("");
+  assert.equal(queries.length, 4);
+  for (const filter of ["site=nj:2", "county=Philadelphia"]) {
+    const selected = await checklist(filter);
+    assert.equal(selected.sites.length, 1);
+    assert.equal(selected.regional_sites, 2);
+    assert.equal(selected.regional_hospitals, 1);
+    assert.deepEqual(selected.counties, full.counties);
+  }
+  for (const inpatient of [true, false]) {
+    queries.length = 0;
+    const roster = await researchRoster(counted, inpatient);
+    assert.equal(queries.length, 3);
+    assert.deepEqual(roster.sites, full.sites.filter((s: { in_hospital_denominator: boolean }) =>
+      s.in_hospital_denominator === inpatient));
+    assert.ok(queries.some(q => q.includes("WHERE in_hospital_denominator=" + Number(inpatient))));
+  }
+  db.exec("UPDATE commons_sources SET active=0 WHERE source_id='cms'");
+  const held = await researchRoster(d1, true);
+  assert.equal(held.sites[0]!.domains.quality!.status, "held");
+  assert.doesNotMatch(JSON.stringify(held), /example.org\/verified|facility:123/);
+});
+
+test("a malformed site stays isolated to its roster and cannot silently pass as complete", async t => {
+  const { db, d1 } = fixture();
+  t.after(() => db.close());
+  const valid = await researchRoster(d1, true);
+  db.exec("UPDATE hospital_coverage_sites SET domains='{}' WHERE id='nj:2'");
+  assert.deepEqual(await researchRoster(d1, true), valid);
+  await assert.rejects(researchRoster(d1, false));
+  await assert.rejects(hospitalCoverageApi(d1, new URLSearchParams()));
+});
 
 test("matrix counts distinct roster sites even without matches and exports unlinked subjects", async () => {
   const {db,d1} = fixture();

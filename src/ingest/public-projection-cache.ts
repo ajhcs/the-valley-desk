@@ -27,6 +27,8 @@ const longestRead = 30_000;
 const mostPending = 512;
 const pendingBlocks = new WeakMap<object, Map<string, Block>>();
 
+export class ProjectionTimeout extends Error {}
+
 // Timers belong to the waiting request. A disconnected owner may never
 // settle its I/O, so bound the wait and never replay a burst on timeout.
 async function receive<T>(block: Block, { signal, sharedFailure }: ProjectionCache, decode: (json: string) => T): Promise<T> {
@@ -42,7 +44,7 @@ async function receive<T>(block: Block, { signal, sharedFailure }: ProjectionCac
     const left = block.until - Date.now();
     if (left <= 0) {
       sharedFailure?.("timeout");
-      throw new Error("Public projection timed out");
+      throw new ProjectionTimeout("Public projection timed out");
     }
     await new Promise(resolve => setTimeout(resolve, Math.min(delay, left)));
   }

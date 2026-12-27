@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { observeCommons, serveCommonsApi, serveCommonsPage } from "../src/data/commons";
+import { commonsVersion, observeCommons, serveCommonsApi, serveCommonsPage } from "../src/data/commons";
 import { cachedProjection, cachedStudiesJSON } from "../src/ingest/public-projection-cache";
 
 const origin = "https://example.org";
@@ -20,11 +20,15 @@ function setup(t: test.TestContext) {
     .replaceAll("{track}", "'interest'").replaceAll("{source}", "'first'"));
   rebuild();
   const statements: string[] = [];
-  const fault = { match: /^$/ };
+  const fault = { match: /^$/, wait: undefined as Promise<void> | undefined,
+    message: "D1 DB is overloaded. Too many resources consumed. confidential" };
   const binding = { prepare(sql: string) {
     const all = async <T>(...args: unknown[]) => {
       statements.push(sql);
-      if (fault.match.test(sql)) throw Error("D1 DB is overloaded. Too many resources consumed. confidential");
+      if (fault.match.test(sql)) {
+        if (fault.wait) await fault.wait;
+        throw Error(fault.message);
+      }
       return { results: db.prepare(sql).all(...args as never[]) as T[] };
     };
     return { all, bind: (...args: unknown[]) => ({ all: <T>() => all<T>(...args) }) };
@@ -41,7 +45,7 @@ function setup(t: test.TestContext) {
       ? serveCommonsApi(req, env, origin, { store, trace })
       : serveCommonsPage(req, env, origin, "nonce", {}, { store, trace }));
   };
-  return { db, rebuild, statements, fault, request, store };
+  return { db, binding, rebuild, statements, fault, request, store };
 }
 
 test("measure options follow corrections across filters and never outlive the ready generation", async t => {
@@ -76,6 +80,23 @@ test("measure options follow corrections across filters and never outlive the re
   await options("2021", "Corrected", 1);
 });
 
+test("organization revisions use one snapshot and reject a damaged correction schema", async t => {
+  const { binding, db, statements } = setup(t);
+  const read = () => commonsVersion(binding, "build");
+  const initial = await read();
+  assert.ok(initial);
+  assert.equal(statements.length, 1);
+  db.exec("UPDATE commons_sources SET active=0");
+  const withdrawn = await read();
+  assert.ok(withdrawn && withdrawn !== initial);
+  db.exec("UPDATE commons_sources SET active=1");
+  assert.equal(await read(), undefined, "the active source is awaiting rebuild");
+  db.exec("DROP TABLE commons_answer_epoch");
+  assert.equal(await read(), undefined, "a missing epoch cannot authorize a legacy cache hit");
+  db.exec("DROP TABLE commons_dirty_sources; DROP TABLE commons_retired_mappings; DROP TRIGGER retire_answer_cache");
+  assert.equal(await read(), undefined, "surviving invalidation triggers still mark a damaged installation");
+});
+
 test("an overloaded revision check cannot fan out into the live organization scan", async t => {
   const { fault, request, statements } = setup(t);
   const logs: any[] = [];
@@ -85,7 +106,11 @@ test("an overloaded revision check cannot fan out into the live organization sca
   fault.match = /FROM datasets ORDER BY id/;
   const response = await request(api + "&q=confidential");
   assert.equal(response.status, 503);
+  assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
+  assert.match(response.headers.get("access-control-expose-headers")!, /retry-after/i);
+  assert.equal(response.headers.get("cache-control"), "no-store");
   const log = logs.at(-1);
+  assert.equal(log.coverageUnit, "organization");
   assert.equal(log.status, 503);
   assert.equal(log.httpFailure, true);
   assert.equal(log.overloaded, true);
@@ -100,6 +125,54 @@ test("an overloaded revision check cannot fan out into the live organization sca
   assert.equal((await request()).status, 200);
 });
 
+test("a timed-out cache check never starts a second scan or reuses an unverified answer", async t => {
+  const { binding, statements, fault, store } = setup(t);
+  const env = { VALLEY_DATA_DB: binding, CF_VERSION_METADATA: { id: "build" } };
+  fault.match = /FROM datasets ORDER BY id/;
+  fault.message = "D1 timed out. Private text";
+  let cacheReads = 0;
+  store.match = async () => { cacheReads++; return new Response("withdrawn"); };
+  for (const url of [api, origin + "/api/data/v1/explorer"]) {
+    statements.length = 0;
+    const response = await serveCommonsApi(new Request(url), env, origin, { store });
+    assert.equal(response.status, 503);
+    assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
+    assert.doesNotMatch(await response.text(), /Private text|withdrawn/);
+    assert.equal(statements.length, 1);
+    assert.equal(cacheReads, 0);
+  }
+});
+
+test("one interrupted organization read gives every waiting API client the same backoff policy", { timeout: 5000 }, async t => {
+  for (const [message, retry] of [
+    ["D1 DB is overloaded. Too many requests queued.", true],
+    ["D1 DB is overloaded. Too many resources consumed.", true],
+    ["D1 timed out", true],
+    ["no such column: unavailable", false],
+  ] as const) {
+    const { binding, statements, fault, store } = setup(t);
+    const joined = Promise.withResolvers<void>();
+    fault.match = /WITH RECURSIVE kinds/;
+    fault.message = message;
+    fault.wait = joined.promise;
+    let matches = 0;
+    store.match = async () => {
+      // Release the owner on the next turn, after the last cache miss has joined it.
+      if (++matches === 8) setImmediate(joined.resolve);
+      return undefined;
+    };
+    const env = { VALLEY_DATA_DB: binding, CF_VERSION_METADATA: { id: "build" } };
+    const responses = await Promise.all(Array.from({ length: 8 }, () => serveCommonsApi(new Request(api), env, origin, { store })));
+    assert.equal(statements.filter(sql => fault.match.test(sql)).length, 1);
+    for (const response of responses) {
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.has("retry-after"), retry);
+      if (retry) assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
+      assert.equal((await response.json()).snapshot, undefined);
+    }
+  }
+});
+
 test("record corrections reach warm HTML, CSV and API before and after rebuild", async t => {
   const { request, db, rebuild, statements } = setup(t);
   const read = async (name: string) => {
@@ -112,6 +185,7 @@ test("record corrections reach warm HTML, CSV and API before and after rebuild",
   await read("Before");
   statements.length = 0;
   await read("Before");
+  assert.equal(statements.length, 3, "one fresh revision each for API, CSV and HTML");
   assert.ok(!statements.some(sql => sql.includes("commons_records")));
   db.exec(`UPDATE commons_records SET fields='{"name":"Corrected"}'`);
   await read("Corrected");

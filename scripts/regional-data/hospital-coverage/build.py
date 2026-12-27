@@ -42,6 +42,7 @@ RECORD_DOMAINS = {
     'hospital-emergency-utilization': 'capacity', 'hospital-cost-report-utilization': 'capacity',
     'hospital-maternity-utilization': 'capacity', 'hospital-license-capacity': 'capacity',
     'hospital-license-survey': 'inspections', 'quarterly-hospital-staffing': 'staffing',
+    'occupational-injury-summary': 'workforce',
     'issuer-reported-credit-rating': 'ratings', 'hospital-financial-report': 'finance',
     'hospital-provider-cost-report': 'finance', 'state-hospital-financial-report': 'finance',
     'hospital-consolidated-debt': 'finance', 'hospital-bond-proceeds': 'finance',
@@ -50,7 +51,7 @@ RECORD_DOMAINS = {
     'hospital-financing-authorization': 'finance', 'hospital-bond-exchange-offer': 'finance',
     'public-filing-credit-rating': 'ratings', 'assessment': 'chna', 'assessment_and_implementation_strategy': 'chna',
 }
-TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-quality-ipf':'quality', 'hospital-quality-irf':'quality', 'hospital-quality-ltch':'quality', 'hospital-quality-pch':'quality', 'hospital-workforce': 'workforce',
+TRACK_DOMAINS = {'hospital-quality': 'quality', 'hospital-quality-linked': 'quality', 'hospital-quality-va':'quality', 'hospital-quality-ipf':'quality', 'hospital-quality-irf':'quality', 'hospital-quality-ltch':'quality', 'hospital-quality-pch':'quality',
                  'hospital-energy': 'energy', 'hospital-safety-grades': 'leapfrog', 'health-measures': 'quality'}
 # Tables that help read other records and say nothing about one hospital.
 REFERENCE_RECORDS = {'property-hospital-link', 'published-grid-electricity-factor'}
@@ -217,6 +218,9 @@ def add_wave_group(groups, domain, row):
         if not is_monetary:
             level = 'lookup'
     if level == 'not_applicable' or AVAILABLE_ORDER[level] > AVAILABLE_ORDER[group.availability]:
+        if domain == 'quality' and level == 'values':
+            # The first row of a provider's file may be suppressed or unavailable.
+            group.evidence_url, group.source_locator = row['source_url'], row['source_locator']
         group.availability = level
     if row['record_type'] == 'hospital-price-extract-inventory':
         group.evidence_url = fields.get('full_extract_url') or row['source_url']
@@ -247,11 +251,46 @@ def primary_cost_reports():
         year = r['source_id'].removeprefix(COST_REPORT_PREFIX)
         if year == r['source_id']:
             continue
-        for report in r.get('source_record_ids', []):
+        if not re.fullmatch(r'\d{4}', year) or not r.get('source_record_ids'):
+            raise ValueError(f"Missing CMS edition or report numbers for {r['subject_id']}")
+        for report in r['source_record_ids']:
             if (year, report) in reports:
                 raise ValueError(f'CMS {year} report {report} appears twice in the coverage input')
             reports[(year, report)] = r
     return reports
+
+
+def finance_rows(rows, source_ids, primary):
+    """Use one coverage entry when the finance wave republishes a whole primary CMS edition."""
+    expected = {key: r for key, r in primary.items() if r['source_id'].removeprefix('regional:') in source_ids}
+    editions = {year for year, _ in expected}
+    seen = {}
+    for row in rows:
+        source = row['source_id']
+        if row['record_type'] != 'hospital-provider-cost-report' and not source.startswith('cms-hospital-cost-report-'):
+            yield row
+            continue
+        year = str(row['fields'].get('release_year'))
+        if (row['record_type'] != 'hospital-provider-cost-report' or source not in source_ids
+                or source != 'cms-hospital-cost-report-' + year):
+            raise ValueError(f'Inconsistent CMS cost-report edition for {source}')
+        if year not in editions:
+            yield row
+            continue
+        key = (year, row['source_record_id'])
+        original = expected.get(key)
+        if (not original or key in seen or row['subject_id'] != 'facility:' + row['fields']['cms_certification_number']
+                or any(row[k] != original[k] for k in ('subject_id', 'county_fips', 'source_url'))):
+            raise ValueError(f'Conflicting or repeated CMS cost report {key}')
+        seen[key] = availability(row) == 'values'
+    if expected.keys() != seen.keys():
+        raise ValueError(f'Missing CMS cost reports {sorted(expected.keys() - seen.keys())}')
+    for (year, report), original in expected.items():
+        # The numeric input is grouped by provider and county, sometimes across several reports.
+        if report == original['source_record_ids'][0]:
+            has_value = any(seen[year, number] for number in original['source_record_ids'])
+            if has_value != original['has_value']:
+                raise ValueError(f"Conflicting CMS amount availability for {year} {original['subject_id']}")
 
 
 def wave_groups(primary=None):
@@ -263,7 +302,10 @@ def wave_groups(primary=None):
             continue
         if not (folder.name.startswith('hospital-') or folder.name in ('healthcare-finance','health-measures')):
             continue
+        catalog = json.loads((folder/'sources.json').read_text())
         rows = (row for path in sorted(folder.glob('records*.jsonl')) for row in read_jsonl(path))
+        if folder.name == 'healthcare-finance':
+            rows = finance_rows(rows, {s['source_id'] for s in catalog}, primary)
         for row in rows:
             same = None
             if row['record_type'] == 'hospital-provider-cost-report' and row['source_id'] in SUPPLEMENTS:
@@ -276,7 +318,7 @@ def wave_groups(primary=None):
                 continue
             for domain in classifications(folder.name, row):
                 add_wave_group(groups, domain, row)
-        for entry in json.loads((folder/'sources.json').read_text()):
+        for entry in catalog:
             sid = entry['source_id']
             if sid in sources:
                 raise ValueError(f'Duplicate source ID: {sid}')
@@ -284,9 +326,8 @@ def wave_groups(primary=None):
     return groups, sources, reconciled
 
 
-def numeric_groups(groups, sources, reconciled=None):
+def numeric_groups(groups, sources, reconciled, filings):
     catalog = {s['id']:s for s in json.loads((HERE.parent/'seed.json').read_text())}
-    reconciled = reconciled or {}
     for r in read_jsonl(HERE/'numeric-subjects.jsonl'):
         sid = r['source_id']
         key = ('finance', sid, r['subject_id'])
@@ -306,7 +347,7 @@ def numeric_groups(groups, sources, reconciled=None):
     sources[sid] = dict(source_id=sid,title=catalog[sid]['title'],url=catalog[sid]['url'],track=None)
     irs = HERE.parent/'irs-990'
     available = {identifier for identifier, values in json.loads((irs/'amounts.json').read_text()) if values}
-    for r in json.loads((irs/'filings.json').read_text()):
+    for r in filings.values():
         key = ('finance',sid,'irs-return:'+r['return_id'])
         group = SourceGroup(*key,'organization',r['archive'],r['return_id'],r['name'])
         group.availability = 'values' if r['return_id'] in available else 'document'
@@ -393,7 +434,51 @@ def direct_links(group, identities, addresses):
             yield site['site_id'],group.scope,site['source_url'],f"{site['source_locator']}. Same street, ZIP and facility name token in publisher record."
 
 
-def reviewed_links(path, sites, groups, sources):
+def schedule_h_licenses(identities):
+    """Only the reporting facility can use the card's first licensed-site listing."""
+    licenses = set()
+    for card in json.loads((HERE.parent/'irs-990'/'hospital-card-returns.json').read_text()):
+        sites = {sid for sid, _, _, relation in identities.get(('cms-ccn', card['ccn']), [])
+                 if relation == 'reporting-facility'}
+        if len(sites) != 1:
+            continue
+        site, = sites
+        for filer in card.get('filers', []):
+            if filer['link'] == 'listed_in_schedule_h_part_v':
+                licenses.add((site, filer['ein'], filer['first_listed_in_return'], filer['first_listed_year_end']))
+    return licenses
+
+
+def check_filer_link(link, filings, sites, licenses):
+    """Check the site association separately from the financial record, which may cover another year."""
+    locator = link['source_locator']
+    number = re.search(r'\breturn (\d{18})\b', locator)
+    filing = filings.get(number[1]) if number else None
+    kind, _, identifier = link['subject_id'].partition(':')
+    ein = identifier if kind == 'filing-organization' else filings.get(identifier, {}).get('ein')
+    if (not filing or kind not in ('filing-organization', 'irs-return') or link['scope'] != 'organization'
+            or not filing['schedule_h_present'] or filing['ein'] != ein or filing['archive'] != link['evidence_url']):
+        raise ValueError(f"Invalid Schedule H citation for {link['site_id']} {link['subject_id']}")
+    site = sites[link['site_id']]
+    end, record = filing['period_end'], filing['return_id']
+    start = f'EIN {ein}. Schedule H Part V '
+    scope = ' The association is documented for that period. Financial figures cover the filing organization.'
+    citations = []
+    if (link['site_id'], ein, record, end) in licenses:
+        citations.append(f"of return {record} (year ended {end}) lists this hospital's state license.")
+    for item in filing['facilities']:
+        # The roster address can include a gate or building after the street address.
+        if (item['state'] == site['state'] and item['county_fips'] == site['county_fips']
+                and item['city'].upper() == site['city'].upper() and item['address']
+                and (site['address'].upper() + ' ').startswith(item['address'].upper() + ' ')):
+            citations.append(f"lists {item['filed_name']}, {item['city'].title()} {item['state']} "
+                             f"(return {record}, year ended {end}).")
+    if not any(locator == start + citation + scope for citation in citations):
+        raise ValueError(f"Unverified Schedule H site, period or scope for {link['site_id']} {record}")
+
+
+def reviewed_links(path, sites, groups, sources, filings, identities):
+    licenses = schedule_h_licenses(identities)
     pairs = {(g.source_id,g.subject_id) for g in groups.values()}
     links = defaultdict(list)
     for p in sorted(path.glob('*.jsonl')):
@@ -402,6 +487,8 @@ def reviewed_links(path, sites, groups, sources):
             if (r['site_id'] not in sites or r['scope'] not in SCOPES or not r['evidence_url'].startswith('https://')
                     or not r['source_locator'] or key not in pairs):
                 raise ValueError(f'{p.name}: invalid reviewed link {r}')
+            if p.name == 'irs-990-filers.jsonl':
+                check_filer_link(r, filings, sites, licenses)
             links[key].append((r['site_id'],r['scope'],r['evidence_url'],r['source_locator']))
             # A publisher can retire a lookup URL without changing its disclosure page.
             # Retain only explicitly reviewed legacy lookups under the same withdrawal gate.
@@ -443,9 +530,10 @@ def build(roster_dir, link_dir, price_input):
         raise ValueError('Empty hospital roster')
     identities, addresses = roster_indices(sites,read_jsonl(roster_dir/'identities.jsonl'))
     groups, sources, reconciled = wave_groups(primary_cost_reports())
-    numeric_groups(groups,sources,reconciled)
+    filings = {r['return_id']: r for r in json.loads((HERE.parent/'irs-990'/'filings.json').read_text())}
+    numeric_groups(groups, sources, reconciled, filings)
     price_groups(groups, sources, price_input)
-    reviewed = reviewed_links(link_dir, sites, groups, sources)
+    reviewed = reviewed_links(link_dir, sites, groups, sources, filings, identities)
     # A health system's or university's own return covers no single hospital, so it is not an unlinked hospital source.
     parents = {('ein', r['ein']) for r in json.loads((HERE.parent/'irs-990'/'roster.json').read_text())
                if r['role'] in ('parent-system', 'university')}

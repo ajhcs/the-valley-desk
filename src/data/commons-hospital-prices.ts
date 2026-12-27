@@ -6,6 +6,7 @@ import { priceCandidates, type ListedSite as Site, type Reporter } from "./hospi
 import { iconSymbols, iconUse } from "../ingest/public-directory-icons";
 import { count, externalLink, html, searchInput } from "../ingest/public-directory-ui";
 import type { CommonsDb } from "./commons";
+import { backoff } from "./commons-backoff";
 import { countyFull, countyLabel, countyNames } from "./commons-query";
 import { itemRows, rowPart, type Item, type RowPart } from "./hospital-price-rows";
 import { columnRowPart } from "./hospital-price-columns";
@@ -464,7 +465,7 @@ export async function hospitalPricesApi(
   } catch (e) {
     const { status, message } = failure(e);
     // `error` keeps the text it always carried; `message` matches the other Commons routes.
-    return Response.json({ error: message, message }, { status, headers });
+    return backoff(Response.json({ error: message, message }, { status, headers }), e);
   }
 }
 

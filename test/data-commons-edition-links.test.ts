@@ -38,6 +38,8 @@ test("API failure headers point to public JSON editions without altering the liv
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(response.headers.has("x-data-freshness"), false);
     assert.match(response.headers.get("access-control-expose-headers")!, /link/);
+    assert.match(response.headers.get("access-control-expose-headers")!, /retry-after/i, path);
+    assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/, path);
     const link = response.headers.get("link")!;
     assert.match(link, /rel="related"; type="application\/json"; title="Separate edition/);
     assert.doesNotMatch(link, /\?|Private text/);
@@ -75,7 +77,12 @@ test("pause, public gates, rate limits, exports, removed records and historical 
   assert.equal(limited.headers.has("link"), false);
   const head = await api("hospital-prices", env, "HEAD");
   assert.equal(head.status, 503);
+  assert.match(head.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
   assert.equal(await head.text(), "");
+  const other = { ...stmt, async all(): Promise<never> { throw Error("no such column: private"); } };
+  const broken = await api("hospital-prices", { ...env, VALLEY_DATA_DB: { prepare: () => other } });
+  assert.equal(broken.status, 503);
+  assert.equal(broken.headers.has("retry-after"), false);
 });
 
 test("the explorer shell stays a 200 with dated downloads available when the client fetch fails", async () => {

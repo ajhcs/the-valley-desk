@@ -1,3 +1,5 @@
+import type { Unit } from "./coverage-model";
+
 /** No raw URLs, queries, codes, signed asset URLs, client IDs or exception text. */
 export type PriceAttempt = {
   kind: "index" | "metadata" | "codes" | "rows" | "uncoded" | "other";
@@ -43,6 +45,8 @@ export function databaseOverloaded(fault: DataFault) {
 
 export type CommonsTrace = {
   stage: string;
+  /** One of the eight validated coverage units. Never copy the raw query here. */
+  coverageUnit?: Unit;
   snapshot?: true;
   sharedProjectionFault?: DataFault;
   dataRowsRead: number;

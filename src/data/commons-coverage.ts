@@ -24,6 +24,7 @@ export async function researchCoverage(db: CommonsDb, params: URLSearchParams, d
   const s = selection(params);
   if ((s.period || s.find) && !geographic(s) || s.list && s.unit !== "service")
     throw new QueryError("This filter does not apply to the selected unit.");
+  if (db.trace) db.trace.coverageUnit = s.unit;
   const frame = await (s.unit === "institution" ? institutionFrame(directory, s) : isSite(s) ? hospitalFrame(db, s) : s.unit === "service" ? serviceFrame(db, s) :
     s.unit === "organization" ? organizationFrame(db, s) : geographicFrame(db, s, exportAll));
   const result = summarize(frame, s, exportAll);

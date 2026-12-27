@@ -171,18 +171,33 @@
   },
   "regional:cms-hospital-hai-2026-11": {
    "series": "cms-hospital-hai-2026-11",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 1248,
+     "to": 1272,
+     "note": "Six infection reports for Inspira Medical Center Mullica Hill (310069) add four observations each in Gloucester County."
+    }
+   ]
   },
   "regional:cms-hospital-overall-stars-2026-11": {
    "series": "cms-hospital-overall-stars-2026-11",
-   "edition": ""
+   "edition": "",
+   "row_change_notes": [
+    {
+     "from": 67,
+     "to": 69,
+     "note": "The roster added Inspira Medical Center Mullica Hill (310069) and Ancora Psychiatric Hospital (314005). CMS lists no overall rating for Ancora."
+    }
+   ]
   },
   "regional:cms-hospital-patient-experience-2026-11": {
    "series": "cms-hospital-patient-experience-2026-11",
    "edition": "",
    "row_change_notes": [
     {
-     "mapping_sha256": "187f6f8c05957abde2d0e61e307bfbbb8797c2fab8d41bc65f7a47ea62c0c682",
+     "from": 5564,
+     "to": 5671,
      "note": "One hospital was added: Inspira Medical Center Mullica Hill (Medicare number 310069), which is in Gloucester County."
     }
    ]
@@ -192,7 +207,8 @@
    "edition": "",
    "row_change_notes": [
     {
-     "mapping_sha256": "1d877c77e67df76adc4aebd16cc0c9238bc5023559c8e796c827642990ef6e57",
+     "from": 312,
+     "to": 318,
      "note": "One hospital was added: Inspira Medical Center Mullica Hill (Medicare number 310069), which is in Gloucester County."
     }
    ]

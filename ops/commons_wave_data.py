@@ -17,6 +17,7 @@ from commons_bulk import COMMAND_BYTES, Staging
 
 ROOT = Path(__file__).resolve().parents[1]
 WAVES = ROOT / 'scripts/regional-data/waves'
+CMS_HAI = 'cms-hospital-hai-2026-11'
 SOURCE_FIELDS = ['source_id', 'publisher', 'title', 'url', 'reuse_evidence_url', 'attribution']
 RECORD_FIELDS = [
     'id', 'source_id', 'subject_id', 'subject_type', 'record_type',
@@ -123,18 +124,35 @@ def group_records(path, track, sources, *, partitions=()):
     return grouped
 
 
-def wave_records(folder, sources):
+def wave_partitions(folder, sources):
     partitions = sorted(folder.glob('records-*.jsonl'))
     if any(path.name.removeprefix('records-').removesuffix('.jsonl') not in sources for path in partitions):
         raise ValueError(f'{folder.name}: unapproved record partition')
-    return group_records(folder / 'records.jsonl', folder.name, sources, partitions=partitions)
+    return partitions
+
+
+def wave_records(folder, sources):
+    return group_records(folder / 'records.jsonl', folder.name, sources, partitions=wave_partitions(folder, sources))
+
+
+def snapshot_files(folder, source_id):
+    """A source can live in the shared file, a separate partition, or both."""
+    sources = source_catalog(folder)
+    if source_id not in sources:
+        raise ValueError(f'{folder.name}: unapproved snapshot source')
+    paths = [folder / 'records.jsonl', *wave_partitions(folder, sources)]
+    selected = [path for path in paths
+                if any(json.loads(line)['source_id'] == source_id for _, line in record_lines([path]))]
+    if not selected:
+        raise ValueError(f'{folder.name}: no records for snapshot source {source_id}')
+    return selected
 
 
 def cms_hai_rows(waves=WAVES):
     """Project the reviewed CMS component rows to the usual Commons measure input."""
     folder = waves / 'health-measures'
     groups = wave_records(folder, source_catalog(folder))
-    for record in groups['cms-hospital-hai-2026-11']:
+    for record in groups[CMS_HAI]:
         fields = record['fields']
         values = fields['components']
         for key in ('sir', 'observed_cases', 'predicted_cases', 'exposure'):

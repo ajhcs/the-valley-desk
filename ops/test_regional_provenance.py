@@ -562,7 +562,8 @@ class SourceFiles(unittest.TestCase):
         platform, source, files = p.source_location({'platform': 'socrata', 'domain': 'data.cdc.gov', 'view': 'abcd-1234'}, {'id': 'regional:x'})
         self.assertEqual(p.source_files(platform, source, files), [{'url': 'https://data.cdc.gov/resource/abcd-1234.json', 'platform': 'socrata'}])
         # A repository snapshot pinned by path is the endpoint itself: one entry, keeping the digest.
-        platform, source, files = p.source_location({}, {'id': 'regional:x', 'cms_hai_snapshot': True})
+        stars = {'id': 'regional:cms-hospital-overall-stars-2026-11', 'cms_quality_snapshot': True}
+        platform, source, files = p.source_location({}, stars)
         listed = p.source_files(platform, source, files)
         self.assertEqual(listed, [{'url': source, 'platform': 'snapshot', 'sha256': files[0]['sha256']}])
         self.assertRegex(listed[0]['sha256'], r'^[0-9a-f]{64}$')

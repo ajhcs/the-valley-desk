@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { coverageView, researchCoverage } from "../src/data/commons-coverage";
-import { serveCommonsApi, serveCommonsPage, type CommonsDb } from "../src/data/commons";
+import { observeCommons, serveCommonsApi, serveCommonsPage, type CommonsDb } from "../src/data/commons";
 import { history } from "../src/data/coverage-history";
 import { geographicFrame } from "../src/data/coverage-geography";
 import { pageSize, selection, summarize } from "../src/data/coverage-model";
@@ -304,6 +304,42 @@ test("a custom measure reads its observations once and still offers undated peri
   await assert.rejects(lookup("&period=1999"),/Unknown measure period/);
 });
 
+test("geographic coverage reads units and source details once, even for two counts from one dataset", async t => {
+  const { d1, point } = fixture(t);
+  point(base, tract, 10);
+  point(below, tract, 6);
+  const queries: string[] = [];
+  const counted: CommonsDb = { prepare(sql) { queries.push(sql); return d1.prepare(sql); } };
+  const result = await researchCoverage(counted,
+    new URLSearchParams("unit=tract&question=poverty_positive_base&show=found"));
+  assert.equal(queries.length, 2, "one observation read and one metadata read");
+  assert.equal(result.rows[0]!.result, "60% calculated");
+  assert.deepEqual(result.sources?.map(source => source.id), ["regional:acs-2024-poverty"]);
+  assert.ok(!("measure_id" in result.sources![0]!) && !("measure_unit" in result.sources![0]!));
+});
+
+test("a custom series withdrawn during the request does not return an earlier title or period list", async t => {
+  const { db, d1, point } = fixture(t);
+  point("survey/health", tract, 7, "2024");
+  db.exec("UPDATE datasets SET title='Withdrawn title'");
+  let observed = false, withdrawn = false;
+  const changing: CommonsDb = { prepare(sql) {
+    if (observed && !withdrawn && sql.includes("datasets")) {
+      db.exec("INSERT INTO commons_sources VALUES ('test','survey','P','Title','u','u',NULL,'2026','r1',1,0)");
+      withdrawn = true;
+    }
+    if (sql.includes("FROM observations")) observed = true;
+    return d1.prepare(sql);
+  } };
+  const request = new Request(origin + "/api/data/v1/coverage?unit=tract&question=measure:survey/health");
+  const response = await serveCommonsApi(request, { VALLEY_DATA_DB: changing }, origin);
+  assert.ok(withdrawn);
+  assert.equal(response.status, 400);
+  const body = await response.text();
+  assert.match(body, /Measure unavailable/);
+  assert.doesNotMatch(body, /Withdrawn title|2024/);
+});
+
 test("profiles prioritize sole gaps and immediately withdraw hidden links and history", async t => {
   const { db, lookup, page } = fixture(t);
   db.exec(`INSERT INTO commons_sources VALUES ('review','scores','A','A','https://example.org','https://example.org',NULL,'2026','r1',1,1);
@@ -588,6 +624,32 @@ test("coverage routes validate filters, escape input, export and respect the API
   const limited = await serveCommonsApi(new Request(origin+"/api/data/v1/coverage"),
     { VALLEY_DATA_DB:d1,DATA_RATE_LIMITER:{limit:async()=>({success:false})} },origin);
   assert.equal(limited.status,429);
+  assert.equal(limited.headers.get("retry-after"),"60");
+  assert.match(limited.headers.get("access-control-expose-headers")!,/retry-after/i);
+  assert.equal(limited.headers.get("cache-control"),"no-store");
+  assert.equal(csv.headers.has("retry-after"),false);
+});
+
+test("coverage diagnostics include only the validated unit and keep filters out of logs", async t => {
+  const { d1 } = fixture(t);
+  const logs: Record<string, unknown>[] = [];
+  t.mock.method(Math, "random", () => 0);
+  t.mock.method(console, "log", line => logs.push(line));
+  for (const [query, expected] of [
+    ["?unit=tract&q=hidden-detail", "tract"], ["", "hospital"], ["?unit=hidden-detail", undefined],
+    ["?unit=constructor", undefined],
+  ] as const) {
+    const req = new Request(origin + "/api/data/v1/coverage" + query);
+    const result = await observeCommons(req, trace => serveCommonsApi(req, { VALLEY_DATA_DB: d1 }, origin, { trace }));
+    assert.equal(result.status, expected ? 200 : 400);
+    assert.equal(result.headers.has("retry-after"), false);
+    assert.equal(logs.at(-1)!.coverageUnit, expected);
+  }
+  const page = new Request(origin + "/discover/data?view=coverage&unit=county&q=hidden-detail");
+  await observeCommons(page, trace => serveCommonsPage(page, { VALLEY_DATA_DB: d1 }, origin, "nonce", {}, { trace }));
+  assert.equal(logs.at(-1)!.coverageUnit, "county");
+  assert.equal(logs.length, 5);
+  assert.doesNotMatch(JSON.stringify(logs), /hidden-detail|constructor|\?unit|SELECT /);
 });
 
 test("institutions count visible works once per kind and keep site counties separate from activity dates", async t => {
