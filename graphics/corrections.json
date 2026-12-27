@@ -60,6 +60,54 @@
       "sha256": "9ea2ee5d7265cddf753d22633af17d4aaba4ab81629341462a8c9912d19a99fc",
       "url": "https://www.osha.gov/sites/default/largefiles/ITA_300A_Summary_Data_2025_through_08-31-2026.csv",
       "locator": "Summary 3019252"
+    },
+    {
+      "kind": "dataset",
+      "id": "payer-review",
+      "name": "Table changes and checksums",
+      "url": "https://thevalleydesk.org/graphic-resources/2026-12-24/pricing/plan-review-2026-12-27.json",
+      "sha256": "46d8bb90a029e0e50b4bdcef899b78f064c6c76af704d19e8724f535270efb3a",
+      "locator": "992 changed or removed rows and 10 added rows in four files, and 55 new pooled rows"
+    },
+    {
+      "id": "uhc-claims",
+      "name": "UnitedHealthcare’s list of payer IDs",
+      "url": "https://www.uhcprovider.com/content/dam/provider/docs/public/resources/edi/Payer-List-UHC-Affiliates-Strategic-Alliances.pdf",
+      "pages": [
+        2
+      ]
+    },
+    {
+      "kind": "reference",
+      "id": "penn-global",
+      "name": "Penn Medicine’s guidance on embassy sponsorship",
+      "url": "https://www.pennmedicine.org/global-medicine/financial-information"
+    },
+    {
+      "kind": "reference",
+      "id": "medicare-ppo",
+      "name": "Medicare’s explanation of PPO plans",
+      "url": "https://www.medicare.gov/health-drug-plans/health-plans/your-health-plan-options/PPO"
+    },
+    {
+      "kind": "reference",
+      "id": "marketplace-plans",
+      "name": "HealthCare.gov’s guide to Marketplace plan types",
+      "url": "https://www.healthcare.gov/choose-a-plan/plan-types/"
+    },
+    {
+      "kind": "reference",
+      "id": "healthspring",
+      "name": "HCSC’s HealthSpring supplement announcement",
+      "url": "https://www.hcsc.com/newsroom/news-releases/2026/completes-rebranding-supplement-plans-healthspring"
+    },
+    {
+      "kind": "dataset",
+      "id": "code-audit",
+      "name": "Billing code tables",
+      "url": "https://thevalleydesk.org/graphic-resources/2026-12-24/billing-codes/edition.json",
+      "sha256": "b51d4fa0d244af1cd516c83bd97391818657da9ef211b669469eb8663ea5daa6",
+      "locator": "75 lists in this edition"
     }
   ],
   "changes": [
@@ -126,6 +174,53 @@
         "osha-300a-2023",
         "osha-300a-2024",
         "osha-300a-2025"
+      ]
+    },
+    {
+      "graphic": "system-prices",
+      "date": "2026-12-27",
+      "note": "We removed VA Community Care and the World Trade Center Health Program from the negotiated comparison and corrected how we grouped other filed names. Philadelphia’s Community Behavioral Health now counts as Medicaid. “Independence Blue Cross HMO/PPO” does not say what kind of coverage it is, so it counts only in the pooled comparison. Plans marked PPACA, the Affordable Care Act, stay with commercial. The lower commercial and other rate changed sides for 31 of 382 drugs. Temple Health’s count fell from 227 to 200. Penn Medicine’s rose from 155 to 182.",
+      "sources": [
+        "payer-review",
+        "uhc-claims",
+        "penn-global",
+        "medicare-ppo",
+        "marketplace-plans",
+        "healthspring"
+      ]
+    },
+    {
+      "graphic": "drug-prices",
+      "date": "2026-12-27",
+      "note": "We excluded VA Community Care and the World Trade Center Health Program, counted Philadelphia’s Community Behavioral Health as Medicaid and separated rates where the coverage was unclear, such as “Independence Blue Cross HMO/PPO”. Plans marked PPACA, the Affordable Care Act, stay with commercial. The general hospitals still share 26 drugs with HUP. Sixteen now have a lower median ratio, up from 15, and four a higher one, down from five. Cooper’s figure fell from 0.56 to 0.41 times HUP’s. It rests on two names in Cooper’s file that say commercial and now count that way. We had put “Inspira Life, Commercial” with Medicare and “Jefferson Health Partners, Commerical”, a misspelling in the file, with Medicaid. Without those two, Cooper would be at 0.78. Children’s and cancer hospitals share 189 drugs, up from 187.",
+      "sources": [
+        "payer-review",
+        "uhc-claims",
+        "penn-global",
+        "medicare-ppo",
+        "marketplace-plans",
+        "healthspring"
+      ]
+    },
+    {
+      "graphic": "insurance-files",
+      "date": "2026-12-27",
+      "note": "We counted a HealthSpring name at HUP as Medicare Advantage without enough evidence. That left four shared groups, down from five. We also removed VA Community Care and a Penn Medicine embassy arrangement from commercial UnitedHealthcare, listed Philadelphia’s Community Behavioral Health under Medicaid and separated names without a clear coverage type, such as “Independence Blue Cross HMO/PPO”. Plans marked PPACA, the Affordable Care Act, stay with commercial. Cooper’s “Inspira Life, Commercial” and “Jefferson Health Partners, Commerical” are now commercial. Chester County Hospital’s “Todays Option” is now Medicare.",
+      "sources": [
+        "payer-review",
+        "uhc-claims",
+        "penn-global",
+        "medicare-ppo",
+        "marketplace-plans",
+        "healthspring"
+      ]
+    },
+    {
+      "graphic": "billing-codes",
+      "date": "2026-12-27",
+      "note": "We said that a listed code had a posted price. A listing alone cannot establish that. The price list table counts entries that passed our code check. Several entries can refer to the same code. The comparison still covers 75 lists.",
+      "sources": [
+        "code-audit"
       ]
     }
   ],

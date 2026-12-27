@@ -69,8 +69,8 @@ OUTSIDE_REGION = {"6003faeadb2be3b5"}  # Penn Medicine Princeton Medical Center,
 PUBLISHED_KINDS = ("gross", "cash", "negotiated")  # min and max only summarize the row's payer rates
 RATIO_PLACES = Decimal("0.0001")
 REFERENCES = {
-    "medicare_limit": {"ratio": "1", "meaning": "Medicare Part B payment limit: ASP plus 6%, or 95% of AWP where "
-                                                  "limit_basis is 'awp' (vaccines)"},
+    "medicare_limit": {"ratio": "1", "meaning": "Medicare Part B limit for the billing unit and quarter. "
+                                                  "AWP-based limits do not use ASP comparisons."},
     "asp": {"ratio": str((Decimal(1) / Decimal("1.06")).quantize(RATIO_PLACES)),
             "meaning": "Average sales price, the manufacturers' reported average (ASP-based limits only)"},
     "asp_minus_22_5": {"ratio": str((Decimal("0.775") / Decimal("1.06")).quantize(RATIO_PLACES)),
@@ -278,11 +278,13 @@ def base_amount(line):
     return None
 
 
-MEDICARE_WORDS = r"medicare|\bmapd\b|\bd-?snp\b|dual snp|\bsnp\b|vip choice|dual eligible"
+MEDICARE_WORDS = r"medicare|\bmapd\b|\bd-?snp\b|dual snp|\bsnp\b|vip choice|dual eligible|\btoday[’']?s options?\b"
 MEDICAID_WORDS = (r"medicaid|\bcaid\b|\bchip\b|medical assistance|\bchc\b|community healthchoices|familycare|"
-                  r"community plan|healthcare community|americhoice|better health|horizon nj health|keystone first|"
+                  r"community plan|healthcare community|americhoice|\bbetter health\b|horizon nj health|keystone first|"
                   r"amerihealth caritas|health partners|pa health and wellness|pennsylvania health and wellness|"
-                  r"wellcare of new jersey|fidelis")
+                  r"wellcare of new jersey|fidelis|"
+                  # Philadelphia's HealthChoices behavioral health plan (context/enrollment/out/medicaid-enrollment.json)
+                  r"\bcbh\b|community behavioral health|city of philadelphia behavioral")
 
 
 # Lines listed among payers that are not health-plan contracts, or are government plans of another kind.
@@ -291,8 +293,10 @@ MEDICAID_WORDS = (r"medicaid|\bcaid\b|\bchip\b|medical assistance|\bchc\b|commun
 SELF_PAY_WORDS = r"self[- _]?pay|uninsured|charity|\bnot adjusted\b"
 SUPPLEMENT_WORDS = r"medigap|medicare supplement|med supp"
 # 'VA' alone also abbreviates Virginia (BLUE CROSS - VA), so only the VA's own programs count. The US Family
-# Health Plan is a TRICARE Prime plan; one file splits its name into payer 'US' and plan 'Family'.
-MILITARY_WORDS = r"tricare|champus|champva|veterans|\bva (?:ccn|community care|medical center)\b|\bus family\b"
+# Health Plan is a TRICARE Prime plan; one file splits its name into payer 'US' and plan 'Family'. The World
+# Trade Center Health Program is a federal program run by CDC, so it joins this group.
+MILITARY_WORDS = (r"tricare|champus|champva|veterans|\bva ?ccn\b|\bva (?:community care|medical center)\b|\bus family\b|"
+                  r"\bwtc health program\b|world trade center health")
 
 # Plan groups for medians. Self-pay, charity, Medigap and military lines form one group that is never part
 # of a negotiated median: they are not commercial contracts, and hospitals often list the gross charge there.
@@ -303,7 +307,7 @@ NOT_NEGOTIATED_GROUP = "self_pay_supplemental"
 
 
 def plan_group(plan_type_value):
-    """'commercial_other', 'medicare', 'medicaid' or 'self_pay_supplemental' for a negotiated line's plan_type."""
+    """Return the negotiated group, including unknown when the plan type could not be assigned."""
     return PLAN_GROUPS[plan_type_value]
 
 
@@ -329,8 +333,8 @@ def plan_type_from_words(payer, plan):
     """'medicare', 'medicaid', 'military', 'supplement', 'self_pay' or 'other', from words in the payer
     and plan names. Names only; no roster.
 
-    Self-pay, charity and unadjusted-charge lines, Medicare supplement (Medigap) lines and military plans
-    (TRICARE, CHAMPUS, US Family Health Plan, VA) come first. Then Medicare words win (dual-eligible plans
+    Self-pay, charity and unadjusted-charge lines, Medicare supplement (Medigap) lines and military, VA and
+    other federal programs (TRICARE, CHAMPUS, US Family Health Plan, VA, WTC Health Program) come first. Then Medicare words win (dual-eligible plans
     are Medicare Advantage plans), then Medicaid words, then 'advantage' alone counts as Medicare.
     """
     text = f" {payer or ''} {plan or ''} ".lower().replace("_", " ")
@@ -610,9 +614,10 @@ def build(v, lines, listing, locked_conventions=None):
                   "about": "A divisor is chosen only when the ratio falls inside the band for its amount kind: "
                            "gross charges 0.8-40, every other amount 0.25-40. Charts draw 0.25-40."},
         "plan_groups": {"groups": PLAN_GROUPS, "excluded_from_negotiated": [NOT_NEGOTIATED_GROUP],
-                        "about": "regional_by_drug.negotiated pools plan contracts only (commercial_other, medicare, "
-                                 "medicaid). Self-pay, charity, unadjusted-charge, Medigap and military lines keep "
-                                 "their negotiated_<plan_type> keys and are never part of a negotiated median."},
+                        "about": "regional_by_drug.negotiated includes commercial_other, medicare, medicaid and "
+                                 "unknown (plan type unstated). Self-pay, charity, unadjusted charges, Medigap, "
+                                 "military, VA and other federal program lines keep their own negotiated_<plan_type> keys and stay out "
+                                 "of the pooled median."},
         "amounts": sum(bases.values()) + sum(reasons.values()),
         "amounts_by_basis": dict(sorted(bases.items())),
         "amounts_by_method": dict(sorted(methods.items())),

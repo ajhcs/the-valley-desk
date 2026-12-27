@@ -358,7 +358,7 @@ function ratioTicks([low, high]: [number, number], sparse: boolean) {
 
 const times = (ratio: number) => `${ratio.toFixed(2)}×`;
 
-export type RatioMark = "negotiated" | "other" | "medicare" | "medicaid" | "cash" | "gross" | "cost" | "apart";
+export type RatioMark = "negotiated" | "unknown" | "other" | "medicare" | "medicaid" | "cash" | "gross" | "cost" | "apart";
 export type RatioRow = {
   label: string; href?: string; rank?: number; code?: string; awp?: boolean;   // awp: draw only the 1× rule
   range?: [number, number]; rangeKind?: "negotiated" | "cost";
@@ -369,10 +369,11 @@ export type RatioRow = {
 
 // Shape carries the kind (and the plan type, in one hue): ● negotiated or commercial, ▲ Medicare plans,
 // ■ Medicaid plans, ○ cash, ◆ gross charge, | estimated cost, and a small grey dot for lines filed as negotiated
-// that are in no median (self-pay, Medigap, military or VA). Listed in drawing order, quietest first.
+// excluded from the pooled median. An outlined square means no stated plan type.
 const ratioMarkKinds: Record<RatioMark, { className: string; name: string; layer: number }> = {
   cost: { className: "rl-cost", name: "Estimated cost", layer: 0 },
-  apart: { className: "rl-apart", name: "Self-pay, Medigap, military or VA (in no median)", layer: 0 },
+  unknown: { className: "rl-unknown", name: "Plan type not stated", layer: 5 },
+  apart: { className: "rl-apart", name: "Self-pay, Medigap, military, VA and other federal programs (outside the pooled median)", layer: 0 },
   gross: { className: "rl-gross", name: "Gross charge", layer: 1 },
   cash: { className: "rl-cash", name: "Cash price", layer: 2 },
   medicaid: { className: "rl-medicaid", name: "Medicaid plans", layer: 3 },
@@ -380,7 +381,7 @@ const ratioMarkKinds: Record<RatioMark, { className: string; name: string; layer
   other: { className: "rl-neg", name: "Commercial and other plans", layer: 5 },
   negotiated: { className: "rl-neg", name: "Negotiated median", layer: 6 },
 };
-const awpNote = "Limit from 95% of AWP; ASP lines do not apply";
+const awpNote = "AWP-based limit. ASP lines do not apply.";
 /** The most rows one ledger draws; past it the footer reads "First 500 of n rows" unless the view gives its own. */
 const ledgerMost = 500;
 
@@ -457,7 +458,7 @@ const middle = (values: number[]) => {
  * Files beyond the axis are pinned at its edge and counted in the row's readout. Pass aMedian/cMedian when the
  * loader computed them; otherwise the median of the drawn values is used. At most 40 rows.
  */
-export function ratioStrips(rows: { name: string; code: string; href?: string; a: number[]; c: number[]; aMedian?: number | null; cMedian?: number | null }[], options: {
+export function ratioStrips(rows: { name: string; code: string; basis?: string; href?: string; a: number[]; c: number[]; aMedian?: number | null; cMedian?: number | null }[], options: {
   name: string; domain?: [number, number]; aName?: string; cName?: string; caption?: string;                     // default 0.5–2, "340B", "Other"
 }): string {
   const shown = rows.slice(0, 40);
@@ -472,31 +473,39 @@ export function ratioStrips(rows: { name: string; code: string; href?: string; a
   const aAt = width - valueWidth / 2 - 30;
   const grid = ratioTicks(domain, false).map((t) => `<line class="viz-grid" x1="${n(pos(t))}" x2="${n(pos(t))}" y1="${top}" y2="${bottom}"/><text class="viz-tick" x="${n(pos(t))}" y="${bottom + 16}" text-anchor="middle">${t}×</text>`).join("");
   const heads = `<text class="viz-tick viz-col-head" x="${n(aAt)}" y="${top - 8}" text-anchor="end">${html(aName)}</text><text class="viz-tick viz-col-head" x="${width}" y="${top - 8}" text-anchor="end">${html(cName)}</text>`;
-  const inside = ratioReferences.filter((r) => r.ratio >= domain[0] && r.ratio <= domain[1]);
+  const inside = ratioReferences.filter(r => r.ratio >= domain[0] && r.ratio <= domain[1]);
   const tight = pos(0.9434) - pos(0.7311) < 70;
   const refs = inside.map((r) => {
     const style = r.key === "limit" ? " is-main" : r.key === "340b" ? " is-alt" : "";
     const start = r.key === "limit";
     const y = r.key === "340b" && tight ? top - 22 : top - 10;
-    return `<line class="viz-ref${style}" x1="${n(pos(r.ratio))}" x2="${n(pos(r.ratio))}" y1="${y + 4}" y2="${bottom}"/><text class="viz-tick viz-ref-name" x="${n(pos(r.ratio) + (start ? 4 : -4))}" y="${y}" text-anchor="${start ? "start" : "end"}">${html(r.name)}</text>`;
+    const x = n(pos(r.ratio));
+    const line = (from: number, to: number) => `<line class="viz-ref${style}" x1="${x}" x2="${x}" y1="${from}" y2="${to}"/>`;
+    // Never run an ASP rule through a row based on a different or unknown price index.
+    const lines = start || shown.every(row => row.basis === "ASP") ? line(y + 4, bottom)
+      : shown.map((row, i) => row.basis === "ASP" ? line(top + i * rowHeight, top + (i + 1) * rowHeight) : "").join("");
+    return lines && `${lines}<text class="viz-tick viz-ref-name" x="${n(pos(r.ratio) + (start ? 4 : -4))}" y="${y}" text-anchor="${start ? "start" : "end"}">${html(r.name)}</text>`;
   }).join("");
   const body = shown.map((row, i) => {
     const y = top + i * rowHeight;
-    let tip = `${row.name} ${row.code}`;
+    const asp = row.basis === "ASP";
+    const basis = asp ? "" : " · " + (row.basis ?? "Unknown");
+    let tip = `${row.name} ${row.code}${asp ? "" : "\nLimit basis" + basis}`;
     const medians: string[] = [];
     const tracks = ([["a", aName, row.a, row.aMedian, y + 9], ["c", cName, row.c, row.cMedian, y + 22]] as const).map(([key, name, raw, given, at]) => {
       const values = raw.filter((v) => Number.isFinite(v) && v > 0);
       if (!values.length) { medians.push("—"); return ""; }
       const median = typeof given === "number" && Number.isFinite(given) ? given : middle(values);
       medians.push(times(median));
-      const below = values.filter((v) => v < 0.7311).length, under = values.filter((v) => v < domain[0]).length, over = values.filter((v) => v > domain[1]).length;
-      tip += `\n${name}: ${values.length} ${values.length === 1 ? "file" : "files"}, median ${times(median)}, ${below} below ASP −22.5%${under ? `, ${under} below ${domain[0]}×` : ""}, ${over} above ${domain[1]}×`;
+      const below = asp ? `, ${values.filter(v => v < 0.7311).length} below ASP −22.5%` : "";
+      const under = values.filter(v => v < domain[0]).length, over = values.filter(v => v > domain[1]).length;
+      tip += `\n${name}: ${values.length} ${values.length === 1 ? "file" : "files"}, median ${times(median)}${below}${under ? `, ${under} below ${domain[0]}×` : ""}, ${over} above ${domain[1]}×`;
       const rug = values.map((v) => `<line x1="${n(pos(v))}" x2="${n(pos(v))}" y1="${n(at - 4)}" y2="${n(at + 4)}"/>`).join("");
       return `<g class="viz-rug viz-rug-${key}" aria-hidden="true">${rug}</g><line class="viz-median" x1="${n(pos(median))}" x2="${n(pos(median))}" y1="${n(at - 6.5)}" y2="${n(at + 6.5)}"/>`;
     }).join("");
     const files = row.a.length + row.c.length;
     const name = `<text class="viz-lane-name" x="0" y="${y + 15}">${html(clip(row.name, labelWidth - 10, 6.6))}</text>`;
-    return `<g class="viz-row"${row.href ? "" : ` tabindex="0"`} data-tip="${html(tip)}"><title>${html(tip.replaceAll("\n", " · "))}</title><rect class="viz-hit" x="0" y="${y}" width="${width}" height="${rowHeight}"/>${tracks}${row.href ? `<a href="${html(row.href)}" aria-label="${html(tip.replaceAll("\n", " · "))}">${name}</a>` : name}<text class="viz-tick" x="0" y="${y + 29}">${html(row.code)} · ${files} ${files === 1 ? "file" : "files"}</text><text class="viz-value" x="${n(aAt)}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[0]}</text><text class="viz-value is-muted" x="${width}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[1]}</text><line class="viz-lane" x1="0" x2="${width}" y1="${y + rowHeight}" y2="${y + rowHeight}"/></g>`;
+    return `<g class="viz-row"${row.href ? "" : ` tabindex="0"`} data-tip="${html(tip)}"><title>${html(tip.replaceAll("\n", " · "))}</title><rect class="viz-hit" x="0" y="${y}" width="${width}" height="${rowHeight}"/>${tracks}${row.href ? `<a href="${html(row.href)}" aria-label="${html(tip.replaceAll("\n", " · "))}">${name}</a>` : name}<text class="viz-tick" x="0" y="${y + 29}">${html(row.code)} · ${files} ${files === 1 ? "file" : "files"}${html(basis)}</text><text class="viz-value" x="${n(aAt)}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[0]}</text><text class="viz-value is-muted" x="${width}" y="${y + 19}" dy=".35em" text-anchor="end">${medians[1]}</text><line class="viz-lane" x1="0" x2="${width}" y1="${y + rowHeight}" y2="${y + rowHeight}"/></g>`;
   }).join("");
   const legend = `<ul class="viz-legend rl-legend"><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-a"></i></span>${html(aName)} files</li><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-c"></i></span>${html(cName)} files</li><li><span class="rl-key" aria-hidden="true"><i class="rug-key is-median"></i></span>Median</li></ul>`;
   const svg = `<svg viewBox="0 0 ${width} ${bottom + 24}" role="group" aria-label="${html(options.name)}"><line class="viz-lane is-top" x1="0" x2="${width}" y1="${top}" y2="${top}"/>${heads}${grid}${body}${refs}</svg>`;

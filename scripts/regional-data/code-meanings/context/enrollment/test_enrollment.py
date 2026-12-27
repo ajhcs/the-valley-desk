@@ -165,6 +165,9 @@ class PayerRules(unittest.TestCase):
             ("Cigna HealthSpring Medicare Adv", "Medicare"): "cigna",
             ("Gateway Health Plan", "Medicare Advantage"): "highmark",
             ("Optum VA CCN", "Commercial"): "military-va",
+            ("WTC Health Program", "Government"): "military-va",
+            ("City of Philadelphia Behavioral Health", "City of Philadelphia Behavioral Health"): "community-behavioral-health",
+            ("COMMUNITY BEHAVIORAL HEALTH", "COMMUNITY BEHAVIORAL HEALTH"): "community-behavioral-health",
             ("United Behavioral Health", "UBH"): "behavioral-health",
             ("JUP United Medicare", "Dual SNP"): "unitedhealthcare",
             ("Horizon Blue Cross Blue Shield of New Jersey (Horizon)", "Workers' Comp"): "workers-comp-auto",
@@ -178,7 +181,8 @@ class PayerRules(unittest.TestCase):
                                             "medicaid"), "commercial")
         self.assertEqual(r.line_of_business("horizon", "Horizon NJ Health", "Medicaid", "medicaid"), "medicaid")
         self.assertEqual(r.line_of_business("medicare-generic", "Medicare", "Medicare", "medicare"), "medicare_ffs")
-        self.assertEqual(r.line_of_business("aetna", "Aetna", "PPO", "other"), "commercial")
+        self.assertEqual(r.line_of_business("aetna", "Aetna", "PPO", "other"), "other")
+        self.assertEqual(r.line_of_business("aetna", "Aetna", "Commercial PPO", "other"), "commercial")
         self.assertEqual(r.line_of_business("unitedhealthcare", "UHC Dual Complete", "Medicare Advantage",
                                             "medicare"), "medicare_advantage")
 
@@ -192,7 +196,7 @@ class MapOne(unittest.TestCase):
     parents = {"Independence Health Group, Inc.": {"published_total": 100},
                "Health Care Service Corporation": {"published_total": 50}}
     se = {m: {"total": 10} for m in r.PA_SE_MCO.values()}
-    cms = {("NJ", "Horizon NJ Health"): {"total": 860036}}
+    cms = {("NJ", "Horizon NJ Health"): {"total": 860036}, ("PA", "Philadelphia County HealthChoices"): {"total": 645875}}
 
     def run_map(self, payer, plan, ptype):
         return b.map_one(payer, plan, ptype, self.parents, self.se, self.cms,
@@ -218,18 +222,117 @@ class MapOne(unittest.TestCase):
         e = self.run_map("Keystone First", "Medicaid & CHIP", "medicaid")
         self.assertEqual(e["status"], "clear")
 
+    def test_philadelphia_behavioral_plan_is_medicaid(self):
+        for name in ("Community Behavioral Health", "COMMUNITY BEHAVIORAL HEALTH", "City of Philadelphia Behavioral Health", "CBH"):
+            e = self.run_map(name, name, "medicaid")
+            self.assertEqual((e["line"], e["status"], e["group"]["key"], e["group"]["county_2024"]),
+                             ("medicaid", "clear", "pa_behavioral_healthchoices:Philadelphia County HealthChoices", 645875))
+        # Other behavioral health networks do not run Philadelphia's plan.
+        for name in ("Quest Behavioral Health", "Community Care Behavioral Health"):
+            self.assertNotEqual(r.line_of_business(r.payer_id(name, name), name, name, "other"), "medicaid")
+
+    def test_the_same_blue_words_are_equally_unclear(self):
+        for payer in ("BLUE CROSS - PA (INDEPENDENCE)", "BLUE CROSS - NY (ANTHEM)", "BLUE CROSS - FEDERAL",
+                      "BLUE SHIELD - CA", "BLUE CROSS - PA (CAPITAL)", "BLUE CROSS - NJ (HORIZON)"):
+            e = self.run_map(payer, "INDEPENDENCE BLUE CROSS HMO/PPO", "unknown")
+            self.assertEqual((e["line"], e["status"], e["group"]), ("other", "unclear", None), payer)
+        e = self.run_map("BLUE CROSS - NY (ANTHEM)", "Commercial HMO/PPO", "other")
+        self.assertEqual((e["ratios_plan_group"], e["status"]), ("commercial_other", "no_public_enrollment"))
+
+    def test_the_same_type_in_other_words(self):
+        for payer, plan in (("Independence Blue Cross", "HMO PPACA"), ("IBC", "JAB001 PPACA"),
+                            ("Blue Cross Blue Shield of Pennsylvania (Independence)", "Tiered PPACA"),
+                            ("IBC", "JAB001 Indem_Trad"), ("Independence Blue Cross", "IBC Traditional"),
+                            ("Horizon BCBS of NJ PRO", "JCP2 Abington Traditional_PPO"),
+                            ("Horizon Blue Cross Blue Shield of New Jersey", "State Benefit Plan")):
+            e = self.run_map(payer, plan, "other")
+            self.assertEqual((e["line"], e["line_differs_from_ratios"]), ("commercial", False), plan)
+            self.assertEqual(r.stated_type(payer, plan)[0], "other")
+        for payer, plan in (("Independence Blue Cross", "HMO"), ("Horizon Blue Cross", "Omnia"), ("Cigna", "Shared Administration")):
+            self.assertIsNone(r.stated_type(payer, plan)[0], plan)
+
+    def test_todays_options_is_medicare_without_a_count(self):
+        for payer, plan in (("Todays Option", "Todays Option"), ("TODAYS OPTIONS", "MEDICARE"), ("Today’s Options", "Today's Options")):
+            e = self.run_map(payer, plan, "medicare")
+            self.assertEqual((e["payer_id"], e["line"], e["status"], e["group"]), ("todays-options", "medicare_advantage", "unclear", None))
+            self.assertEqual(r.stated_type(payer, plan)[0], "medicare")
+
+    def test_a_plan_that_says_commercial_is_commercial(self):
+        for payer, plan in (("Inspira Life", "Commercial"), ("Jefferson Health Partners", "Commerical")):
+            self.assertEqual(r.stated_type(payer, plan)[0], "other")
+            e = self.run_map(payer, plan, "other")
+            self.assertEqual((e["line"], e["line_differs_from_ratios"]), ("commercial", False))
+        self.assertEqual(self.run_map("Inspira Life", "PACE", "medicare")["line"], "pace")
+
     def test_other_lines(self):
         self.assertEqual(self.run_map("Medicare", "Medicare", "medicare")["group"]["region_count"], 7)
         self.assertEqual(self.run_map("MultiPlan", "MultiPlan", "other")["status"], "no_public_enrollment")
-        self.assertEqual(self.run_map("Independence Blue Cross", "PPO", "other")["group"]["pa_companies"],
+        self.assertEqual(self.run_map("Independence Blue Cross", "Commercial PPO", "other")["group"]["pa_companies"],
                          ["Keystone Health Plan East"])
-        self.assertEqual(self.run_map("Cigna", "PPO", "other")["status"], "no_public_enrollment")
+        self.assertEqual(self.run_map("Cigna", "Commercial PPO", "other")["status"], "no_public_enrollment")
         self.assertIn("split", self.run_map("Health", "Partners", "medicaid")["reason"])
+
+    def test_brand_alone_never_confirms_a_product(self):
+        cases = [
+            ("Cigna", "Cigna HealthSpring"),
+            ("Cigna HealthSpring", "Cigna HealthSpring"),
+            ("Clover Health Plan", "Clover Health Plan"),
+            ("Devoted", "Health"),
+            ("Highmark", "Wholecare"),
+            ("Highmark Wholecare", "All plan types"),
+            ("Independence Blue Cross", "Blue Cross 65"),
+            ("UnitedHealthcare Community", "UnitedHealthcare Community"),
+            ("Aetna", "PPO"),
+            ("Aetna", "HMO"),
+            ("Wellcare", "Wellcare"),
+            ("United Healthcare NJ", "All Payer"),
+            ("Health Partners", "All plan types"),
+            ("CIGNA", "CIGNA"),
+        ]
+        for payer, plan in cases:
+            self.assertIsNone(r.stated_type(payer, plan)[0])
+            for incoming in ("other", "unknown"):
+                e = self.run_map(payer, plan, incoming)
+                self.assertEqual((e["line"], e["status"], e["group"]), ("other", "unclear", None))
+                self.assertIsNotNone(e["payer_id"])
+                if incoming == "unknown":
+                    self.assertFalse(e["line_differs_from_ratios"])
+        for brand in ("Cigna HealthSpring", "Clover", "Highmark Wholecare"):
+            self.assertEqual(r.line_of_business(r.payer_id(brand, "Medicare Advantage"), brand,
+                                                "Medicare Advantage", "medicare"), "medicare_advantage")
+
+    def test_overrides_and_networks(self):
+        for payer, plan, group in (
+            ("Horizon Blue Cross Blue Shield of New Jersey", "Worker's Comp", "workers-comp-auto"),
+            ("Horizon", "Worker’s Comp", "workers-comp-auto"),
+            ("Aetna", "Aetna Automobile Network", "workers-comp-auto"),
+            ("Cigna", "Cigna Lifesource", "specialty-network"),
+            ("Humana Choice Care", "Humana Choice Care", "rental-network"),
+            ("Aetna Rental Network", "Aetna Rental Network", "rental-network"),
+        ):
+            e = self.run_map(payer, plan, "other")
+            self.assertEqual((e["payer_id"], e["line"], e["status"], e["group"]),
+                             (group, "other", "no_public_enrollment", None))
+        for payer, plan in r.PRODUCT_UNSTATED:
+            e = self.run_map(payer, plan, "medicaid")
+            self.assertEqual((e["line"], e["status"], e["group"]), ("other", "unclear", None))
+
+    def test_penn_global_embassy_payer(self):
+        name = "PGM - Embassy of the United Emirates/IPC"
+        e = self.run_map(name, name, "other")
+        self.assertEqual((e["payer_id"], e["line"], e["status"], e["group"]),
+                         ("international-patients", "other", "no_public_enrollment", None))
+        self.assertEqual(e["ratios_plan_group"], "commercial_other")
+        self.assertFalse(e["line_differs_from_ratios"])
+        self.assertEqual(r.payer_id("UnitedHealthcare", name), "unitedhealthcare")
+        self.assertEqual(r.payer_id("United", "Commercial"), "unitedhealthcare")
+        self.assertEqual(r.payer_id("JUP United Medicare", "Dual SNP"), "unitedhealthcare")
 
     def test_self_pay_supplemental_lines(self):
         # Self-pay, Medigap and military lines are never commercial, whoever runs the network.
         for payer, plan, ptype in (("SELF-PAY", "SELF-PAY", "self_pay"), ("MEDIGAP", "MEDIGAP", "supplement"),
                                    ("TRICARE", "TRICARE", "military"), ("United Healthcare", "VA CCN", "military"),
+                                   ("UnitedHealthcare", "VACCN", "military"),
                                    ("US", "Family", "military")):
             e = self.run_map(payer, plan, ptype)
             self.assertEqual((e["line"], e["status"]), ("self_pay_supplemental", "no_public_enrollment"), payer)
@@ -249,10 +352,17 @@ class PayerMapOutput(unittest.TestCase):
             group = r.RATIOS_PLAN_GROUPS[e["ratios_plan_type"]]
             self.assertEqual(e["ratios_plan_group"], group)
             self.assertEqual(e["line"] == "self_pay_supplemental", group == "self_pay_supplemental", e["payer"])
+            if e["line"] == "commercial":
+                self.assertEqual(r.stated_type(e["payer"], e["plan"])[0], "other", e["plan"])
+            if group == "unknown":
+                self.assertIsNone(e["group"])
+                self.assertEqual(e["status"], "unclear")
 
 
 class PlanTypeStatements(unittest.TestCase):
     def test_stated_type(self):
+        self.assertEqual(r.stated_type("Wellcare", "Ambetter Health Commercial")[0], "other")
+        self.assertEqual(r.stated_type("Aetna", "Aetna Better Health")[0], "medicaid")
         self.assertEqual(r.stated_type("St Agnes", "Medicare")[0], "medicare")
         self.assertEqual(r.stated_type("Elder Health", "PACE")[0], "medicare")
         self.assertEqual(r.stated_type("PENN LIFE (Living Independently For Elders)", "PENN LIFE")[0], "medicare")

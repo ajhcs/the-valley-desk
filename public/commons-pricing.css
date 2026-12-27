@@ -85,6 +85,7 @@
 /* The ring is open (no fill): a gross charge equal to the cash price (common in hospital files) stays visible inside it. */
 :is(.viz-ratio, .rl-legend) .rl-cash { border: 1.5px solid var(--text); border-radius: 50%; background: transparent; }
 :is(.viz-ratio, .rl-legend) .rl-gross { width: .5rem; height: .5rem; background: var(--viz-2); rotate: 45deg; }
+:is(.viz-ratio, .rl-legend) .rl-unknown { background: var(--paper); border: 1.5px solid var(--viz-1); }
 :is(.viz-ratio, .rl-legend) .rl-apart { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 1.5px var(--paper); }
 :is(.viz-ratio, .rl-legend) .rl-cost { width: 2px; height: .85rem; background: var(--muted); }
 :is(.viz-ratio, .rl-legend) .rl-range { position: absolute; top: 50%; height: 4px; translate: 0 -50%; background: var(--map-2); border-radius: 2px; }

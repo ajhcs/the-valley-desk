@@ -11,7 +11,7 @@ export const KINDS = {
   negotiated_other: { word: "commercial and other rates", sub: "posted, median across commercial and other plans", one: "commercial or other plan rate", lane: "Commercial +" },
   negotiated_medicare: { word: "Medicare plan rates", sub: "posted, median across Medicare plans", one: "Medicare plan rate", lane: "Medicare" },
   negotiated_medicaid: { word: "Medicaid plan rates", sub: "posted, median across Medicaid plans", one: "Medicaid plan rate", lane: "Medicaid" },
-  negotiated: { word: "negotiated rates", sub: "posted, middle of commercial and other, Medicare and Medicaid medians", one: "negotiated rate" },
+  negotiated: { word: "negotiated rates", sub: "posted, median across available rate rows", one: "negotiated rate" },
   gross: { word: "list charges", sub: "posted, not an insurer’s rate", one: "list charge" },
   cash: { word: "cash prices", sub: "posted, discounted for cash", one: "cash price" },
 };
@@ -57,7 +57,7 @@ export async function need(kind) {
   for (const r of rows) { const o = at.get(`facility:${r.ccn}`), i = ix.get(r.drug); if (i === undefined) continue; const v = r.d.split(",").map(Number).filter((x) => x > 0); if (!v.length) continue; o.p[kind] ??= NONE(); o.n[kind] ??= new Uint16Array(N); o.p[kind][i] = median(v) * D[i].k; o.n[kind][i] = v.length; } k.ready = true;
 }
 const plans = new Map();
-/** Every plan's rate for one drug, by hospital. */
+/** Reported rate rows for one drug, by hospital. */
 export const plansOf = (id) => { if (!plans.has(id)) plans.set(id, planRates(id, files).catch(error => { plans.delete(id); throw error; })); return plans.get(id); };
 
 export const drugOf = (id) => ix.get(id) ?? -1, NONE = () => new Float64Array(N).fill(NaN);

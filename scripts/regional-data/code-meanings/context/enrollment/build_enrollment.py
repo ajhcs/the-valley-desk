@@ -644,10 +644,11 @@ def build_payer_map(ma, medicaid, commercial, ratios_bytes):
     return {
         "about": ("Each distinct payer, plan and plan_type among the negotiated rows of "
                   "drugs/hospital-drug-ratios.jsonl, mapped to a public enrollment group where the name makes "
-                  "the match clear. Matching uses names only. 'clear' means the insurer and line of business "
-                  "are named and a public count exists; 'no_public_enrollment' means the insurer is clear "
-                  "but no public file counts that business; 'unclear' lists names that cannot be placed. "
-                  "Self-pay, charity, unadjusted-charge, Medigap and military lines (ratio plan group "
+                  "the match clear. A match compares names only. It does not identify the people covered by a "
+                  "specific contract. 'clear' links an insurer and a coverage line to a public comparison group. "
+                  "'no_public_enrollment' means these sources have no suitable comparison group. 'unclear' "
+                  "includes filed names without a supported product. HMO or PPO alone does not identify one. "
+                  "Self-pay, charity, unadjusted-charge, Medigap, military, VA and other federal program lines (ratio plan group "
                   "'self_pay_supplemental') get line 'self_pay_supplemental': they are not negotiated plan "
                   "contracts and are left out of negotiated medians."),
         "ratios_sha256": hashlib.sha256(ratios_bytes).hexdigest(),
@@ -707,8 +708,13 @@ def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, origin
         if re.fullmatch(r"[a-z]+ \| [a-z]+", text):
             return unclear("Payer and plan look like one name split in two; not matched")
         return unclear("Name does not identify an insurer")
+    if pid == "blue-plan-out-of-area" and rules.stated_type(payer, plan)[0] is None:
+        # The same words ("HMO/PPO") are unclear under Independence, so another state's Blue plan is no clearer.
+        return unclear("Another state's Blue plan; the filed name does not identify which type of coverage the rate applies to")
     if pid in rules.NO_PUBLIC_ENROLLMENT:
         return no_public(rules.NO_PUBLIC_ENROLLMENT[pid])
+    if line == "other":
+        return unclear("The filed name does not identify which type of coverage the rate applies to")
     if pid == "blue-plan-unspecified":
         return unclear("Blue Cross or Blue Shield plan not otherwise identified (often out-of-area BlueCard)")
 
@@ -718,6 +724,9 @@ def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, origin
     if line in ("medicare_advantage", "pace"):
         if pid in ("medicare-generic", "pace-other"):
             return unclear("Generic Medicare Advantage or PACE label; insurer not named")
+        if pid == "todays-options":
+            return unclear("Today's Options was a Medicare Advantage private fee-for-service plan (source from about 2007); "
+                           "no enrollment count is matched to it")
         parent = rules.MA_PARENT.get(pid)
         if parent is None:
             return unclear("No Medicare Advantage parent organisation known for this insurer")
@@ -753,6 +762,11 @@ def map_one(payer, plan, ptype, parents, se, cms_plans, pa_comm, nj_comm, origin
             row = cms_plans.get(("PA", name))
             return clear({"source": "medicaid-enrollment", "key": "pa_community_healthchoices:" + name,
                           "statewide_2024": row["total"] if row else None})
+        if pid in rules.PA_BEHAVIORAL_PLAN:
+            name = rules.PA_BEHAVIORAL_PLAN[pid]
+            row = cms_plans.get(("PA", name))
+            return clear({"source": "medicaid-enrollment", "key": "pa_behavioral_healthchoices:" + name,
+                          "county_2024": row["total"] if row else None})
         if state == "PA" and pid in rules.PA_SE_MCO:
             mco = rules.PA_SE_MCO[pid]
             return clear({"source": "medicaid-enrollment", "key": "pa_healthchoices_southeast:" + mco,

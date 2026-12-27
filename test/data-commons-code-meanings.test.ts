@@ -1,11 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { codeMeaningsMapping } from "../src/data/code-meanings";
 import { codeConcept } from "../src/data/commons-code-concepts";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { serveCommonsApi } from "../src/data/commons";
 import worker from "../worker.js";
+
+test("the public price dictionary explains both pooled and excluded plan types", () => {
+  const mapping = codeMeaningsMapping();
+  assert.match(mapping.kinds, /median includes [^.]*negotiated_unknown/);
+  assert.match(mapping.kinds, /grouped rates, negotiated_other also includes plans with no stated type.*negotiated_military \(military, VA and other federal programs\) separately and exclude/);
+});
 
 const body = (value: unknown) => JSON.stringify(value);
 

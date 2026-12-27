@@ -1,6 +1,6 @@
 # Enrollment weights for negotiated drug rates
 
-This folder counts the people behind each payer named in `drugs/hospital-drug-ratios.jsonl`, so negotiated rates can be weighted by enrollment instead of counted once per plan name. It covers the nine Valley Desk counties: Bucks, Chester, Delaware, Montgomery and Philadelphia in Pennsylvania, and Burlington, Camden, Gloucester and Mercer in New Jersey.
+These tables connect filed names in `drugs/hospital-drug-ratios.jsonl` to public enrollment groups. A group count cannot tell us how many people were covered by a specific hospital contract. Several labels may point to the same count. Do not sum their counts or use them as independent weights. It covers the nine Valley Desk counties: Bucks, Chester, Delaware, Montgomery and Philadelphia in Pennsylvania, and Burlington, Camden, Gloucester and Mercer in New Jersey.
 
 ## Files
 
@@ -8,7 +8,7 @@ This folder counts the people behind each payer named in `drugs/hospital-drug-ra
 | --- | --- |
 | `out/ma-enrollment.json` | Medicare Advantage enrollment for December 2026 by county, parent organisation, plan type (HMO, PPO, D-SNP, C-SNP, I-SNP, employer group, PACE) and plan, plus Medicare eligibles and MA penetration by county |
 | `out/medicaid-enrollment.json` | Pennsylvania HealthChoices Southeast by MCO and county (October 2026), Community HealthChoices and LIFE by county (July to September 2026), NJ FamilyCare by county and eligibility group (November 2026), and CMS plan-level counts for both states (July 2024) |
-| `out/payer-map.json` | Each of the 957 payer, plan and plan type names in the negotiated ratio rows, mapped to an enrollment group, or marked `no_public_enrollment` or `unclear` with a reason. It also holds the public commercial market data |
+| `out/payer-map.json` | Each distinct named combination of payer, plan and plan type in the negotiated ratio rows, mapped to an enrollment group, or marked `no_public_enrollment` or `unclear` with a reason. It also holds the public commercial market data |
 | `sources.json` | The 11 pinned downloads: URL, path, bytes, SHA-256, publisher, period and licence basis |
 | `build_enrollment.py`, `payer_rules.py`, `xlsx_rows.py` | The build, the name rules and a small standard-library `.xlsx` reader |
 | `test_enrollment.py` | Unit tests for the parsers, the arithmetic checks and the name rules |
@@ -48,8 +48,15 @@ Only counts, names and percentages are reused. No CPT or other AMA or AHA text a
 - **NJ FamilyCare and CHC.** Rows must add to their totals. The three NJ eligibility groups must add to the statewide total on page 1. CHC county rows must add to the grand total.
 - **Payer names.** Matching uses names only.
   - The payer name decides the insurer first. The plan name is used only when the payer name is generic, or when it marks workers' compensation or a transplant network.
-  - A line in the ratio file's `self_pay_supplemental` plan group (self-pay, Medigap, military) is the line `self_pay_supplemental`, whatever the insurer.
-  - Otherwise the line of business comes from words in the names: Medicare words first, then commercial, then Medicaid. Otherwise the ratio file's `plan_type` decides.
+  - A line in the ratio file's `self_pay_supplemental` plan group (self-pay, Medigap, military, VA and other federal programs) is the line `self_pay_supplemental`, whatever the insurer.
+  - Medicare, commercial and Medicaid terms supply evidence for the coverage line. The ratio file can also identify Medicare or Medicaid. Its residual group alone cannot establish commercial coverage. A brand, HMO or PPO alone does not distinguish [Medicare Advantage](https://www.medicare.gov/health-drug-plans/health-plans/your-health-plan-options/PPO) from [Marketplace coverage](https://www.healthcare.gov/choose-a-plan/plan-types/).
+  - A filed plan can identify a [specialty network](https://cignalifesource.com/public/cignalifesource/cigna-lifesource-transplant-network), workers’ compensation, auto coverage or a [rental network](https://docushare-web.apps.external.pioneer.humana.com/Marketing/docushare-app?file=5028868#page=4). These have no matching public enrollment. The payer directory and this product crosswalk answer different questions.
+  - Keep the original payer and plan spelling. The Health Partners label “All plan types” does not support a Medicaid assignment. Inspira Life’s “Commercial” and Jefferson Health Partners’ misspelled “Commerical” are commercial, because the plan says so. [HealthSpring](https://www.hcsc.com/newsroom/news-releases/2026/completes-rebranding-supplement-plans-healthspring) also sells supplement plans. VA CCN and VACCN identify [VA Community Care](https://www.uhcprovider.com/content/dam/provider/docs/public/resources/edi/Payer-List-UHC-Affiliates-Strategic-Alliances.pdf#page=2). An [embassy arrangement](https://www.pennmedicine.org/global-medicine/financial-information) cannot be attributed to UnitedHealthcare from the word “United” in a country name.
+  - The same plan words get the same group whichever Blue plan is named. “INDEPENDENCE BLUE CROSS HMO/PPO” states no type of coverage, so it is unknown under all 51 Blue Cross and Blue Shield spellings.
+  - Words for the same type of coverage count the same. PPACA is the Affordable Care Act, so it is commercial like ACA, exchange and QHP. “Indem_Trad”, “Trad Indemnity” and “Traditional” all mean indemnity. Horizon’s “State Benefit Plan” is New Jersey’s State Health Benefits Program (SHBP). A brand or network type alone (Omnia, HMO, Local Plus) still states nothing.
+  - Today’s Options is Medicare. A provider presentation from about 2007, [archived from HRSA’s site](https://webarchive.library.unt.edu/eot2008/20090114025218/http:/ruralhealth.hrsa.gov/RHC/TodaysOptions.htm), describes a Medicare Advantage private fee-for-service plan offered by Pyramid Life under a CMS contract. Three other files label it “TODAYS OPTIONS / MEDICARE”. No enrollment count is matched to it.
+  - Community Behavioral Health, also filed as “City of Philadelphia Behavioral Health”, runs Philadelphia’s HealthChoices behavioral health plan. It is Medicaid. Other behavioral health networks are not.
+  - The World Trade Center Health Program is federal and stays with military and VA rates.
   - A name is `clear` when both the insurer and the line are named and a public count exists for them in the region. Medicaid names also need the state to be clear.
   - `line_differs_from_ratios` flags names where this line's plan group disagrees with the ratio file's `plan_group`.
 
@@ -106,24 +113,19 @@ By plan type: HMO 179,978, PPO 125,689, employer group PPO 103,579, D-SNP 105,23
   - Individual market: 534,623 members. Horizon has 246,495, Oscar 147,985 and AmeriHealth 128,668.
   - Small employer market: 156,510 covered lives. Horizon has 99,127, Oxford (UnitedHealthcare) 40,082 and AmeriHealth 17,301.
 
-**Payer map (113-drug ratio file, December 16):** The ratio file has 141,745 negotiated rows under 966 names.
+### December 27 review of the 647-code panel
 
-| Status | Rows | Share of rows | Names |
+The 77 files contain 152,591 named negotiated rows across 956 payer and plan pairs. The 22,813 additional grouped rows have no named-plan mapping.
+
+| Status | Named rows | Share of named rows | Payer and plan pairs |
 | --- | ---: | ---: | ---: |
-| `clear` | 94,811 | 66.9% | 614 |
-| `no_public_enrollment` | 40,252 | 28.4% | 304 |
-| `unclear` | 6,682 | 4.7% | 48 |
+| `clear` | 85,298 | 55.90% | 504 |
+| `no_public_enrollment` | 32,213 | 21.11% | 212 |
+| `unclear` | 35,080 | 22.99% | 240 |
 
-`no_public_enrollment` covers names such as rental networks, TRICARE and VA, workers' compensation, CHIP, and Aetna or Cigna commercial business. The `unclear` names include:
-- generic labels such as "Managed Medicare Other";
-- out-of-area or unnamed Blue plans;
-- UnitedHealthcare and Aetna Medicaid names that do not say which state;
-- names split across the payer and plan fields, such as "Health" and "Partners";
-- unknown names such as St Agnes, Sunrise and Vibra.
+Of the unclear rows, 28,599 lack a supported type of coverage. The rest identify a type but leave another question open, such as which insurer or state. The 29 named pairs in `self_pay_supplemental` account for 4,728 rows outside negotiated medians. All 956 final pairs agree with their ratio groups.
 
-**Self-pay, Medigap and military lines.** The ratio file's `plan_type` separates `military` (TRICARE, CHAMPUS, the US Family Health Plan, VA programs), `supplement` (Medigap) and `self_pay` (self-pay, charity care, undiscounted "Not Adjusted" charges), and its `plan_group` puts all three in `self_pay_supplemental`. Those 27 names (3,997 rows) get the line `self_pay_supplemental` and the status `no_public_enrollment`, whoever runs the network: United Healthcare's VA CCN and VA Community Care lines are no longer read as commercial. They are not negotiated plan contracts and are left out of negotiated medians. Each name also carries `ratios_plan_group`.
-
-29 names fall in a different plan group from the ratio file's (`line_differs_from_ratios`). For example, eleven Pennsylvania Health and Wellness commercial and exchange names are labelled Medicaid there. They are Ambetter exchange plans.
+After reviewing the input names, run `python3 -B plan_group_corrections.py` inside this folder. This writes the rules used for both passes of the [price build](../../expansion/README.md). Rebuild the base and expanded files from their pinned inputs. Regenerate this map and the insurer labels. Require no further change to the correction table on the next pass. The December 27 table contains 273 entries.
 
 Key figures were checked by a second, independent read of the raw files:
 - An awk pass over the extracted CMS CSVs, covering the MA totals, the parent totals, the suppressed cells and the eligibles.
@@ -139,5 +141,5 @@ Key figures were checked by a second, independent read of the raw files:
 - **Mapping limits.**
   - MA parent names follow CMS's December 2026 parent field. For example, Cigna's MA plans report Health Care Service Corporation, and Keystone First VIP Choice reports Independence Health Group.
   - Mapping does not know which state the hospital is in, because price files carry no state.
-  - Behavioural-health carve-outs and CHIP are listed but not weighted.
+  - Behavioral health plans and CHIP are listed but not weighted, except Community Behavioral Health, which uses its July 2024 CMS count.
 - **Retrieval date.** The downloads are recorded as retrieved on 2026-12-15, as the workflow requires. They finished just after midnight local time, early on 2026-12-16.

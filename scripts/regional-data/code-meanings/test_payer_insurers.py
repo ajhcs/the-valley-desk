@@ -18,6 +18,16 @@ class PayerInsurersTest(unittest.TestCase):
         self.assertEqual(built["Health Net" + p.KEY + "Health Net"], ["", "c"])
         self.assertEqual(built["ALIGN SENIOR CARE" + p.KEY + "ALLY ALIGN HEALTH"], ["Align Senior Care", "i"])
 
+    def test_embassy_is_an_international_group(self):
+        name = "PGM - Embassy of the United Emirates/IPC"
+        self.assertEqual(p.build()["names"][name + p.KEY + name], ["International patients", "g"])
+
+    def test_federal_programs_and_the_city_plan(self):
+        built = p.build()["names"]
+        self.assertEqual(built["WTC Health Program" + p.KEY + "Government"], ["Military, VA and other federal programs", "g"])
+        for name in ("Community Behavioral Health", "City of Philadelphia Behavioral Health"):
+            self.assertEqual(built[name + p.KEY + name], ["Community Behavioral Health", "i"])
+
     def test_the_three_blue_payers_stay_three(self):
         built = p.build()["names"]
         shown = {v[0] for v in built.values()}

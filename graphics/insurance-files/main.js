@@ -1,3 +1,4 @@
+import { unavailableSelection } from "../pricing/selection.js";
 import { drugsFor } from "../pricing/lookup.js";
 import { q, createState, h, s, fmt, ready, fail, announce, COUNTIES } from "../shared/page.js";
 import { corner, openSheet, closeSheet, find as findLine, link, mend } from "../shared/corner.js";
@@ -32,8 +33,7 @@ function view() {
   others.sort((a, b) => size[b.band] - size[a.band] || a.band.localeCompare(b.band) || count(b) - count(a) || a.name.localeCompare(b.name));
   /** The insurers that would be in common with this hospital left out. */
   const would = (k) => rows.filter((r) => r.p !== UNCLEAR && can.every((y) => y.ccn === k || B.has(y.ccn, line, r.p)));
-  const inferred = shared.filter(r => can.some(x => B.at(x.ccn, line, r.p).every(entry => entry.inferred)));
-  return { line, four, can, all, rows, shared, inferred, without, others, count, would, blind: [...B.H.values()].filter((x) => !x.reads) };
+  return { line, four, can, all, rows, shared, without, others, count, would, blind: [...B.H.values()].filter((x) => !x.reads) };
 }
 
 /* ---------- the parts that stay ---------- */
@@ -44,10 +44,9 @@ keys.append(legend.el);
 const basis = h("p", { class: "basis" });
 ask.append(basis);
 function classification() {
-  const { shared, inferred, can } = V;
-  const hup = can.find(x => x.ccn === "390111");
-  const counts = inferred.length ? `${shared.length - inferred.length} mapped + ${inferred.length} inferred from plan names (${and(inferred.map(r => r.name))}). ` : "";
-  return counts + (hup ? `HUP names insurers for ${hup.named} of ${hup.drugs} drugs across plan types. The other rows group rates without insurer names. ` : "") + "Network status is unknown.";
+  const hup = V.can.find(x => x.ccn === "390111");
+  return (hup ? `HUP names payers for ${hup.named} of ${hup.drugs} drugs across plan types. ` : "")
+    + "We leave out names that do not establish coverage. Network status is unknown.";
 }
 const sheetOf = new Map(), headOf = new Map(), footOf = new Map(), rowOf = new Map(), px = (v) => `${Math.round(v * 100) / 100}px`;
 const put = (el, o) => { for (const [k, v] of Object.entries(o)) el.style[k] = typeof v === "number" ? px(v) : v; return el; };
@@ -237,7 +236,7 @@ function cite() {
     look && `${look.name}: ${about(look)}.`,
     blind.length && `Not compared: ${blind.map((x) => `${x.name}, ${x.why}`).join("; ")}.`,
     un && `Not counted: ${un} filed ${un === 1 ? "name" : "names"} with the insurer or coverage unclear.`,
-    `${(() => { const some = V.can.filter((x) => x.named < x.drugs); return some.length ? `The data names insurers for ${and(some.map((x) => `${x.named} of ${x.drugs} drugs at ${x.short}`))}. ` : ""; })()}Posted rates do not show which insurers are in network. ${V.all.length} of ${B.H.size} open hospitals in the nine counties around Philadelphia have an insurer’s drug rates in the data. Price files posted by each hospital, collected by the Valley Desk Data Commons, December 24, 2026.`].filter(Boolean).join(" ");
+    `${(() => { const some = V.can.filter((x) => x.named < x.drugs); return some.length ? `The data names payers for ${and(some.map((x) => `${x.named} of ${x.drugs} drugs at ${x.short}`))}. ` : ""; })()}Posted rates do not show which insurers are in network. ${V.all.length} of ${B.H.size} open hospitals in the nine counties around Philadelphia have an insurer’s drug rates in the data. Price files posted by each hospital, collected by the Valley Desk Data Commons, December 24, 2026.`].filter(Boolean).join(" ");
 }
 function explain() {
   const box = (cls) => h("i", { class: cls }), blind = V.four.some((x) => !x.reads), all = away ? `the other ${WORDS[V.can.length - 1]}` : V.can.length === 2 ? "both" : `all ${WORDS[V.can.length] ?? ""}`;
@@ -277,7 +276,7 @@ function makeLists() {
     search: (x) => [x.short, x.ccn, x.systemName, ...x.former, ...x.fs.map((f) => f.name)].join(" "), record: (x) => ({ ids: x.medicare ? [["Medicare number", x.medicare]] : [], facts: [["Insurers with rates", x.reads ? and(B.named(x.ccn, st.line).map(call).sort()) || "none for this coverage" : x.why], ["Insurers named for", readOf(x)], ["Health system", x.systemName || "none recorded"], ["Price files", String(x.fs.length)], ["Files dated", day(x)]], links: fileLinks(x).slice(0, 6), more: V.four.includes(x) || V.four.length >= MOST ? null : h("button", { type: "button", class: "ev-act", onclick: () => add(x) }, "Add to the comparison") }),
     onchoose: () => {}, onpoint: (id) => over(colOf.has(id) ? id : null), where: (id) => colOf.get(id) ?? headOf.get(id) });
   lists.names = list({ name: "Filed names", things: ["filed name", "filed names"], needs: NEED, sort: ["hospital", "up"], columns: [{ id: "name", head: "Name as filed", value: (r) => r.name }, { id: "hospital", head: "Hospital", value: (r) => B.H.get(r.ccn).short, always: true, width: 118 }, { id: "drugs", head: "Drugs", of: "with a rate", value: (r) => r.drugs, always: true }, { id: "date", head: "File dated", unit: "date", value: (r) => fileDate(r) ?? NODATE }, { id: "p", head: "Insurer", value: (r) => call(r.p) }, { id: "plan", head: "Plan as filed", value: (r) => r.plan }],
-    record: (r) => { const x = B.H.get(r.ccn), f = B.fileOf.get(r.files[0]); return { facts: [["Hospital", x.name], ["Coverage", r.inferred ? "Inferred from plan name" : r.p === UNCLEAR ? "Unclear" : "Mapped"], ["Network status", "Unknown"], ["Filed in", r.files.length === 1 ? "1 price file" : `${r.files.length} of ${x.fs.length} price files`], ["File read", f?.checked ? fmt.date(f.checked) : "not recorded"]], links: f?.url ? [["Original price file", f.url]] : [], more: h("div", {}, drugsOf(r), h("p", {}, copyId(r.files[0], "Price file ID"))) }; } });
+    record: (r) => { const x = B.H.get(r.ccn), f = B.fileOf.get(r.files[0]); return { facts: [["Hospital", x.name], ["Coverage", r.p === UNCLEAR ? "Unclear" : "Mapped"], ["Network status", "Unknown"], ["Filed in", r.files.length === 1 ? "1 price file" : `${r.files.length} of ${x.fs.length} price files`], ["File read", f?.checked ? fmt.date(f.checked) : "not recorded"]], links: f?.url ? [["Original price file", f.url]] : [], more: h("div", {}, drugsOf(r), h("p", {}, copyId(r.files[0], "Price file ID"))) }; } });
   for (const t of Object.values(lists)) t.onopen = () => queueMicrotask(noted);
 }
 /** Opening, changing and closing a list are each one step that Back can undo. */
@@ -290,20 +289,37 @@ function fill() {
   lists.insurers.set({ rows: V.rows.filter((x) => x.p !== UNCLEAR).map((x) => ({ ...x, id: x.p, full: insurerName(x.p, st.line) })), chosen: st.insurer && st.insurer !== UNCLEAR ? st.insurer : null, lit: st.out ? { says: `in common without ${B.H.get(ccn(st.out)).short}`, has: (x) => V.would(ccn(st.out)).some((z) => z.p === x.p) } : V.shared.length ? { says: "in common", has: (x) => x.shared } : null, links: [h("span", {}, here)] });
   lists.hospitals.set({ rows, total: hs.length, only: r && !every ? { says: r.p === UNCLEAR ? "hospitals with a name that matches no insurer" : `hospitals with ${r.name} rates`, clear: all } : null, chosen: null, links: [h("span", {}, here)] });
   const inLine = B.rows.filter((x) => x.line === st.line), four = new Set(V.four.map((x) => x.ccn)); lists.names.set({ rows: every ? inLine : inLine.filter((x) => four.has(x.ccn) && (!r || x.p === r.p)), total: inLine.length, only: every ? null : { says: `${r ? `${r.name} at ` : ""}the hospitals compared`, clear: all }, chosen: null, links: [h("span", {}, LINES[st.line])] });
+  taking();
 }
 
 /* ---------- to take away ---------- */
 /** With one insurer's filed names open, the download is what they hold: each drug and its rate. The button says so. */
 const rated = () => state.value.list === "names" && !every && !!st.insurer;
-function taking() { const b = acts?.el.querySelector("[data-act=download]"); if (!b) return; const t = rated() ? "Download the drug rates" : "Download"; b.dataset.tip = t; b.setAttribute("aria-label", t); }
+const selectedNames = () => V.four.flatMap((x) => B.at(x.ccn, st.line, st.insurer) ?? []);
+function taking() {
+  if (!acts || !V) return;
+  const rates = rated(), empty = rates && !selectedNames().length;
+  const label = empty ? "No filed names to download for this insurer at the selected hospitals" :
+    rates ? "Download the drug rates" : "Download the insurer comparison";
+  const corner = acts.el.querySelector("[data-act=download]");
+  const links = [corner, document.querySelector("#graphic-nav .graphic-csv"), lists.names.el.querySelector(".ev-download")];
+  for (const button of links) {
+    if (!button) continue;
+    button.disabled = empty;
+    button.setAttribute("aria-label", label);
+    if (button === corner) button.dataset.tip = label;
+    else button.title = label;
+  }
+}
 const compared = () => { const d = datesOf(V.can); return `Files compared: ${(typeof d === "string" ? d : d.text).replace(/^files /, "")}`; }, CAME = ["Price files posted by each hospital, collected by the Valley Desk Data Commons", "https://thevalleydesk.org/discover/data?view=drug-prices"];
 async function saveRates() {
-  const names = V.four.flatMap((x) => B.at(x.ccn, st.line, st.insurer) ?? []), v = V, l = st.line, p = st.insurer;
+  const names = selectedNames(), v = V, l = st.line, p = st.insurer;
+  if (!names.length) { announce("No filed names for this insurer at the selected hospitals."); return; }
   try {
     const sets = await Promise.all(names.map((r) => drugsFor(r))), rows = names.flatMap((r, i) => sets[i].map((d) => ({ r, d, x: B.H.get(r.ccn) })));
     download({ file: `${p}-${l.replaceAll("_", "-")}-drug-rates`, what: `${insurerName(p, l)}, ${LINES[l]}: posted drug rates by name as filed`, choices: { Insurer: insurerName(p, l), Coverage: LINES[l], "Hospitals compared": and(v.four.map((x) => x.name)) }, dates: compared(), shown: `${rows.length} rows: every drug with a rate under ${names.length} filed ${names.length === 1 ? "name" : "names"}`,
       definitions: ["Rate: the median posted rate for the drug under that name, divided by Medicare’s payment limit. 1 is the limit. Where the name is in several files, the lowest and highest are given.", "Posted rates, not amounts paid, and not a network list."], source: CAME, rows,
-      columns: [{ id: "h", head: "Hospital", value: (o) => o.x.name }, { id: "basis", head: "Classification", value: (o) => o.r.inferred ? "Inferred from plan name" : "Mapped" }, { id: "ccn", head: "Medicare number", value: (o) => o.x.ccn }, { id: "n", head: "Name as filed", value: (o) => o.r.name }, { id: "pl", head: "Plan as filed", value: (o) => o.r.plan }, { id: "c", head: "Drug code", value: (o) => o.d.code }, { id: "d", head: "Drug", value: (o) => o.d.name ?? gap("unreported", "no name on record") }, { id: "lo", head: "Median rate, lowest file", unit: "×", value: (o) => o.d.low }, { id: "hi", head: "Median rate, highest file", unit: "×", value: (o) => o.d.high }, { id: "dt", head: "File date", unit: "date", value: (o) => fileDate(o.r) ?? NODATE }, { id: "f", head: "Price file", value: (o) => o.r.files.map((f) => B.fileOf.get(f)?.url).filter(Boolean).join(" ") || gap("unreported", "none on record") }] });
+      columns: [{ id: "h", head: "Hospital", value: (o) => o.x.name }, { id: "basis", head: "Classification", value: (o) => o.r.p === UNCLEAR ? "Unclear" : "Mapped" }, { id: "ccn", head: "Medicare number", value: (o) => o.x.ccn }, { id: "n", head: "Name as filed", value: (o) => o.r.name }, { id: "pl", head: "Plan as filed", value: (o) => o.r.plan }, { id: "c", head: "Drug code", value: (o) => o.d.code }, { id: "d", head: "Drug", value: (o) => o.d.name ?? gap("unreported", "no name on record") }, { id: "lo", head: "Median rate, lowest file", unit: "×", value: (o) => o.d.low }, { id: "hi", head: "Median rate, highest file", unit: "×", value: (o) => o.d.high }, { id: "dt", head: "File date", unit: "date", value: (o) => fileDate(o.r) ?? NODATE }, { id: "f", head: "Price file", value: (o) => o.r.files.map((f) => B.fileOf.get(f)?.url).filter(Boolean).join(" ") || gap("unreported", "none on record") }] });
   } catch { announce("The rates could not be loaded"); }
 }
 function save() {
@@ -311,25 +327,37 @@ function save() {
   const rows = V.rows.flatMap((r) => [...V.four, ...V.others, ...V.blind.filter((x) => !V.four.includes(x))].map((x) => ({ r, x, names: B.at(x.ccn, st.line, r.p) ?? [] })));
   const dates = V.all.flatMap((x) => [x.first, x.last]).filter(Boolean).sort();
   download({ file: `${st.line.replaceAll("_", "-")}-insurers-in-common`, what: `${LINES[st.line]} insurers with drug rates in hospital price files`, choices: { Coverage: LINES[st.line], "Hospitals compared": and(V.four.map((x) => x.name)), "Evidence": classification(), "In common": V.shared.map((r) => r.name).join("; ") || "none", ...(st.out ? { [`In common without ${B.H.get(ccn(st.out)).name}`]: V.would(ccn(st.out)).map((r) => r.name).join("; ") || "none" } : {}), ...(st.insurer ? { Insurer: call(st.insurer) } : {}) }, dates: [compared(), `Files of all ${V.all.length} hospitals: dated ${fmt.date(dates[0])} to ${fmt.date(dates.at(-1))}; no date for ${V.all.filter((x) => !x.last).length}`], shown: `${rows.length} rows: every insurer at each of ${B.H.size} open hospitals`,
-    definitions: ["Drug rates, yes: the hospital’s price file gives a negotiated drug rate under a name matched to the insurer. It is not a list of who is in network.", "Not found: no rate for a drug is held from this file under a name matched to the insurer. The data names insurers only for the most used drugs at some hospitals; Drugs with insurers named gives how many. Rates for a whole case or a day are not drug rates and are not counted.", "Names whose insurer or coverage is unclear are kept in rows of their own and are not counted.", "Cigna HealthSpring, Clover and Devoted sell only Medicare Advantage, so their names count there where the file states no coverage."], source: CAME, rows,
-    columns: [{ id: "i", head: "Insurer", value: (v) => insurerName(v.r.p, st.line) }, { id: "h", head: "Hospital", value: (v) => v.x.name }, { id: "ccn", head: "Medicare number", value: (v) => v.x.medicare ?? gap("na", "none") }, { id: "co", head: "County", value: (v) => v.x.place }, { id: "in", head: "Compared on the page", value: (v) => (V.four.includes(v.x) ? "yes" : "no") }, { id: "n", head: "Drug rates", value: (v) => (v.names.length ? "yes" : v.x.reads ? "not found" : v.x.why) }, { id: "a", head: "Names as filed", value: (v) => v.names.map((n) => `${n.name} / ${n.plan} (${n.drugs} drugs)`).join("; ") || (v.x.reads ? "not found" : "not named") }, { id: "r", head: "Drugs with insurers named", value: (v) => (v.x.drugs ? readOf(v.x) : v.x.why) }, { id: "d", head: "Latest file date", unit: "date", value: (v) => v.x.last ?? NODATE }, { id: "u", head: "Price file", value: (v) => v.x.fs.map((f) => f.url).filter(Boolean).join(" ") || gap("unreported", "none on record") }] });
+    definitions: ["Drug rates, yes: the hospital’s price file gives a negotiated drug rate under a name matched to the insurer. It is not a list of who is in network.", "Not found: no rate for a drug is held from this file under a name matched to the insurer. The data names insurers only for the most used drugs at some hospitals; Drugs with payer names gives how many. Rates for a whole case or a day are not drug rates and are not counted.", "We leave out names without a supported coverage type. If only the insurer is unclear, we show the filed label separately and do not count it.", "A brand can offer several products. A name alone cannot establish Medicare Advantage coverage."], source: CAME, rows,
+    columns: [{ id: "i", head: "Insurer", value: (v) => insurerName(v.r.p, st.line) }, { id: "h", head: "Hospital", value: (v) => v.x.name }, { id: "ccn", head: "Medicare number", value: (v) => v.x.medicare ?? gap("na", "none") }, { id: "co", head: "County", value: (v) => v.x.place }, { id: "in", head: "Compared on the page", value: (v) => (V.four.includes(v.x) ? "yes" : "no") }, { id: "n", head: "Drug rates", value: (v) => (v.names.length ? "yes" : v.x.reads ? "not found" : v.x.why) }, { id: "a", head: "Names as filed", value: (v) => v.names.map((n) => `${n.name} / ${n.plan} (${n.drugs} drugs)`).join("; ") || (v.x.reads ? "not found" : "not named") }, { id: "r", head: "Drugs with payer names", value: (v) => (v.x.drugs ? readOf(v.x) : v.x.why) }, { id: "d", head: "Latest file date", unit: "date", value: (v) => v.x.last ?? NODATE }, { id: "u", head: "Price file", value: (v) => v.x.fs.map((f) => f.url).filter(Boolean).join(" ") || gap("unreported", "none on record") }] });
 }
 const source = () => ({
   cite: cite(),
   from: [["Price files each hospital posts, read for the ", link("Data Commons drug prices", "https://thevalleydesk.org/discover/data?view=drug-prices"), "."], h("ul", {}, V.four.flatMap((x) => x.fs.slice(0, 1).map((f) => h("li", {}, f.url ? link(x.name, f.url) : x.name, `, ${day(x)}${x.fs.length > 1 ? `, ${x.fs.length} files` : ""}`))))],
-  counted: [`An insurer counts once at a hospital when any of its files gives a drug rate under a name matched to that insurer. ${V.all.length} of ${B.H.size} open hospitals have an insurer’s drug rates in the data; the rest have no price file here, a file that cannot be reused here, or none of these rates. Hospitals are counted by Medicare number; five that have none are counted by site.`, "For the most used drugs the data names each insurer. For the rest it holds one combined rate for each type of plan, so an insurer with rates only for those is missed.", "A card carries the name as filed, with capitals lowered.", "Cigna HealthSpring, Clover and Devoted sell only Medicare Advantage, so their names count there where the file states no coverage.", "Rates for a whole case or a day are not drug rates and are left out, as are rental networks, workers’ compensation, military and elder-care (PACE) plans. A name whose kind of plan the file leaves open, such as Gateway, is shown as unclear."] });
+  counted: [`An insurer counts once at a hospital with a matching drug rate. We exclude rates for military, VA and other federal programs and do not count embassy arrangements as an insurer. ${V.all.length} of ${B.H.size} open hospitals have an insurer’s drug rates in the data; the rest have no price file here, a file that cannot be reused here, or none of these rates. Hospitals are counted by Medicare number; five that have none are counted by site.`, "For the most used drugs the data names each insurer. For the rest it holds one combined rate for each type of plan, so an insurer with rates only for those is missed.", "A card carries the name as filed, with capitals lowered.", "A brand can offer several products. A name alone cannot establish Medicare Advantage coverage.", "Rates for a whole case or a day are not drug rates and are left out, as are rental networks, workers’ compensation, military and elder-care (PACE) plans. An HMO or PPO label alone does not tell us the type of coverage. Here we can show a filed name even if its state is unclear. The insurer price filter also requires a usable mapping or a known product without public enrollment."] });
 
 /* ---------- opening ---------- */
-try {
+function missing(v) {
+  if (!v.insurer) return false;
+  return !Object.hasOwn(LINES, v.line) || !B.rows.some(r => r.line === v.line && r.p === v.insurer);
+}
+
+async function start() {
   const [filed, hospitals, files] = await Promise.all([q("filed"), q("hospitals"), q("files"), ...["400", "600"].map((w) => document.fonts.load(`${w} 16px "IBM Plex Sans"`))]);
-  B = build(filed, hospitals, files); makeLists();
+  B = build(filed, hospitals, files);
+  if (missing(state.value)) return unavailableSelection(
+    "No filed name in this review supports the requested insurer and coverage together. This does not establish whether a hospital accepts a plan.",
+    "Compare all insurers for these hospitals",
+    { insurer: null, line: Object.hasOwn(LINES, state.value.line) ? state.value.line : null },
+  );
+  makeLists();
   acts = corner({ reset: () => { for (const t of Object.values(lists)) if (t.isOpen) t.close(); state.reset(); }, source, download: save, list: [lists.insurers, lists.hospitals, lists.names] });
   app.append(title, ask, sheets, others, field, heads, plus, foot, keys, acts.el);
   mend(state, (v) => { const hs = [...new Set(v.hospitals)].filter((id) => B.H.has(ccn(id))).slice(0, MOST), l = v.line in LINES ? v.line : HOME.line, good = hs.length >= LEAST ? hs : HOME.hospitals; return { hospitals: good, line: l, insurer: v.insurer === UNCLEAR || B.insurers(l).includes(v.insurer) ? v.insurer : "", look: B.H.get(ccn(v.look))?.reads && !good.includes(v.look) ? v.look : "", list: v.list in lists ? v.list : "" }; });
   mend(state, (v) => ({ ...v, all: v.all || v.look ? "1" : "", out: v.hospitals.includes(v.out) && v.hospitals.filter((id) => B.H.get(ccn(id)).reads).length > 2 && B.H.get(ccn(v.out)).reads && !v.insurer ? v.out : "" }));
   st = state.value; draw(false); fill(); acts.changed(!state.isDefault());
-  state.subscribe((v, changed) => { st = v; acts.changed(!state.isDefault()); taking(); if (changed?.length === 1 && changed[0] === "list") return; every = false; draw(); fill(); const l = v.list; if (!changed) { for (const [k, t] of Object.entries(lists)) if (t.isOpen && k !== l) t.close(); if (l && !lists[l].isOpen) lists[l].open(acts.list, { quiet: true }); } });
+  state.subscribe((v, changed) => { if (!changed && missing(v)) return location.reload(); st = v; acts.changed(!state.isDefault()); if (changed?.length === 1 && changed[0] === "list") return taking(); every = false; draw(); fill(); const l = v.list; if (!changed) { for (const [k, t] of Object.entries(lists)) if (t.isOpen && k !== l) t.close(); if (l && !lists[l].isOpen) lists[l].open(acts.list, { quiet: true }); } });
   let size = `${app.clientWidth}x${innerHeight}`; const fit = () => { const now = `${app.clientWidth}x${innerHeight}`; if (now !== size) { size = now; draw(false); } }; addEventListener("resize", fit); new ResizeObserver(fit).observe(app);
   if (st.list) lists[st.list].open(acts.list, { quiet: true }); taking();
   ready();
-} catch (e) { fail(e); }
+}
+try { await start(); } catch (e) { fail(e); }

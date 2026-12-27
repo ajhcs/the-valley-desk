@@ -28,7 +28,7 @@ def build(ratio_lines, price_files):
                                 "publishers": len({publisher[files[i]] for i in range(len(files)) if m >> i & 1}),
                                 "mask": format(m, "x")} for drug, m in sorted(drugs.items())}
     return {"about": "Which price files list a negotiated rate for each drug, by plan group ('all' = any plan "
-                     "group except self-pay, Medigap and military). mask: hexadecimal bit i = files[i]. The drugs "
+                     "group except self-pay, Medigap, military, VA and other federal programs). mask: hexadecimal bit i = files[i]. The drugs "
                      "two or more files share are the AND of their masks.",
             "files": files, "groups": groups}
 

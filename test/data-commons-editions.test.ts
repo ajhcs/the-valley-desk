@@ -231,7 +231,17 @@ test("all 57 opening comparisons agree across the catalog, reader and source pag
         pathname(graphic.manifest), pathname(graphic.data), pathname(graphic.api)]) {
         assert.ok(visible.includes(html(value)), graphic.id + " " + value);
       }
-      assert.equal(body.includes('src="/graphic-assets/2026-12-24/' + graphic.id + '.js"'), !suffix, graphic.id);
+      const reviewed = ["drug-prices", "insurance-files", "system-prices"].includes(graphic.id);
+      const query = reviewed ? "?review=2026-12-27" : "";
+      assert.equal(body.includes('src="/graphic-assets/2026-12-24/' + graphic.id + '.js' + query + '"'), !suffix, graphic.id);
+      if (reviewed) {
+        assert.ok(graphic.manifest.endsWith("/manifest-review-2026-12-27.json"));
+        assert.ok(graphic.data.endsWith("/edition-review-2026-12-27.json"));
+        assert.equal(body.includes('rel="preload" href="' + pathname(graphic.data) + '"'), !suffix);
+        if (suffix) for (const part of ["edition", "plans"]) for (const history of ["original", "review-2026-12-26"]) {
+          assert.ok(visible.includes("/" + part + "-" + history + ".json"));
+        }
+      }
     }
   }
 });
@@ -246,6 +256,31 @@ test("in-memory production manifests account for every public resource, checksum
     const path = pathname(graphic.manifest);
     const manifest = JSON.parse(files.get(path)!);
     resources.delete(path);
+    if (manifest.reviewed) {
+      const alias = path.replace("-review-" + manifest.reviewed, "");
+      assert.equal(files.get(alias), files.get(path));
+      resources.delete(alias);
+      for (const item of manifest.aliases) {
+        assert.ok(manifest.history.some((f: any) => f.path === item.target));
+        assert.equal(files.get(item.path), files.get(item.target));
+        // A page opened before the review asks for the plain path. Its bytes never change.
+        const slug = item.path.split("/").at(-2);
+        assert.equal(files.get(item.path), readFileSync("graphics/" + slug + "/edition.json", "utf8"));
+        resources.delete(item.path);
+      }
+      const { changes } = manifest;
+      assert.equal(sha(files.get(changes.path)!), changes.sha256);
+      assert.equal(Buffer.byteLength(files.get(changes.path)!), changes.bytes);
+      resources.delete(changes.path);
+    }
+    for (const item of manifest.history ?? []) {
+      const previous = files.get(item.path)!;
+      assert.equal(sha(previous), item.sha256);
+      assert.equal(Buffer.byteLength(previous), item.bytes);
+      assert.equal(JSON.parse(previous).query_sha256, item.query_sha256);
+      assert.ok(!manifest.files.some((f: any) => f.path === item.path));
+      resources.delete(item.path);
+    }
     assert.equal(manifest.graphic, graphic.id);
     assert.equal(manifest.edition, graphic.edition);
     assert.ok(manifest.files.some((file: any) => file.path === pathname(graphic.data)), path);
@@ -326,7 +361,8 @@ test("corrections preserve the edition and identify the source on the affected g
     corrections.parse(g.correction);
     assert.deepEqual((await json(g.api)).correction, g.correction);
     const { date, note, sources } = g.correction;
-    assert.equal(date, "2026-12-26");
+    const priceUpdate = ["drug-prices", "system-prices", "insurance-files", "billing-codes"].includes(g.id);
+    assert.equal(date, priceUpdate ? "2026-12-27" : "2026-12-26");
     assert.equal(g.edition, "2026-12-24");
     const [entry] = findEditions(origin, { kind: "graphic", id: g.id, edition: g.edition });
     assert.ok("correction" in entry);
@@ -361,12 +397,24 @@ test("corrections preserve the edition and identify the source on the affected g
         pages: [1, 3], url: "https://www.pa.gov/content/dam/copapwp-pagov/en/health/documents/topics/documents/opioids/OverdoseDataTechnicalNotes.pdf",
       }]);
     } else {
-      assert.match(note, /March 31, 2026/);
-      assert.deepEqual(sources.map((s: any) => s.ccn),
+      if (priceUpdate) {
+        assert.equal(g.correction.previous.length, 1);
+        assert.equal(g.correction.previous[0].date, "2026-12-26");
+        assert.match(note, g.id === "billing-codes" ? /listed code.*75 lists/ : /VA Community Care/);
+        const proof = g.id === "billing-codes" ? "billing-codes/edition.json" : "pricing/review.json";
+        assert.equal(sources[0].sha256, sha(readFileSync("graphics/" + proof)));
+        if (g.id === "system-prices") {
+          assert.match(g.opening_answer, /382.*200.*182.*191 each/);
+          assert.match(note, /31 of 382.*227 to 200.*155 to 182/);
+        }
+      }
+      const lawrence = priceUpdate ? g.correction.previous[0] : g.correction;
+      assert.match(lawrence.note, /March 31, 2026/);
+      assert.deepEqual(lawrence.sources.map((s: any) => s.ccn),
         ["drug-prices", "system-prices"].includes(g.id) ? ["313027", "393309"] : ["313027"]);
-      assert.equal(sources[0].updated, "2026-03-31");
-      assert.equal(sources[0].checked_on, "2026-12-02");
-      for (const source of sources) assert.match(source.sha256, /^[a-f0-9]{64}$/);
+      assert.equal(lawrence.sources[0].updated, "2026-03-31");
+      assert.equal(lawrence.sources[0].checked_on, "2026-12-02");
+      for (const source of lawrence.sources) assert.match(source.sha256, /^[a-f0-9]{64}$/);
     }
     const href = 'href="' + pathname(g.url) + '/data#correction"';
     assert.ok(index.includes(href));
@@ -378,6 +426,10 @@ test("corrections preserve the edition and identify the source on the affected g
       for (const source of sources) if (source.locator) assert.ok(view.includes(html(source.locator)));
       assert.ok(view.includes('id="correction"') && view.includes(html(note)));
       assert.match(view, /Corrected December 26, 2026/);
+      if (priceUpdate) {
+        assert.match(view, /Corrected December 27, 2026.*Corrected December 26, 2026/s);
+        assert.ok(view.includes(html(g.correction.previous[0].note)));
+      }
       if (overdoses.includes(g.id)) assert.match(view, /technical notes, pages 1 and 3<\/a>/);
       for (const source of sources) assert.ok(view.includes('href="' + html(source.url) + '"'));
     }

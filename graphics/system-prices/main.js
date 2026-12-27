@@ -1,3 +1,4 @@
+import { counted, unstated } from "./notes.js";
 import { createState, h, s, fmt, ready, fail, announce } from "../shared/page.js";
 import { corner, openSheet, closeSheet, sheetOpen, find, mend, link } from "../shared/corner.js";
 import { list, download, unavailable, gap } from "../shared/evidence.js";
@@ -52,8 +53,12 @@ function heading(p, all) {
 /** Two small pictures lead on from this one, each drawn as it will look: the other kind of price, and every other system. */
 const way = (id, said, art, head, ...under) => h("button", { type: "button", class: "d-way", id, "aria-label": said }, art, h("span", {}, h("b", {}, head), h("span", {}, ...under)));
 const lowers = (t, a, b) => [h("b", { class: "d-ca" }, n0(t.lowA)), ` lower at ${tiny(plain(a))}, `, h("b", { class: "d-cb" }, n0(t.lowB)), ` at ${tiny(plain(b))}`];
+function compareKind(kind) {
+  if (kind === "commercial") return "pooled";
+  return kind === "pooled" || kind === "list" ? "commercial" : "list";
+}
 function flip() {
-  const v = V(), k = v.kind === "list" ? "commercial" : "list", t = pair(v.a, v.b, k); if (t.n < FEW) return "";
+  const v = V(), k = compareKind(v.kind), t = pair(v.a, v.b, k); if (t.n < FEW) return "";
   const el = way("flip", `By ${KINDS[k].word}: ${t.lowA} drugs lower at ${plain(v.a)}, ${t.lowB} at ${plain(v.b)}`, small([{ t, y: 15, r: 13 }], 104, 30), `By ${KINDS[k].word}`, ...lowers(t, v.a, v.b)); el.addEventListener("click", () => state.set({ kind: k, only: "" })); return el;
 }
 function turn(all) {
@@ -267,15 +272,15 @@ const full = () => { const v = V(), A = plain(v.a), B = plain(v.b), d = columns(
 const GROUP = { A: () => `lower at ${everyOf(V().a, "every", "them")}`, B: () => `lower at ${everyOf(V().b, "every", "them")}`, dep: () => "that depend on the hospital", lowA: (a) => `lower at ${a}`, lowB: (a, b) => `lower at ${b}`, same: () => "the same at both" };
 const filterSays = () => { const v = V(); return [v.only && GROUP[v.only](plain(v.a), plain(v.b)), v.cut > 1 && `${v.cut}× or more apart`].filter(Boolean).join(", "); };
 function record(r) {
-  const v = V(), k = KINDS[v.kind], fact = (o) => (o?.at ?? []).map((q) => [q.l.name, k.mid ? `${usd(q.v, r.id)}, ${q.n} ${q.n === 1 ? "plan" : "plans"}` : usd(q.v, r.id)]), files = [...(r.a?.at ?? []), ...(r.b?.at ?? [])].map((q) => q.l), out = h("div", { class: "d-plans" });
+  const v = V(), k = KINDS[v.kind], fact = (o) => (o?.at ?? []).map((q) => [q.l.name, k.mid ? `${usd(q.v, r.id)}, ${q.n} ${q.n === 1 ? "rate row" : "rate rows"}` : usd(q.v, r.id)]), files = [...(r.a?.at ?? []), ...(r.b?.at ?? [])].map((q) => q.l), out = h("div", { class: "d-plans" });
   if (k.mid) out.append(h("button", { type: "button", class: "ev-act", onclick: async (e) => { e.target.disabled = true; let got;
     try { got = await plansOf(r.id, v.kind, files.map((l) => l.file)); }
     catch {
       e.target.disabled = false;
-      e.target.textContent = "Plan details unavailable. Try again";
+      e.target.textContent = "Rate details unavailable. Try again";
       return;
     }
-    out.replaceChildren(h("table", {}, h("caption", {}, `${n0(got.length)} plan rates, $ for ${r.drug.unit}`), h("tbody", {}, got.map((p) => h("tr", {}, h("th", { scope: "row" }, p.plan && p.plan !== p.payer ? `${p.payer}, ${p.plan}` : p.payer ?? "Plan not named"), h("td", {}, lists.get(p.file).name), h("td", {}, usd(p.usd * r.drug.k, r.id))))))); table.fit(); } }, "Every plan’s rate"));
+    out.replaceChildren(h("table", {}, h("caption", {}, `${n0(got.length)} rate ${got.length === 1 ? "row" : "rows"}, $ for ${r.drug.unit}`), h("tbody", {}, got.map((p) => h("tr", {}, h("th", { scope: "row" }, p.payer === "Aggregate of reported contracts" ? `${p.plan}, median of ${n0(p.amounts)} posted ${p.amounts === 1 ? "amount" : "amounts"}` : p.plan && p.plan !== p.payer ? `${p.payer}, ${p.plan}` : p.payer ?? "Plan not named"), h("td", {}, lists.get(p.file).name), h("td", {}, usd(p.usd * r.drug.k, r.id))))))); table.fit(); } }, "See reported rates"));
   return { ids: [["Billing code", r.id]], facts: [...fact(r.a), ...fact(r.b), ...(r.drug.medicare ? [["Medicare’s limit, Oct 2026", usd(r.drug.medicare, r.id)]] : [])], links: files.filter((l) => l.url).map((l) => [`${l.name} price list`, l.url]), more: out };
 }
 function fill() {
@@ -289,19 +294,19 @@ const long = (d) => new Date(`${d}T00:00Z`).toLocaleDateString("en-US", { timeZo
 const unsure = (k) => (S(k).hand ? ` The amount a price buys in ${own(plain(k))} lists was checked by hand${S(k).byHand < S(k).hospitals ? ` at ${S(k).byHand} of ${S(k).hospitals} hospitals` : ""}.` : S(k).sure ? "" : ` The amount a price buys in ${own(plain(k))} lists is not confirmed.`), partial = (k) => (S(k).hospitals < S(k).of ? ` ${plain(k)} is ${S(k).hospitals} of its ${S(k).of} hospitals with a price list; the amount a price buys is not confirmed at the others${whole(k)}.` : "");
 const whole = (k) => { const v = V(), w = S(k).whole, o = w && pair(k === v.a ? w : v.a, k === v.b ? w : v.b, v.kind); return o && o.n >= FEW ? `, and with all ${S(w).hospitals} counted the figures would be ${o.lowA} and ${o.lowB} of ${o.n}` : ""; };
 /** The other kind of price in one sentence, so that one citation answers both. */
-function besides() { const v = V(), k = v.kind === "list" ? "commercial" : "list", t = pair(v.a, v.b, k); return v.cut > 1 || t.n < FEW ? "" : ` By ${KINDS[k].word}, ${plain(v.a)} was lower for ${t.lowA} and ${plain(v.b)} for ${t.lowB} of ${t.n}.`; }
+function besides() { const v = V(), k = compareKind(v.kind), t = pair(v.a, v.b, k); return v.cut > 1 || t.n < FEW ? "" : ` By ${KINDS[k].word}, ${plain(v.a)} was lower for ${t.lowA} and ${plain(v.b)} for ${t.lowB} of ${t.n}.`; }
 function cite() {
   const v = V(), k = KINDS[v.kind], end = `Posted prices, not amounts paid. Source: hospitals’ price transparency files, collected by The Valley Desk, December 24, 2026.`;
   if (v.view === "all") { const { good } = against(); return `${k.word[0].toUpperCase()}${k.word.slice(1)} for the same drugs, ${S(v.a).full} against other systems in the Philadelphia area: ${good.map((o) => `${name(o.x.key)}, lower at ${plain(v.a)} for ${o.p.lowA} and at the other for ${o.p.lowB} of ${o.p.n}${o.x.sure ? "" : " (amount a price buys not confirmed)"}`).join("; ")}. Lists dated ${span([v.a, ...good.map((o) => o.x.key)])}. ${end}`; }
   const p = pair(v.a, v.b, v.kind), t = tally(rows.filter((r) => past(r, v.cut))), A = plain(v.a), B = plain(v.b), m = (x) => (S(x).hospitals > 1 ? `the median among ${plain(x)} hospitals reporting that drug` : plain(x)); if (p.n < FEW) return `${k.word[0].toUpperCase()}${k.word.slice(1)} at ${A} and ${B} cannot be compared: ${p.n} drugs in common.`;
-  return `Of ${p.n} drugs with ${k.word} posted by both ${S(v.a).full} and ${S(v.b).full} in the Philadelphia area, ${v.cut > 1 ? `the price at ${m(v.b)} was at least ${v.cut} times that at ${m(v.a)} for ${t.lowA}, and the reverse for ${t.lowB}` : `the price was lower at ${m(v.a)} for ${t.lowA} and at ${m(v.b)} for ${t.lowB}`}${t.same ? `, and the same for ${t.same}` : ""}.${single(v.a) && single(v.b) ? "" : ` ${v.cut > 1 ? "Of these, it" : "It"} was lower at ${everyOf(v.a, "every", "the drug")} than at ${single(v.b) ? B : `any ${B} hospital`} for ${t.A}, the reverse for ${t.B}, and depended on the hospital for ${t.dep}.`}${besides()}${k.mid ? " A hospital’s price is the median across its plans." : ""}${partial(v.a)}${partial(v.b)}${unsure(v.a)}${unsure(v.b)} Lists dated ${span([v.a, v.b])}. ${end}`;
+  return `Of ${p.n} drugs with ${k.word} posted by both ${S(v.a).full} and ${S(v.b).full} in the Philadelphia area, ${v.cut > 1 ? `the price at ${m(v.b)} was at least ${v.cut} times that at ${m(v.a)} for ${t.lowA}, and the reverse for ${t.lowB}` : `the price was lower at ${m(v.a)} for ${t.lowA} and at ${m(v.b)} for ${t.lowB}`}${t.same ? `, and the same for ${t.same}` : ""}.${single(v.a) && single(v.b) ? "" : ` ${v.cut > 1 ? "Of these, it" : "It"} was lower at ${everyOf(v.a, "every", "the drug")} than at ${single(v.b) ? B : `any ${B} hospital`} for ${t.A}, the reverse for ${t.B}, and depended on the hospital for ${t.dep}.`}${besides()}${k.mid ? " A hospital’s price is the median across the applicable rate rows. A row can cover several plans." : ""}${partial(v.a)}${partial(v.b)}${unsure(v.a)}${unsure(v.b)} Lists dated ${span([v.a, v.b])}. ${end}`;
 }
 const dot = (c) => s("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" }, s("circle", { cx: 7, cy: 7, r: 5.4, class: c }));
 const source = () => { const v = V(), k = KINDS[v.kind]; return { cite: cite(), from: [["Hospitals’ own price files, linked by name under each count of hospitals and in each drug’s record."], [link("Medicare Part B drug limits", "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files"), ", October 2026"]],
-  counted: [`A hospital’s price is ${k.says}. A system’s is the median of its hospitals; campuses under one Medicare number are one hospital there.`, `${k.mid ? "Hospitals list different plans, so a median can differ where each plan pays the same. " : ""}Prices are dollars for one billing amount. Values under 0.25 or over 40 times Medicare’s limit were left out as likely errors in the amount.`, "Not confirmed: the file does not settle whether a price is for a billing unit, a vial or a package. Checked by hand: the file does not say, and a check of a few of its drugs read per billing unit. Lists with under 20 drugs are left out. Penn Princeton stands outside the nine counties."],
+  counted: counted(v, k),
   marks: [{ mark: dot("d-kf"), text: "One drug, lower at every hospital of the system in that color that posts it" }, { mark: dot("d-kh"), text: "One drug, lower at that system’s median, but not at every hospital" }, { mark: dot("d-ks"), text: "One drug, the same median price" }] }; };
 function save() {
-  const v = V(), k = KINDS[v.kind], common = { snapshot: "December 24, 2026", source: ["Hospital price transparency files, collected by The Valley Desk", location.href], definitions: [`Price: ${k.says}; a system’s is the median among hospitals reporting that drug`, "Posted prices, not amounts paid", cite()] };
+  const v = V(), k = KINDS[v.kind], common = { snapshot: "December 24, 2026", source: ["Hospital price transparency files, collected by The Valley Desk", location.href], definitions: [`Price: ${k.says}; a system’s is the median among hospitals reporting that drug`, "Rates are posted amounts. A row can cover several plans. Negotiated rates exclude military, VA and other federal programs, Medigap, charity and self-pay amounts.", unstated(v), cite()].filter(Boolean) };
   if (v.view === "all") return download({ ...common, file: `drug-prices-${v.a}-every-system-${v.kind}`, what: `Drugs with the lower price, ${S(v.a).full} against each other system`, choices: { Price: k.word }, shown: others.says, dates: span([...systems.keys()]), columns: sysCols(), rows: others.rows });
   download({ ...common, file: `drug-prices-${v.a}-${v.b}-${v.kind}`, what: `${k.word} for the same drugs at ${S(v.a).full} and ${S(v.b).full}`, choices: { Price: k.word, "How far apart": cutWord(v.cut), ...(v.only ? { Showing: filterSays() } : {}), Hospitals: [...S(v.a).lists, ...S(v.b).lists].map((l) => `${l.full} (${l.date ?? "undated"})`).join("; ") }, shown: table.says, dates: span([v.a, v.b]), columns: full(), rows: table.rows });
 }

@@ -136,9 +136,9 @@ Each drug lists its `billing_codes`. `drug_set.py` checks every replacement agai
 
 A ratio is the amount per HCPCS billing unit divided by Medicare's Part B payment limit for that unit. The limit comes from the quarter in force on the file's reported update date; undated files use the quarter in force on December 15, 2026. A code with no limit in that quarter gets no ratio. Earlier limits are never carried forward.
 - For most drugs the limit is 106% of ASP.
-- For the five vaccines it is 95% of AWP, marked `limit_basis: awp`.
+- The source files mark an AWP (average wholesale price) basis in the Vaccine AWP% or Blood AWP% field. We label both `limit_basis: awp` and use the published payment limit for that quarter. The basis alone does not identify the product or the percentage.
 
-Read 1.0 as "what Medicare pays". For ASP-based limits, 0.94 is ASP itself, and 0.73 is ASP minus 22.5%, Medicare's 2018–2022 rate for drugs bought through 340B. These reference lines are in `summary.json`.
+A ratio of 1.0 is the published Medicare limit. A posted rate cannot establish a payment. For ASP-based limits, 0.94 is ASP itself, and 0.73 is ASP minus 22.5%, Medicare's 2018–2022 rate for drugs bought through 340B. These reference lines are in `summary.json`.
 
 Converting an amount to billing units is the hard part. Hospitals state a drug quantity, but they use it in different ways, sometimes within one row. For example, Penn Medicine lists carfilzomib 60 mg at $13,626 gross for the vial, while its fee-schedule rates on the same row ($60.29) are per milligram. Temple lists a 100-unit Botox vial as "1 UN" at the vial price. So each amount chooses its own divisor:
 
@@ -159,17 +159,14 @@ Converting an amount to billing units is the hard part. Hospitals state a drug q
 
 Ratios outside the band cannot be observed, so the published figures describe what lies inside it. The band only chooses a divisor. An independent check is that plans named as Medicare Advantage, which usually pay ASP plus 6%, cluster at 1.00–1.13 even though nothing pulls them there.
 
-Negotiated rates are split by plan type using words in the payer and plan names. There is no payer roster behind this split.
-- `medicare`: Medicare words, including dual-eligible plans.
-- `medicaid`: Medicaid words and the region's Medicaid plan names, such as Keystone First, Horizon NJ Health and community plans.
-- `military`: TRICARE, CHAMPUS and the VA's own programs (VA CCN, VA Community Care, VA Medical Center). "VA" alone is not enough, because it also abbreviates Virginia.
-- `supplement`: Medigap and Medicare supplement lines.
-- `self_pay`: self-pay, uninsured and charity care lines listed among the payers.
-- `other`: everything else, mostly commercial plans.
+The filed payer and plan names supply the first classification. Then the [reviewed names](context/enrollment/README.md) correct that reading. A name does not establish which insurer covers a given person.
 
-The first three are checked before the Medicare words, so a Medigap line is not read as Medicare. `military` includes the US Family Health Plan (a TRICARE Prime plan, also split into payer "US" and plan "Family"); `self_pay` includes Penn Medicine's "Not Adjusted" line, an undiscounted charge.
+- `self_pay`, `supplement` and `military` are checked first. Together these form `self_pay_supplemental`, excluded from negotiated medians. They include charity, unadjusted charges, Medigap, TRICARE, CHAMPUS, the US Family Health Plan, the World Trade Center Health Program and the VA’s own programs. VA CCN and VACCN qualify. VA on its own can mean Virginia.
+- `medicare` includes Medicare plans and dual-eligible coverage. `medicaid` includes named Medicaid plans and programs.
+- `other` maps to `commercial_other`. This group combines commercial rates with other arrangements such as auto insurance, specialty networks and embassy sponsorship.
+- `unknown` means the coverage type could not be established. In a named file, these rates count in the pooled negotiated median only. Where a file allows only a grouped lookup, the commercial and other group also includes rows without a stated type. A grouped row can represent many amounts.
 
-Each negotiated row also carries `plan_group`: `commercial_other` (plan type `other`), `medicare`, `medicaid`, or `self_pay_supplemental` (`self_pay`, `supplement` and `military`). A negotiated median never includes the `self_pay_supplemental` group: `summary.json` leaves it out, and loaders that take per-file medians filter on `plan_group`.
+Each median across rate rows weights each row once. A named row is the median of one filed payer and plan. A grouped row is the median for one group. The number of rows is neither a count of individual prices nor a count of enrolled people.
 
 The band in step 3 depends on the amount kind: gross charges 0.8–40, every other amount 0.25–40. `summary.json` states both under `bands` (`band` keeps the default). Charts draw every kind on one 0.25–40 axis.
 

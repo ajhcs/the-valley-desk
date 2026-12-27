@@ -8,16 +8,21 @@ import re
 # Insurer rules, first match wins. Ids follow ../../../hospital-payers/payers.json where one exists.
 PAYER_RULES = [
     # Program and network names that contain an insurer's name come first.
-    (r"workers|wc corvel|mva insurance|\bpip\b", "workers-comp-auto"),
+    # A filed Penn Global Medicine payer can contain "United" in a country name.
+    (r"^pgm - (?:royal )?embassy\b", "international-patients"),
+    (r"workers|worker['’]s comp|wc corvel|mva insurance|\bpip\b|\bautomobile network\b", "workers-comp-auto"),
+    (r"^aetna rental network\b|^humana choice ?care\b", "rental-network"),
     (r"^blue (cross|shield) - (?!pa |nj )|^blue cross - pa \(capital\)", "blue-plan-out-of-area"),
     (r"\badministrators?\b", "tpa-or-employer"),  # an administrator plan has no public enrollment
     (r"\bgeha\b", "tpa-or-employer"),
     (r"optum va ccn|va[ _]champus|tricare|champus|\bva\b|veterans|us family health plan|wtc health program",
      "military-va"),
-    (r"optum ?/? ?urn|urn-|cancer resource services|transplant|bqct|blue quality centers|paired kidney",
+    (r"optum ?/? ?urn|urn-|cancer resource services|transplant|lifesource|bqct|blue quality centers|paired kidney",
      "specialty-network"),
+    # Philadelphia's HealthChoices behavioral health plan. Hospitals also file it under the city's name.
+    (r"\bcbh\b|community behavioral health|city of philadelphia behavioral", "community-behavioral-health"),
     (r"united behavioral|beacon health|quest behavioral|penn behavioral|horizon behavioral|cigna behavioral|"
-     r"compsych|managed health network|magellan|community behavioral health|city of philadelphia behavioral",
+     r"compsych|managed health network|magellan",
      "behavioral-health"),
     (r"keystone health plan east|keystone hmo|keystone 65|independence|\bibc\b|personal choice|"
      r"blue cross - pa \(independence\)|bcbs of pennsylvania \(independence\)", "independence"),
@@ -47,10 +52,14 @@ PAYER_RULES = [
     (r"inspira life", "inspira-life"),
     (r"life st\.? francis|pace-trinity|trinity health", "trinity-life"),
     (r"penn life|living independently for elders|\blife\b|\bpace\b", "pace-other"),
+    # Today's Options was a Medicare Advantage private fee-for-service plan offered by Pyramid Life under a CMS contract:
+    # https://webarchive.library.unt.edu/eot2008/20090114025218/http:/ruralhealth.hrsa.gov/RHC/TodaysOptions.htm
+    # (a provider presentation from about 2007, archived from HRSA's site). No enrollment count is matched to it.
+    (r"\btoday[’']?s options?\b", "todays-options"),
     (r"multiplan|private health ?care systems|\bphcs\b|beech street|devon|intergroup|integrated health plan|"
      r"intergrated health plan|qualcare|magnacare|first health|prime health|three rivers provider|"
      r"consumer health network|galaxy health|interlink|choice care|preferred health care|total care network|"
-     r"first managed care|medrisk|olympus|todays option|allied trades|ie shaffer|tri-state|occunet",
+     r"first managed care|medrisk|olympus|allied trades|ie shaffer|tri-state|occunet",
      "rental-network"),
     (r"\belap\b|claims? ?watcher|webtpa|meritain|group pension|centivo|cfg|allies|personnel health|"
      r"princeton theological|nj carpenters|reedman", "tpa-or-employer"),
@@ -65,12 +74,18 @@ PAYER_RULES = [
 PLAN_OVERRIDES = {"workers-comp-auto", "specialty-network"}
 
 MEDICARE_WORDS = (r"medicare|\bmapd\b|d-?snp|dual|\bsnp\b|vip choice|assure premier|total care|advantra|"
-                  r"braven|keystone 65|medicare adv")
+                  r"braven|keystone 65|medicare adv|\btoday[’']?s options?\b")
 MEDICAID_WORDS = (r"medicaid|\bchip\b|medical assistance|\bchc\b|community healthchoices|healthchoices|"
-                  r"familycare|better health|nj health|community plan|keystone first(?! vip| chc medicare)|"
-                  r"keystone family|keystone mercy|americhoice")
-COMMERCIAL_WORDS = r"commercial|\baca\b|exchange|\bqhp\b|ambetter|indemnity|shbp|pebtf|employee benefit"
+                  r"familycare|\bbetter health\b|nj health|community plan|keystone first(?! vip| chc medicare)|"
+                  r"keystone family|keystone mercy|americhoice|"
+                  r"\bcbh\b|community behavioral health|city of philadelphia behavioral")
+# PPACA is the Affordable Care Act, like ACA. Filers write indemnity as "Indem_Trad", "Trad Indemnity" and
+# "Traditional". The State Benefit Plan is New Jersey's State Health Benefits Program (SHBP).
+COMMERCIAL_WORDS = (r"commercial|commerical|\bppaca\b|\baca\b|exchange|\bqhp\b|ambetter|indemnity|\bindem_|\btraditional|"
+                    r"shbp|state benefit plan|pebtf|employee benefit")
 
+# Payers named for a PACE program; a plan that says "commercial" outright is still commercial.
+PACE_PAYERS = ("innovage-life", "inspira-life", "trinity-life", "pace-other")
 PACE_WORDS = r"\bpace\b|\blife\b|living independently"
 STATED_MEDICARE_WORDS = MEDICARE_WORDS + r"|med adv"
 STATED_MEDICAID_WORDS = MEDICAID_WORDS + r"|managed medicaid|amerihealth caritas"
@@ -81,6 +96,8 @@ def stated_type(payer, plan):
     (commercial or exchange) or None when the text states none of them. Used where the insurer cannot be matched
     to an enrollment table: that does not make the plan type unknown."""
     text = norm(payer) + " | " + norm(plan)
+    if payer_id(payer, plan) in PACE_PAYERS and re.fullmatch("commercial", norm(plan)):
+        return "other", "commercial"
     for kind, words in (("medicare", STATED_MEDICARE_WORDS), ("medicare", PACE_WORDS),
                         ("medicaid", STATED_MEDICAID_WORDS), ("other", COMMERCIAL_WORDS)):
         m = re.search(words, text)
@@ -127,6 +144,8 @@ PA_SE_MCO = {
     "geisinger": "Geisinger",
     "upmc": "UPMC",
 }
+# HealthChoices behavioral health plan for Philadelphia County (CMS 2024 plan name).
+PA_BEHAVIORAL_PLAN = {"community-behavioral-health": "Philadelphia County HealthChoices"}
 # Community HealthChoices plans serving the five southeast counties (CMS 2024 plan names).
 PA_CHC_PLAN = {
     "amerihealth-caritas": "Keystone First",
@@ -211,8 +230,8 @@ def payer_id(payer, plan):
     return None
 
 
-# The ratio file's plan groups (drug_prices.PLAN_GROUPS). Self-pay, charity, unadjusted-charge, Medigap and
-# military lines are one group, never part of a negotiated median and never a commercial line here.
+# The ratio file's plan groups (drug_prices.PLAN_GROUPS). Self-pay, charity, unadjusted-charge, Medigap, military,
+# VA and other federal program lines are one group, never part of a negotiated median and never a commercial line here.
 RATIOS_PLAN_GROUPS = {"other": "commercial_other", "medicare": "medicare", "medicaid": "medicaid",
                       "self_pay": "self_pay_supplemental", "supplement": "self_pay_supplemental",
                       "military": "self_pay_supplemental", "unknown": "unknown"}
@@ -220,7 +239,15 @@ SELF_PAY_SUPPLEMENTAL = "self_pay_supplemental"
 SELF_PAY_SUPPLEMENTAL_REASONS = {
     "self_pay": "Self-pay, charity care or undiscounted charges: not a plan contract",
     "supplement": "Medicare supplement (Medigap): pays after Original Medicare; no plan enrollment in these public files",
-    "military": "TRICARE, VA and other military programs: no plan enrollment in these public files",
+    "military": "TRICARE, VA and other federal programs: no plan enrollment in these public files",
+}
+
+
+# These labels would inherit Medicaid from a brand in drug_prices.py. The filing does
+# not identify a product.
+PRODUCT_UNSTATED = {
+    ("health partners", "all plan types"),
+    ("unitedhealthcare community", "unitedhealthcare community"),
 }
 
 
@@ -229,26 +256,28 @@ def line_of_business(pid, payer, plan, ratios_plan_type):
 
     The ratio file's self-pay, Medigap and military lines are 'self_pay_supplemental' whatever insurer runs
     them (United Healthcare's VA CCN is not a commercial line). Otherwise words in the payer and plan names
-    decide first, and the ratio file's plan_type decides last."""
+    decide first. A network type or a brand alone cannot establish commercial coverage."""
     if RATIOS_PLAN_GROUPS.get(ratios_plan_type) == SELF_PAY_SUPPLEMENTAL:
         return SELF_PAY_SUPPLEMENTAL
     payer_text, plan_text = norm(payer), norm(plan)
     text = payer_text + " | " + plan_text
-    if pid in NO_PUBLIC_ENROLLMENT:
+    if pid in NO_PUBLIC_ENROLLMENT or (payer_text, plan_text) in PRODUCT_UNSTATED:
         return "other"
     if pid == "medicare-generic":
         return "medicare_ffs" if payer_text == "medicare" and plan_text in ("", "medicare") else "medicare_advantage"
     if pid == "medicaid-generic":
         return "medicaid"
-    if pid in ("innovage-life", "inspira-life", "trinity-life", "pace-other"):
-        return "pace"
+    if pid in PACE_PAYERS:
+        return "commercial" if plan_text == "commercial" else "pace"
     if re.search(MEDICARE_WORDS, text):
         return "medicare_advantage"
     if re.search(COMMERCIAL_WORDS, text):
         return "commercial"
     if re.search(MEDICAID_WORDS, text):
         return "medicaid"
-    return {"medicare": "medicare_advantage", "medicaid": "medicaid"}.get(ratios_plan_type, "commercial")
+    # 'other' in the rate file is a residual group. Aetna PPO and Aetna Medicare
+    # PPO, for example, do not carry the same evidence for the coverage line.
+    return {"medicare": "medicare_advantage", "medicaid": "medicaid"}.get(ratios_plan_type, "other")
 
 
 def state_hint(payer, plan):

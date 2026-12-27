@@ -1,3 +1,8 @@
 {
-  "edition": "2026-12-24"
+  "edition": "2026-12-24",
+  "priceReview": {
+    "date": "2026-12-27",
+    "graphics": ["drug-prices", "insurance-files", "system-prices"],
+    "sha256": "46d8bb90a029e0e50b4bdcef899b78f064c6c76af704d19e8724f535270efb3a"
+  }
 }

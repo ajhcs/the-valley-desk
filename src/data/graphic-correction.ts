@@ -34,6 +34,10 @@ const noticeSchema = {
         },
       },
       {
+        type: "object", required: ["kind", "id", "name", "url"], additionalProperties: false,
+        properties: { kind: { type: "string", enum: ["reference"] }, id: text, name: text, url: uri },
+      },
+      {
         type: "object", required: ["kind", "id", "name", "url", "sha256"], additionalProperties: false,
         properties: {
           kind: { type: "string", enum: ["dataset"] }, id: text, name: text, url: uri, locator: text,
