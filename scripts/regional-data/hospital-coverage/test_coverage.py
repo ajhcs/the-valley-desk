@@ -79,8 +79,11 @@ class CoverageTests(unittest.TestCase):
         filings = {f['return_id']: f for f in json.loads((build.HERE.parent/'irs-990'/'filings.json').read_text())}
         links = list(build.read_jsonl(build.HERE/'links'/'irs-990-filers.jsonl'))
         self.assertTrue(links)
+        sites = {s['site_id']: s for s in build.read_jsonl(build.HERE/'roster/sites.jsonl')}
+        identities, _ = build.roster_indices(sites, build.read_jsonl(build.HERE/'roster/identities.jsonl'))
+        licenses = build.schedule_h_licenses(identities)
         for link in links:
-            build.check_filer_link(link, filings)
+            build.check_filer_link(link, filings, sites, licenses)
             number = re.search(r'\breturn (\d{18})\b', link['source_locator'])[1]
             citation = filings[number]
             matches = [m for m in self.sites[link['site_id']]['domains']['finance']['matches']
@@ -93,7 +96,22 @@ class CoverageTests(unittest.TestCase):
         for change in ({'subject_id': 'filing-organization:000000000'}, {'scope': 'site'},
                        {'evidence_url': 'https://example.org/wrong.zip'}, {'source_locator': 'Schedule H'}):
             with self.assertRaisesRegex(ValueError, 'Schedule H'):
-                build.check_filer_link(links[0] | change, filings)
+                build.check_filer_link(links[0] | change, filings, sites, licenses)
+
+    def test_schedule_h_rejects_shared_campus_wrong_address_and_conflicting_scope(self):
+        filings = {f['return_id']: f for f in json.loads((build.HERE.parent/'irs-990'/'filings.json').read_text())}
+        sites = {s['site_id']: s for s in build.read_jsonl(build.HERE/'roster/sites.jsonl')}
+        identities, _ = build.roster_indices(sites, build.read_jsonl(build.HERE/'roster/identities.jsonl'))
+        licenses = build.schedule_h_licenses(identities)
+        links = list(build.read_jsonl(build.HERE/'links'/'irs-990-filers.jsonl'))
+        shared = next(r for r in links if r['site_id'] == 'pa:910401')
+        address = next(r for r in links if r['site_id'] == 'pa:051001')
+        loc = shared['source_locator']
+        for bad in (dict(shared, site_id='pa:campus-suburban-behavioral'), dict(address, site_id='pa:21890101'),
+                    dict(shared, source_locator=loc.replace('year ended ', 'year ended 1900-01-01 or ')),
+                    dict(shared, source_locator=loc.replace('the filing organization.', 'this site.'))):
+            with self.subTest(link=bad), self.assertRaisesRegex(ValueError, 'Schedule H'):
+                build.check_filer_link(bad, filings, sites, licenses)
 
     def test_quality_citation_follows_first_reportable_measure(self):
         def row(label, status, value):

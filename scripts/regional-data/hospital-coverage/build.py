@@ -434,20 +434,51 @@ def direct_links(group, identities, addresses):
             yield site['site_id'],group.scope,site['source_url'],f"{site['source_locator']}. Same street, ZIP and facility name token in publisher record."
 
 
-def check_filer_link(link, filings):
-    """The Schedule H citation establishes a site association, possibly in a different tax year."""
+def schedule_h_licenses(identities):
+    """Only the reporting facility can use the card's first licensed-site listing."""
+    licenses = set()
+    for card in json.loads((HERE.parent/'irs-990'/'hospital-card-returns.json').read_text()):
+        sites = {sid for sid, _, _, relation in identities.get(('cms-ccn', card['ccn']), [])
+                 if relation == 'reporting-facility'}
+        if len(sites) != 1:
+            continue
+        site, = sites
+        for filer in card.get('filers', []):
+            if filer['link'] == 'listed_in_schedule_h_part_v':
+                licenses.add((site, filer['ein'], filer['first_listed_in_return'], filer['first_listed_year_end']))
+    return licenses
+
+
+def check_filer_link(link, filings, sites, licenses):
+    """Check the site association separately from the financial record, which may cover another year."""
     locator = link['source_locator']
     number = re.search(r'\breturn (\d{18})\b', locator)
     filing = filings.get(number[1]) if number else None
     kind, _, identifier = link['subject_id'].partition(':')
     ein = identifier if kind == 'filing-organization' else filings.get(identifier, {}).get('ein')
     if (not filing or kind not in ('filing-organization', 'irs-return') or link['scope'] != 'organization'
-            or not filing['schedule_h_present'] or filing['ein'] != ein or f'EIN {ein}.' not in locator
-            or filing['archive'] != link['evidence_url'] or filing['period_end'] not in locator):
+            or not filing['schedule_h_present'] or filing['ein'] != ein or filing['archive'] != link['evidence_url']):
         raise ValueError(f"Invalid Schedule H citation for {link['site_id']} {link['subject_id']}")
+    site = sites[link['site_id']]
+    end, record = filing['period_end'], filing['return_id']
+    start = f'EIN {ein}. Schedule H Part V '
+    scope = ' The association is documented for that period. Financial figures cover the filing organization.'
+    citations = []
+    if (link['site_id'], ein, record, end) in licenses:
+        citations.append(f"of return {record} (year ended {end}) lists this hospital's state license.")
+    for item in filing['facilities']:
+        # The roster address can include a gate or building after the street address.
+        if (item['state'] == site['state'] and item['county_fips'] == site['county_fips']
+                and item['city'].upper() == site['city'].upper() and item['address']
+                and (site['address'].upper() + ' ').startswith(item['address'].upper() + ' ')):
+            citations.append(f"lists {item['filed_name']}, {item['city'].title()} {item['state']} "
+                             f"(return {record}, year ended {end}).")
+    if not any(locator == start + citation + scope for citation in citations):
+        raise ValueError(f"Unverified Schedule H site, period or scope for {link['site_id']} {record}")
 
 
-def reviewed_links(path, sites, groups, sources, filings):
+def reviewed_links(path, sites, groups, sources, filings, identities):
+    licenses = schedule_h_licenses(identities)
     pairs = {(g.source_id,g.subject_id) for g in groups.values()}
     links = defaultdict(list)
     for p in sorted(path.glob('*.jsonl')):
@@ -457,7 +488,7 @@ def reviewed_links(path, sites, groups, sources, filings):
                     or not r['source_locator'] or key not in pairs):
                 raise ValueError(f'{p.name}: invalid reviewed link {r}')
             if p.name == 'irs-990-filers.jsonl':
-                check_filer_link(r, filings)
+                check_filer_link(r, filings, sites, licenses)
             links[key].append((r['site_id'],r['scope'],r['evidence_url'],r['source_locator']))
             # A publisher can retire a lookup URL without changing its disclosure page.
             # Retain only explicitly reviewed legacy lookups under the same withdrawal gate.
@@ -502,7 +533,7 @@ def build(roster_dir, link_dir, price_input):
     filings = {r['return_id']: r for r in json.loads((HERE.parent/'irs-990'/'filings.json').read_text())}
     numeric_groups(groups, sources, reconciled, filings)
     price_groups(groups, sources, price_input)
-    reviewed = reviewed_links(link_dir, sites, groups, sources, filings)
+    reviewed = reviewed_links(link_dir, sites, groups, sources, filings, identities)
     # A health system's or university's own return covers no single hospital, so it is not an unlinked hospital source.
     parents = {('ein', r['ein']) for r in json.loads((HERE.parent/'irs-990'/'roster.json').read_text())
                if r['role'] in ('parent-system', 'university')}
