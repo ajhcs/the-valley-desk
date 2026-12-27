@@ -117,17 +117,6 @@ async function authorizeIndex(db: CommonsDb, binding: CommonsDb, env: FilingInde
   const current = await currentIndex(db, manifest, stamp !== undefined);
   if (current && nonce) approvedIndexes.set(binding, { nonce, build, manifest: manifestKey });
   else approvedIndexes.delete(binding);
-
-  // #205 only. Remove after glossary 7 is active. The digest pins JSON.stringify
-  // of the entire reviewed gen-7 manifest, including the exact object, counts,
-  // filing metadata and systems independently recompiled from both glossaries.
-  // Always recheck every filing for 6. Never stamp a 6 result as a 7 approval.
-  if (!current && stamp !== undefined && manifest === reviewedIndex &&
-      await sha256(encoder.encode(manifestKey)) === "e0beaebc4ced4076f877eef030aa1f6b408a9136a62454d40178de6c58dc7729") {
-    const previous = { ...manifest, glossary: { ...manifest.glossary, generation: 6,
-      revision: "0161961829bd6c38b1a80f544054b23bd0c422df0226343840302e716614a64e" } };
-    return await currentIndex(db, previous, true) ? "full" : undefined;
-  }
   return current ? "full" : undefined;
 }
 
