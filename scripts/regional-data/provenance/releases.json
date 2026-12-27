@@ -7,8 +7,9 @@
    "edition": "2015-2019 and 2020-2024 5-year, and 1-year estimates",
    "row_change_notes": [
     {
-     "mapping_sha256": "89d02c59793435d10a7071fc49550746bcb67c997b97c34de5e04d8c2901bc20",
-     "note": "The 2020 to 2024 county and tract rows are kept. Rows were added for six earlier survey periods, the nation, both states, the region's municipalities and 2010 census tracts."
+     "from": 66047,
+     "to": 67453,
+     "note": "Restored 1,406 public transportation estimates and their published margins from line 010 of Census ACS table B08301 in the 2019 one-year and 2015–2019 five-year releases. The label on line 016 now identifies the question change in 2024."
     }
    ]
   },
@@ -431,8 +432,8 @@
      "note": "27 fewer rows. The publisher's table was updated between the loads (source date 2026-12-06, then 2026-12-13) and the mapping did not change between them. Which rows went was not recorded: the 2026-12-07 load kept no copy of the publisher's file, so the reason for the 27 is the publisher's list change, not proven row by row."
     },
     {
-     "mapping_sha256": "0d1f6b275b950ee7e89474a29f222bf4ddbcc120e8d4f53d0499dd8e51953e27",
-     "note": "The City's list changes between loads. The new settings add reviewed fields to each property and leave none out."
+     "mapping_sha256": "22692d5d2cfa59cfc01d3cb23b78b7bca6b3d05484e7f86a02717b8681b894d9",
+     "note": "The City updates this list. The revised notes explain the inclusive score threshold and leave every published property in the table."
     }
    ]
   },

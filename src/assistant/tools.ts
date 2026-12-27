@@ -504,10 +504,17 @@ const hospitalSchema = {
     ambiguous,
   ],
 };
+const contractCounts = objectOf({
+  active: countField, ended: countField, future: countField, total: countField, dates_out_of_order: countField,
+}, "active", "ended", "future", "total", "dates_out_of_order");
 const programSchema = {
   type: "object", oneOf: [
-    objectOf({ id: false, as_of: stringField, region: objectField, band: objectField, audits: objectField,
-      counties: arrayOf(objectOf({ county_fips: stringField }, "county_fips")),
+    objectOf({ id: false, as_of: stringField, audits: objectField,
+      region: objectOf({ contract_network: contractCounts, outside_contract_network: contractCounts }),
+      band: objectOf({ contract_network: contractCounts }),
+      counties: arrayOf(objectOf({ county_fips: stringField, contract_network: contractCounts }, "county_fips")),
+      by_year: objectOf({ first_contract_end: nullableString }),
+      manufacturer_notices: arrayOf(objectOf({ text_read: { type: "boolean" }, dates_stated: arrayOf(stringField) })),
     }, "counties"),
     objectOf({ as_of: stringField, lanes: objectField, lane_counts: { type: "object", additionalProperties: countField },
       near_threshold: arrayOf(objectField), basis: stringField, caution: arrayOf(stringField),
@@ -973,7 +980,7 @@ const dataTools: Tool[] = [
   {
     name: "query_340b",
     title: "Read 340B drug pricing program data for the region",
-    description: "The 340B program in the nine-county region. view=overview: registrations, contract pharmacies, Medicaid carve-in and audits with trends, by county and by year. view=dsh: hospitals against the 11.75% DSH threshold. view=events: HRSA audits, hospital disclosures, Medicare remedy payments and policy items, ordered by year with exact days first and undated items last (kind, county, subject_id). A multi-hospital disclosure appears once and retains its reported scope and amount. view=entity with id: one covered entity (hospital CCN or 340B id). 340B ceiling prices are confidential and never available.",
+    description: "The 340B program in the nine-county region. view=overview: registrations, contract pharmacies, Medicaid carve-in and audits with trends, by county and by year. Use contract_network where available to exclude reversed dates. The flat status counts include them. Missing notice dates may reflect unread text. view=dsh: hospitals against the 11.75% DSH threshold. view=events: HRSA audits, hospital disclosures, Medicare remedy payments and policy items, ordered by year with exact days first and undated items last (kind, county, subject_id). A multi-hospital disclosure appears once and retains its reported scope and amount. view=entity with id: one covered entity (hospital CCN or 340B id). 340B ceiling prices are confidential and never available.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["view"],
       properties: {

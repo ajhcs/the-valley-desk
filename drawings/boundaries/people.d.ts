@@ -11,3 +11,4 @@ export function read(all: Rate[], b: Border): Omit<Pair, "rank" | "tied">;
 export function status(x: ReturnType<typeof read>): string;
 export function gapText(x: ReturnType<typeof read>): string;
 export function reason(r: Rate): string;
+export function releaseDate(sources: ReadonlyArray<{ id: string; source_updated?: string | null }>, id: string): string;

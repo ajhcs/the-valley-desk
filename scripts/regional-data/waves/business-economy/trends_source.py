@@ -10,7 +10,9 @@ import io
 import json
 import re
 import zipfile
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 COUNTIES = ("42017", "42029", "42045", "42091", "42101", "34005", "34007", "34015", "34021")
@@ -103,38 +105,73 @@ def read_bfs_county(raw):
     return out
 
 
+class BfsYear(NamedTuple):
+    start: str
+    end: str
+    weeks: int
+    reports: int
+
+    @property
+    def note(self):
+        return ("Census combined weeks 52 and 53 in the final 2020 report. The weekly average uses all 53 weeks."
+                if self.reports != self.weeks else "")
+
+
+# Year Calendar Date Guide, p. 2 of the June 2026 Census county data dictionary.
+BFS_CALENDAR = json.loads(Path(__file__).with_name("bfs-calendar.json").read_text(encoding="utf-8"))
+
+
 def bfs_weeks(raw):
-    """{bfs year: (first start 'YYYY-MM-DD', last end, number of weeks)} and {(year, week): year}."""
-    from datetime import datetime
-    weeks = {}
-    for r in csv.DictReader(open(Path(raw) / "bfs" / "date_table.csv", encoding="utf-8-sig")):
-        year = int(r["Year"])
-        start = datetime.strptime(r["Start date"], "%m/%d/%Y").date().isoformat()
-        end = datetime.strptime(r["End date"], "%m/%d/%Y").date().isoformat()
-        entry = weeks.setdefault(year, [start, end, 0, 0])
-        entry[0] = min(entry[0], start)
-        entry[1] = max(entry[1], end)
-        entry[2] += 1
-        entry[3] = max(entry[3], int(r["Week"]))
-    return {y: (v[0], v[1], v[2]) for y, v in weeks.items()}
+    """Verify the reporting intervals against the county calendar before using either series."""
+    rows = {year: {} for year in YEARS}
+    with (Path(raw) / "bfs" / "date_table.csv").open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            year, week = int(row["Year"]), int(row["Week"])
+            if year not in rows:
+                continue
+            if week in rows[year]:
+                raise ValueError(f"Duplicate BFS calendar row {year}/{week}")
+            rows[year][week] = tuple(datetime.strptime(row[k], "%m/%d/%Y").date() for k in ("Start date", "End date"))
+    calendar = {}
+    for year, reports in rows.items():
+        window = BFS_CALENDAR[str(year)]
+        start = date.fromisoformat(window["start"])
+        stop = date.fromisoformat(window["end"]) + timedelta(days=1)
+        cursor = start
+        for number, week in enumerate(sorted(reports), 1):
+            # Census's December 2020 notice combines the final two weeks under label 52.
+            days = 14 if (year, week) == (2020, 52) else 7
+            expected = cursor, cursor + timedelta(days=days - 1)
+            if week != number or reports[week] != expected:
+                raise ValueError(f"Unexpected BFS calendar interval {year}/{week}")
+            cursor += timedelta(days=days)
+        if cursor != stop:
+            raise ValueError(f"Incomplete or excess BFS calendar coverage for {year}")
+        calendar[year] = BfsYear(window["start"], window["end"], (stop - start).days // 7, len(reports))
+    return calendar
 
 
-def week_conflict(start, end, count):
-    """What to say when the calendar's dates and its number of weekly counts disagree, as they do for 2020."""
-    from datetime import date
-    spanned = ((date.fromisoformat(end) - date.fromisoformat(start)).days + 1) / 7
-    return "" if spanned == count else f"Census lists {count} weekly counts for dates that span {spanned:g} weeks"
-
-
-def read_bfs_weekly(raw):
-    """Sums of weekly applications by BFS year: ({state abbreviation: {year: (sum, weeks counted)}}, {year: ...} for the nation)."""
-    states, nation = {}, {}
-    for r in csv.DictReader(open(Path(raw) / "bfs" / "bfs_state_apps_weekly_nsa.csv", encoding="utf-8-sig")):
-        if r["State"] in ("PA", "NJ") and r["BA_NSA"] != "":
-            slot = states.setdefault(r["State"], {}).setdefault(int(r["Year"]), [0, 0])
-            slot[0] += int(r["BA_NSA"]); slot[1] += 1
-    for r in csv.DictReader(open(Path(raw) / "bfs" / "bfs_us_apps_weekly_nsa.csv", encoding="utf-8-sig")):
-        if r["BA_NSA"] != "":
-            slot = nation.setdefault(int(r["Year"]), [0, 0])
-            slot[0] += int(r["BA_NSA"]); slot[1] += 1
-    return states, nation
+def read_bfs_weekly(raw, calendar):
+    """Sum the published observations once each, including a combined observation only once."""
+    totals = {key: {year: {} for year in YEARS} for key in ("PA", "NJ", "US")}
+    for level in ("state", "us"):
+        path = Path(raw) / "bfs" / f"bfs_{level}_apps_weekly_nsa.csv"
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                area = row["State"] if level == "state" else "US"
+                year = int(row["Year"])
+                if year not in calendar or (level == "state" and area not in ("PA", "NJ")):
+                    continue
+                week = int(row["Week"])
+                series = totals[area][year]
+                if week in series or not re.fullmatch(r"[0-9]+", row["BA_NSA"] or ""):
+                    raise ValueError(f"Duplicate or invalid BFS count for {area}/{year}/{week}")
+                series[week] = int(row["BA_NSA"])
+    result = {}
+    for area, years in totals.items():
+        result[area] = {}
+        for year, series in years.items():
+            if set(series) != set(range(1, calendar[year].reports + 1)):
+                raise ValueError(f"Unexpected BFS reporting weeks for {area}/{year}")
+            result[area][year] = sum(series.values())
+    return result

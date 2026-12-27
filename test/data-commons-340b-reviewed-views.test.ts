@@ -52,6 +52,20 @@ before(() => {
 });
 after(() => { sql?.close(); if (dir) rmSync(dir, { recursive: true, force: true }); });
 
+test("D201: regional and county breakdowns separate reversed dates from ended contracts", async () => {
+  const content = await page();
+  const network = text(sectionOf(content, "network"));
+  assert.match(network, /1,953 ended · 55 not yet started · 90 excluded for reversed dates/);
+  assert.match(content, /415 records/);
+  assert.doesNotMatch(content, /2,043 ended|431 records/);
+  const counties = text(sectionOf(content, "counties"));
+  assert.match(counties, /Ended contracts Reversed dates/);
+  assert.match(counties, /Philadelphia [^]*?1,258 81 /);
+  assert.match(counties, /Nine counties [^]*?1,953 90 /);
+  assert.match(text(sectionOf(content, "by-year")), /first end date in this export is Oct 11, 2016/);
+  assert.match(text(await page("county=42101")), /1,258 ended · 34 not yet started · 81 excluded for reversed dates/);
+});
+
 test("D063: a hospital registered outside the nine counties lists its contracts, marked so, with no profile link", async () => {
   const outside = ["083300", "310032", "390044", "080001", "390100", "313300"];
   const records = jsonl("drug-pricing-340b/records-hrsa-340b-outside-hospitals.jsonl").filter((r) => r.record_type === "340b-contract-pharmacy");
@@ -94,7 +108,7 @@ test("D219: St. Luke's Upper Bucks says the register and the cost report disagre
   }
 });
 
-test("D192: disclosed amounts sit under their kind, never ranked across kinds; every notice has dates or 'No date given'", async () => {
+test("D192: disclosed amounts sit under their kind, never ranked across kinds; distinguish unread notices from searches without a match", async () => {
   const content = await page();
   const disclosed = sectionOf(content, "disclosures");
   const headings = [...disclosed.matchAll(/<h3 class="p340b-kind">([^<]+)<\/h3>/g)].map((m) => m[1]!);
@@ -117,10 +131,11 @@ test("D192: disclosed amounts sit under their kind, never ranked across kinds; e
   const notices = sectionOf(content, "notices");
   const rows = rowsOf(notices.slice(notices.indexOf("<tbody>")));
   assert.equal(rows.length, 36);
-  for (const name of ["AbbVie", "Eisai", "Leo", "Sumitomo"]) assert.match(rows.find((r) => r.startsWith(name)) ?? "", /No date given$/, name);
+  for (const name of ["AbbVie", "Eisai", "Sumitomo"]) assert.match(rows.find((r) => r.startsWith(name)) ?? "", /No effective date found in the text read$/, name);
   assert.match(rows.find((r) => r.startsWith("Amgen")) ?? "", /Jun 1, 2026; Nov 15, 2026$/);
-  assert.equal(rows.filter((r) => /No date given$/.test(r)).length, 4);
-  assert.ok(rows.every((r) => /No date given$|\b20\d\d$/.test(r)));
+  assert.equal(rows.filter((r) => /No effective date found in the text read$/.test(r)).length, 3);
+  assert.match(rows.find(r => r.startsWith("Leo")) ?? "", /Notice text unread$/);
+  assert.ok(rows.every((r) => /Notice text unread$|No effective date found in the text read$|\b20\d\d$/.test(r)));
 });
 
 test("D268: audits use the one label list and show the published number and the matched registration", async () => {

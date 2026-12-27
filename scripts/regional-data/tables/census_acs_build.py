@@ -7,8 +7,16 @@ TABLES_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def same_lines(raw, shells, table, span):
-    """Lines of `table` whose 2019 label equals the 2024 label, so that the two periods measure the same thing."""
+    """Reviewed comparable lines, including the Census B08301 public transit subtotal."""
     old = L.seq_line_labels(raw, span, table)
+    # D340. Census permits comparison of this subtotal. Taxi remains a separate row.
+    if (table == 'B08301' and span in ('1', '5')
+            and old.get(10) == 'Public transportation (excluding taxicab):'
+            and shells[table]['lines'][10][2] == 'Public transportation:'
+            and all(old.get(i) == shells[table]['lines'][i][2] for i in range(11, 16))
+            and old.get(16) == 'Taxicab'
+            and shells[table]['lines'][16][2] == 'Taxi or ride-hailing services'):
+        old[10] = 'Public transportation:'
     ok, bad = [], []
     for n, (_, _, leaf) in shells[table]['lines'].items():
         (ok if old.get(n, '').strip().lower() == leaf.strip().lower() else bad).append(n)

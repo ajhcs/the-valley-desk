@@ -476,7 +476,8 @@ export function listingItem(row: Row, selection: Selection, href = pageUrl({ ...
     "provider_control_type", "subject_name", "issuer_name", "street_address"),
     row.subject_type !== "county" && row.county_fips ? countyLabel(row.county_fips) : "",
     (row.subject_type === "facility" && hospitalClosedLabel(row.subject_id)) || ""].filter(Boolean);
-  const flag = row.fields.usable_for_rates === false ? "Filed hours cannot be right"
+  const flag = row.fields.usable_for_rates === false ? "Rate withheld"
+    : row.fields.passes_hours_screen === false ? "Use rate with caution"
     : row.fields.counts_in_totals === false ? "Repeats another report" : "";
   const contract = row.fields.contract_id;
   const identifier = row.record_type !== "340b-contract-pharmacy" ? ""

@@ -107,29 +107,26 @@ def bfs_records(raw, files):
     for county in t.COUNTIES:
         for year in t.YEARS:
             text, where = county_data[county][year]
-            start, end, count = weeks[year]
-            if count not in (52, 53):
-                raise ValueError(f"BFS year {year} has {count} weeks")
-            col = "".join(c for c in where if c.isalpha())
+            period = weeks[year]
             fields = {
-                "source_year_label": str(year), "weeks_in_period": count, "release_date": modified[:10],
+                "source_year_label": str(year), "weeks_in_period": period.weeks, "release_date": modified[:10],
                 "business_applications": cell(text or "", "applications", f"BA{year}"),
                 "disclosure_treatment": "differentially private geometric noise",
                 "source_last_modified": modified,
             }
-            if note := t.week_conflict(start, end, count):
-                fields["period_note"] = note + ", so this year is left out of county rankings."
+            if period.note:
+                fields["period_note"] = period.note
             value = fields["business_applications"]["value"]
             if value is not None:
                 fields["applications_per_week"] = {
-                    "value": float((Decimal(value) / count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
+                    "value": float((Decimal(value) / period.weeks).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)),
                     "unit": "applications per week", "status": "reported", "kind": "calculated",
-                    "numerator": value, "denominator_weeks": count,
+                    "numerator": value, "denominator_weeks": period.weeks,
                 }
             out.append({
                 "id": f"business-economy:bfs:{county}:{year}", "source_id": "census-bfs-county-applications",
                 "subject_id": f"county:{county}", "subject_type": "county", "record_type": "business_applications",
-                "period_start": start, "period_end": end, "county_fips": county,
+                "period_start": period.start, "period_end": period.end, "county_fips": county,
                 "status": "reported" if value is not None else "unavailable",
                 "source_record_id": f"{county}/BA{year}", "source_url": capture["url"],
                 "source_locator": f"County Data!{where}; County Code={county}", "fields": fields,

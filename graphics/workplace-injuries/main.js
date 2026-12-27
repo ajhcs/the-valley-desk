@@ -264,7 +264,7 @@ function record(r) {
   if (r.also) facts.push(["Other reports from this address, not drawn", r.also, "", 0]);
   facts.push(["Address", `${r.street}, ${r.city}`]);
   const more = r.site !== st.a && r.site !== st.b ? h("button", { type: "button", class: "ev-act", onclick: () => state.set({ with: r.site.id }) }, `Compare with ${st.a.short}`) : null;
-  return { ids: [["OSHA summary", r.summary], ["Establishment", String(r.est)]], facts, links: [[`OSHA file, ${r.year} (zip)`, r.url]], more };
+  return { ids: [["OSHA summary", r.summary], ["Establishment", String(r.est)]], facts, links: [[`OSHA file, ${r.year}`, r.url]], more };
 }
 const where = (id) => { const b = L.blocks.find((o) => o.key === id); if (!b) return null; const t = fig.getBoundingClientRect().top; return { top: t + b.box[1], bottom: t + b.box[1] + b.box[3] }; };
 let onlyDoubt = false;
@@ -290,7 +290,7 @@ const otherwise = () => { const at = (id) => data.reports.find((r) => r.summary 
 const source = () => ({
   cite: cite(),
   from: [[link(src.title, src.url), ". January 1 to December 31 of each year."]],
-  counted: [`Employers count and file these themselves; a case is not a person, and a high rate can also mean fuller recording. Rate: cases × 200,000 ÷ hours worked.`, `${data.reports.length} yearly reports for ${data.sites.length} hospitals, joined by street address. ${data.elsewhere} more, for offices, clinics and places not matched to a hospital, are not drawn. Where an address filed several, the one with the most hours is used, and a report filed twice is counted once.`, "Nine counties. Hours are in doubt where a report gives under 200 or over 4,000 for each person, as the data marks it.", ...otherwise(), "A hatch marks hours that changed by a fifth or more, repeat the report before or do not fit the staff."],
+  counted: [`Employers count and file these themselves; a case is not a person, and a high rate can also mean fuller recording. Rate: cases × 200,000 ÷ hours worked.`, `${data.reports.length} yearly reports for ${data.sites.length} hospitals, joined by street address. ${data.elsewhere} more, for offices, clinics and places not matched to a hospital, are not drawn. For each site and year, we prefer a filing without a repeat flag, then the most hours. The higher filing number breaks a tie.`, "Nine counties. Hours are in doubt where a report gives under 200 or over 4,000 for each person, as the data marks it.", ...otherwise(), "A hatch marks hours that changed by a fifth or more, repeat the report before or do not fit the staff."],
   marks: [{ mark: gapMark(UNREPORTED, 14), text: "No report in the file for that year" }, { mark: gapMark(DOUBT, 14), text: "Cases reported, hours in doubt" }], credit: src.attribution,
 });
 const save = () => download({ file: `hospital-staff-injuries-and-illnesses-${st.view === "years" ? `${YEARS[0]}-${YEARS.at(-1)}` : st.year}`, what: `${cap(noun(2))} of hospital staff`, choices: { Hospitals: `${st.a.name} and ${st.b.name}`, Picture: st.view === "years" ? "Ten years" : `Every hospital, ${st.year}`, "Compared with": KINDS[st.kind], Counted: noun(2) }, shown: table.says, dates: st.view === "years" ? `January 1, ${YEARS[0]} to December 31, ${YEARS.at(-1)}` : `January 1 to December 31, ${st.year}`, definitions: ["A case is one recorded injury or illness, not one person", "Hours in doubt: under 200 or over 4,000 hours for each person, as the data marks it", ...otherwise()], source: [src.title, src.url], columns: columnsFor(), rows: table.rows });

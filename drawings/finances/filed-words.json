@@ -146,7 +146,7 @@
 "201333189349305678":{"a":"Bad debt expense","b":"Miscellaneous"},
 "201333199349304453":{"a":"Repairs and Maintenance","b":"Dues and Subscriptions"},
 "201341229349300049":{"a":"Total supplies","b":"Bad debt","c":"Professional fees","d":"Service contracts"},
-"201341339349301914":{"b":"Repairs and maintenance","c":"Dues,memberships,dup&other","d":"Temporary help & other fees"},
+"201341339349301914":{"a":"Early extinguishment of debt","b":"Repairs and maintenance","c":"Dues,memberships,dup&other","d":"Temporary help & other fees"},
 "201341339349303614":{},
 "201341349349301549":{"a":"Miscellaneous expenses","b":"Membership dues","c":"Books & periodicals","d":"Moss research subsidy"},
 "201341349349304244":{},

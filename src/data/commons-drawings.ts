@@ -1,3 +1,4 @@
+import scans from "../../scripts/regional-data/irs-990/scan-expenses.json" with { type: "json" };
 import filed from "../../drawings/finances/filed-words.json" with { type: "json" };
 import who from "../../drawings/finances/filers.json" with { type: "json" };
 import type { CommonsDb } from "./commons";
@@ -32,7 +33,7 @@ const walk = new Set(["ReconcilationRevenueExpnssAmt", "ReconcilationRevenueExpe
   "NetAssetsOrFundBalancesBOYAmt", "NetAssetsOrFundBalancesBOY", "TotalAssetsBOYAmt", "TotalAssetsBOY", "TotalLiabilitiesBOYAmt", "TotalLiabilitiesBOY"]);
 const isMore = (f: string) => walk.has(f) || /^(OtherExpenses(Grp)?\[[1-5]\]|AllOtherExpenses(Grp)?)\/(ProgramServices|ManagementAndGeneral|Fundraising|Total)(Amt)?$/.test(f);
 
-type Return = { id: string; s: string; e: string; url: string; replaced: number; marked: number | null; words: Record<string, unknown>; v: Record<string, number | null>; lines: Record<string, number>; more: Record<string, number> };
+type Return = { scan24?: { n: string; name: string; v: number }[]; id: string; s: string; e: string; url: string; replaced: number; marked: number | null; words: Record<string, unknown>; v: Record<string, number | null>; lines: Record<string, number>; more: Record<string, number> };
 
 /** Every return one filer made, with the totals, the lines of the form and what the filer called its own lines. */
 async function financesDrawing(db: CommonsDb, ein: string) {
@@ -57,5 +58,12 @@ async function financesDrawing(db: CommonsDb, ein: string) {
     if (isMore(field)) r.more[field] = v;
   }
   for (const r of list.values()) for (const k in r.v) if (r.v[k] === -Infinity) r.v[k] = null;
+  // Page 10, Part IX, column A. Keep this partial transcription out of the totals and amendment lookup.
+  for (const [id, scan] of Object.entries(scans)) {
+    const r = list.get(id);
+    if (r && scan.ein === ein && scan.start === r.s && scan.end === r.e && scan.url === r.url && scan.expenses === r.v.expenses) {
+      r.scan24 = scan.lines;
+    }
+  }
   return { ein, who: card, sites: sites.results.map((s) => places[s.id.replace("facility:", "")]).filter(Boolean), returns: [...list.values()] };
 }

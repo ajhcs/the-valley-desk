@@ -93,4 +93,8 @@
 [data-strip] :is(.tally table, .tally thead :is(th, td), .began) { font-size: var(--t-1); } [data-strip] .tally :is(th, td) { padding-left: 8px; } [data-strip] .tally :is(th, td):first-child { padding-left: 0; }
 [data-strip] .tally .long :is(th, td) { padding-left: 6px; } [data-strip] .tally .long :is(th, td):first-child { padding-left: 0; } [data-strip] .tally .long thead th { white-space: normal; vertical-align: bottom; }
 .tally thead th.short { white-space: normal; }
-[data-narrow] .tally thead .k-word { white-space: normal; text-align: right; } [data-narrow] .tally table:not(.long) thead .k-word { white-space: nowrap; }
+[data-narrow] .tally thead .k-word { text-align: right; }
+/* Keep both periods and the change visible, including a six-month return beside a full year. */
+.tally table thead th, .tally table thead .k-word, .tally td.unknown { white-space: normal; }
+.tally table thead th { vertical-align: bottom; }
+@media (max-width: 359px) { [data-strip] .tally table :is(th, td):not(:first-child) { padding-left: 3px; } }
