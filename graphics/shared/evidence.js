@@ -1,4 +1,4 @@
-import { snapshot, selectionUrl } from "./edition.js";
+import { snapshot, selectionUrl, priceReview } from "./edition.js";
 // The list, the key, the answer line, the unavailable state, the download, and figures that agree.
 import { h, announce } from "./page.js";
 import { icon } from "./icons.js";
@@ -153,7 +153,7 @@ export function key({ act, items, total = null, value = null, how, column = fals
 
 /* ---------- the download ---------- */
 export const SNAPSHOT = snapshot;
-const HEAD = { what: "What", choices: "Choices", shown: "Rows", units: "Units", dates: "Dates", snapshot: "Snapshot", address: "View", definitions: "Definitions", source: "Source" };
+const HEAD = { what: "What", choices: "Choices", shown: "Rows", units: "Units", dates: "Dates", snapshot: "Snapshot", review: "Payer correction", address: "View", definitions: "Definitions", source: "Source" };
 const quote = (v) => { const s = String(v ?? "").replace(/\s*[\r\n]+\s*/g, " "); return /[",#]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
 const safe = (s) => (/^[=+\-@\t]/.test(s) && !Number.isFinite(Number(s)) ? `'${s}` : s); // a spreadsheet must not run a title as a formula
 const headOf = (c) => { const u = Array.isArray(c.unit) ? c.unit[1] : c.unit; return !u || u === "date" || c.head.toLowerCase().endsWith(u.toLowerCase()) ? c.head : `${c.head} (${MONEY[u] ? "$" : u === "×" ? "times" : u})`; };
@@ -164,7 +164,7 @@ export function csv({ columns, rows, snapshot = SNAPSHOT, ...about }) {
   const units = about.units ?? columns.filter((c) => c.unit && c.unit !== "date").map((c) => `${c.head}: ${MONEY[c.unit] ? "dollars" : c.unit === "×" ? "times" : c.unit === "%" ? "percent" : Array.isArray(c.unit) ? c.unit[1] : c.unit}`);
   const defs = [...(about.definitions ? [about.definitions].flat() : []), ...columns.filter((c) => c.means).map((c) => `${c.head}: ${c.means}`)], kinds = new Set(cols.flatMap((c) => c.all.filter(isGap).map((v) => asGap(v).word)));
   if (kinds.size) defs.push(`Not a figure, and not zero: ${[...kinds].join(", ")}`);
-  const said = { ...about, address: selectionUrl(), snapshot, units, definitions: defs, choices: Array.isArray(about.choices) || typeof about.choices !== "object" ? about.choices : Object.entries(about.choices).map(([k, v]) => `${k}: ${v}`), shown: about.shown ?? form(0).format(rows.length) };
+  const said = { ...about, address: selectionUrl(), snapshot, review: priceReview, units, definitions: defs, choices: Array.isArray(about.choices) || typeof about.choices !== "object" ? about.choices : Object.entries(about.choices).map(([k, v]) => `${k}: ${v}`), shown: about.shown ?? form(0).format(rows.length) };
   const top = Object.entries(HEAD).flatMap(([k, name]) => [said[k]].flat().filter((v) => v !== undefined && v !== null && v !== "").map((v) => `# ${name},${quote(v)}`));
   const cell = (v) => (isGap(v) ? asGap(v).word : typeof v === "number" ? String(clean(v)) : safe(String(v)));
   const pair = (v) => (isBound(v) ? [cell(v.low), v.high === null ? "no upper limit given" : cell(v.high)] : [cell(v), cell(v)]);

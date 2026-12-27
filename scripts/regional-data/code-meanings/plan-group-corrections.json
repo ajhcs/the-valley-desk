@@ -2,6 +2,12 @@
  "about": "Plan type corrections from the payer map: its line of business replaces the name-word plan type. A name the map cannot match to an enrollment table keeps the plan type its text states (Medicare, Medicaid, PACE/LIFE, commercial) and is 'unknown' only when it states none. 'from' is the plan type the name words give ('*' = any except self-pay, Medigap, military).",
  "entries": [
   {
+   "payer": "AETNA",
+   "plan": "AETNA",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "AETNA MEDICAID",
    "plan": "AETNA BETTER HEALTH MEDICAID",
    "from": "*",
@@ -20,10 +26,70 @@
    "to": "medicare"
   },
   {
+   "payer": "AMERIHEALTH",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "Aetna Capitation",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "Aetna",
    "plan": "Better Health",
    "from": "*",
    "to": "medicaid"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "Coventry",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "First Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "Hmo",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "JAB001_JAB002 Savings Plus",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna",
+   "plan": "Ppo",
+   "from": "*",
+   "to": "unknown"
   },
   {
    "payer": "Aetna Better Health",
@@ -50,10 +116,574 @@
    "to": "medicaid"
   },
   {
+   "payer": "Aetna Health Inc",
+   "plan": "Aetna HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna Health Inc",
+   "plan": "Aetna PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Aetna Whole Health",
+   "plan": "Aetna Whole Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "Amerihealth",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "LVN",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "Local Value",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "RP",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Amerihealth",
+   "plan": "Regional Preferred",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BCBS GENERIC",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - AK (PREMERA)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - AL",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - AR",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - AZ",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - CA (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - CO (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - CT (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - DC (CAREFIRST)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - DE (HIGHMARK)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - FEDERAL",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - FL",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - GA (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - IA (WELLMARK)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - ID",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - IL",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - IL ALTERNATE",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - IN (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - KS",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - KY (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - LA",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - MA",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - MD (CAREFIRST)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - MI",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - MN",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - MO (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NC",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NE",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NH (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NJ (HORIZON)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NV (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NY (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - NY (EXCELLUS)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - OH (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - OR (REGENCE)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - PA (CAPITAL)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - PA (INDEPENDENCE)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - RI",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - SC",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - SD (WELLMARK)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - TN",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - TX",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - UT (REGENCE)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - VA (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - VA (CAREFIRST)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - VT",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - WA (PREMERA)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE CROSS - WI (ANTHEM)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE SHIELD - CA",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE SHIELD - ID (REGENCE)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE SHIELD - NY HIGHMARK WESTERN",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE SHIELD - PA (HIGHMARK)",
+   "plan": "HIGHMARK HEALTH PLAN",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "BLUE SHIELD - WA (REGENCE)",
+   "plan": "INDEPENDENCE BLUE CROSS HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "Blue Cross",
    "plan": "Dvaco Other Commercial Plan",
    "from": "*",
    "to": "other"
+  },
+  {
+   "payer": "Blue Cross",
+   "plan": "Ibc Hmo",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross",
+   "plan": "Ibc Hmo/Ppo",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross",
+   "plan": "Ibc Ppo",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of New Jersey (Horizon)",
+   "plan": "Managed Care",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of New Jersey (Horizon)",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "HMO/PPO/Temple Member",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "Temple Member",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Blue Cross Blue Shield of Pennsylvania (Independence)",
+   "plan": "Tiered PPACA",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Blue Cross Personal Choice",
+   "plan": "General",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "CIGNA",
+   "plan": "CIGNA",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "CIGNA",
+   "plan": "Cigna PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Cigna",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Cigna HealthSpring",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Cigna New Business",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "JAB001_JAB002 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "JCC001_JCC002 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "JNE001_JNE002_JNE003 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "JNJ001_JNJ002_JNJ003 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Local Plus",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Managed Care/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna",
+   "plan": "Shared Administration",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna HMO",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna HealthSpring",
+   "plan": "Cigna HealthSpring",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna New Business",
+   "plan": "Cigna New Business",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna PPO",
+   "plan": "Cigna PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Cigna PPO",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Clover Health Plan",
+   "plan": "Clover Health Plan",
+   "from": "*",
+   "to": "unknown"
   },
   {
    "payer": "Commercial Other",
@@ -64,6 +694,30 @@
   {
    "payer": "Concern Plus",
    "plan": "Concern Plus",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Coventry",
+   "plan": "Coventry of Delaware",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Coventry",
+   "plan": "Coventry/First Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Coventry",
+   "plan": "HealthAmerica/Coventry SEPA",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Devoted",
+   "plan": "Health",
    "from": "*",
    "to": "unknown"
   },
@@ -98,6 +752,18 @@
    "to": "unknown"
   },
   {
+   "payer": "Geisinger Health Plan",
+   "plan": "Geisinger Health Plan",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "HIGHMARK-BC CENTRAL",
+   "plan": "HIGHMARK-BC CENTRAL",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "HOMESTEAD HEALTH PLANS WOODS CENTER",
    "plan": "HOMESTEAD HEALTH PLAN MEDICARE ADVANTAGE",
    "from": "*",
@@ -106,6 +772,18 @@
   {
    "payer": "Health",
    "plan": "Partners",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Health America/CCN",
+   "plan": "First Health / Coventry National",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Health America/CCN",
+   "plan": "First Health/ Coventry National",
    "from": "*",
    "to": "unknown"
   },
@@ -122,10 +800,400 @@
    "to": "unknown"
   },
   {
+   "payer": "Health Partners",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "HealthAmerica/Coventry",
+   "plan": "HealthAmerica/Coventry",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "HealthAmerica/Coventry",
+   "plan": "HealthAmerica/HealthAssurance",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Highmark",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Highmark",
+   "plan": "Blue",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Highmark",
+   "plan": "Highmark",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Highmark",
+   "plan": "Wholecare",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Highmark Wholecare",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ",
+   "plan": "JAB001_JAB002 Managed",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ",
+   "plan": "JCC001_JCC002 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ",
+   "plan": "JNJ001_JNJ002_JNJ003 Managed",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ",
+   "plan": "JNJ001_JNJ002_JNJ003 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ PRO",
+   "plan": "JCP1 Abington Managed",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon BCBS of NJ PRO",
+   "plan": "JCP2 Abington Traditional_PPO",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Horizon Blue Cross",
+   "plan": "Managed Care",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross",
+   "plan": "Omnia",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield",
+   "plan": "HMO and PPO Plans",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "Managed",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "Horizon Blue Cross Blue Shield of New Jersey",
    "plan": "NJ Health",
    "from": "other",
    "to": "medicaid"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "Non-Managed",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "Omnia",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross Blue Shield of New Jersey",
+   "plan": "State Benefit Plan",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Horizon Blue Cross of NJ",
+   "plan": "Horizon Blue Cross of NJ-HMO POS and Direct Access",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross of NJ",
+   "plan": "Horizon Blue Cross of NJ-PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross of New Jersey",
+   "plan": "Horizon Blue Cross of NJ- HMO POS and Direct Access",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross of New Jersey",
+   "plan": "Horizon Blue Cross of NJ-HMO POS and Direct Access",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Horizon Blue Cross of New Jersey",
+   "plan": "Horizon Blue Cross of NJ-PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "IBC Traditional",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB001 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB001 Indem_Trad",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB001 PPACA",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB001 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB002 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB002 Indem_Trad",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JAB002 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JCC001 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JCC001 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JCC002 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JCC002 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JMR001 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JMR001 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JNE001_JNE002_JNE003 PPACA",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JNE01_JNE02_JNE03 HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "JNE01_JNE02_JNE03 PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "Keystone Health Plan East-IBC HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "Personal Choice-IBC PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "IBC",
+   "plan": "Proactive",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "INDEPENDENCE BLUE CROSS HMO PPO",
+   "plan": "INDEPENDENCE BLUE CROSS HMO PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "INDEPENDENCE BLUE CROSS HMO TIERED",
+   "plan": "INDEPENDENCE BLUE CROSS HMO TIERED",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "Blue Cross 65",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "HMO PPACA",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "HMO and PPO Plans",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "IBC Traditional",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "Keystone Health Plan East-IBC HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "Non-QPIP+Personal Choice",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross",
+   "plan": "Personal Choice-IBC PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross IBC",
+   "plan": "General",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross/Keystone Health Plan East",
+   "plan": "Keystone Health Plan East-IBC HMO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross/Personal Choice",
+   "plan": "Personal Choice-IBC PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Independence Blue Cross/Traditional",
+   "plan": "IBC Traditional",
+   "from": "*",
+   "to": "other"
   },
   {
    "payer": "Innovage",
@@ -134,14 +1202,50 @@
    "to": "medicare"
   },
   {
-   "payer": "Inspira Life",
-   "plan": "Commercial",
-   "from": "other",
-   "to": "medicare"
-  },
-  {
    "payer": "Jefferson",
    "plan": "Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Jefferson Health Partners",
+   "plan": "Commerical",
+   "from": "*",
+   "to": "other"
+  },
+  {
+   "payer": "Jefferson Health Plan",
+   "plan": "HMO/PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Jefferson Health Plans",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Kaiser Permanente",
+   "plan": "Kaiser Permanente",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Keystone HMO Proactive",
+   "plan": "Keystone HMO Proactive",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Keystone Health Plan East",
+   "plan": "General",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Keystone Health Plan East",
+   "plan": "HMO",
    "from": "*",
    "to": "unknown"
   },
@@ -210,6 +1314,18 @@
    "plan": "OTHER BLUE CROSS MED ADV",
    "from": "*",
    "to": "medicare"
+  },
+  {
+   "payer": "Oscar Health",
+   "plan": "Pennsylvania Health Plan",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "Oscar Health Plan",
+   "plan": "Oscar Health Plan",
+   "from": "*",
+   "to": "unknown"
   },
   {
    "payer": "PA",
@@ -332,8 +1448,26 @@
    "to": "medicare"
   },
   {
+   "payer": "Todays Option",
+   "plan": "Todays Option",
+   "from": "*",
+   "to": "medicare"
+  },
+  {
    "payer": "Trinity",
    "plan": "Health",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UNITED HEALTHCARE",
+   "plan": "UNITED HEALTHCARE",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UNITED HEALTHCARE",
+   "plan": "UNITED HEALTHCARE OPTIONS",
    "from": "*",
    "to": "unknown"
   },
@@ -342,6 +1476,30 @@
    "plan": "UHC COMMUNITY PLAN MEDICAID",
    "from": "*",
    "to": "medicaid"
+  },
+  {
+   "payer": "UPMC HEALTH PLAN",
+   "plan": "CIGNA",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United",
+   "plan": "Group",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United",
+   "plan": "Healthcare",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "All plan types",
+   "from": "*",
+   "to": "unknown"
   },
   {
    "payer": "United Healthcare",
@@ -368,6 +1526,30 @@
    "to": "medicaid"
   },
   {
+   "payer": "United Healthcare",
+   "plan": "Nexus",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Oxford",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "Oxford Metro",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare",
+   "plan": "UnitedHealthcare",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "United Healthcare Community Plan",
    "plan": "JNJ001_JNJ002_JNJ003 Medicaid",
    "from": "*",
@@ -380,14 +1562,56 @@
    "to": "medicaid"
   },
   {
+   "payer": "United Healthcare NJ",
+   "plan": "All Payer",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare Rehabilitation",
+   "plan": "JMR001 AARP",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "United Healthcare Rehabilitation",
+   "plan": "JMR001 Erikson",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "UnitedHealthcare",
    "plan": "Community Plan",
    "from": "*",
    "to": "medicaid"
   },
   {
+   "payer": "UnitedHealthcare",
+   "plan": "Options PPO",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UnitedHealthcare",
+   "plan": "UnitedHealthcare",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
    "payer": "UnitedHealthcare Community",
    "plan": "UnitedHealthcare Community",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UnitedHealthcare New Business",
+   "plan": "UnitedHealthcare New Business",
+   "from": "*",
+   "to": "unknown"
+  },
+  {
+   "payer": "UnitedHealthcare Non Options",
+   "plan": "UnitedHealthcare Non Options",
    "from": "*",
    "to": "unknown"
   },
@@ -408,6 +1632,12 @@
    "plan": "Ambetter Health Commercial",
    "from": "medicaid",
    "to": "other"
+  },
+  {
+   "payer": "Wellcare",
+   "plan": "Wellcare",
+   "from": "*",
+   "to": "unknown"
   }
  ]
 }

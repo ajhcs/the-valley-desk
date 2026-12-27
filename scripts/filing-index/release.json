@@ -10,8 +10,8 @@
   },
   "filingMetadataSha256": "35de829485b7977efe4a7ce7a035a822b41030799d9d8efc478776a1086ccbd1",
   "glossary": {
-    "generation": 6,
-    "revision": "0161961829bd6c38b1a80f544054b23bd0c422df0226343840302e716614a64e",
+    "generation": 7,
+    "revision": "81fe84a2c5fa294b1f68b4830146eb1676eb879374f89962e1e8153d43564ffd",
     "systems": [
       "APC",
       "APR-DRG",

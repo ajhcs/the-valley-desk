@@ -20,6 +20,9 @@ type Graphic = typeof graphics[number];
 const entry = (slug: string) => graphics.find(g => g.slug === slug);
 const sectionId = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 const resources = (item: Graphic) => "/graphic-resources/" + edition + "/" + item.slug + "/";
+const priceReview = (item: Graphic) => metadata.priceReview.graphics.includes(item.slug);
+const file = (item: Graphic, kind: "edition" | "manifest") =>
+  resources(item) + kind + (priceReview(item) ? "-review-" + metadata.priceReview.date : "") + ".json";
 const shortcut = (item: Graphic) => graphicIndex + "/" + item.slug;
 const pagePath = (item: Graphic) => shortcut(item) + "/" + edition;
 const apiPath = (item: Graphic) => endpoint + "/" + item.slug + "/" + edition;
@@ -35,8 +38,9 @@ export function record(g: Graphic, origin: string) {
     id: g.slug, title: g.title, topic: g.topic, edition, url: origin + pagePath(g),
     api: origin + apiPath(g), opening_answer: g.answer, scope: g.scope,
     source: { name: g.publisher, url: g.url },
-    data: origin + resources(g) + "edition.json", manifest: origin + resources(g) + "manifest.json",
-    citation: "The Valley Desk. " + g.title + ". " + date + " edition. " + origin + pagePath(g),
+    data: origin + file(g, "edition"), manifest: origin + file(g, "manifest"),
+    citation: "The Valley Desk. " + g.title + ". " + date + " edition. " +
+      (priceReview(g) ? "Payer correction " + displayDate(metadata.priceReview.date) + ". " : "") + origin + pagePath(g),
   };
 }
 
@@ -95,7 +99,8 @@ function drawing(g: Graphic, origin: string, nonce: string | undefined, dataOnly
   const { correction } = data;
   const notice = correction ? [correction, ...(correction.previous ?? [])].map((item, i) => {
     const links = item.sources.map(s => {
-      if ("pages" in s && s.pages) return link(s.url, s.name + ", pages " + s.pages.join(" and "));
+      if ("pages" in s && s.pages) return link(s.url, s.name + (s.pages.length === 1 ? ", page " : ", pages ") + s.pages.join(" and "));
+      if ("kind" in s && s.kind === "reference") return link(s.url, s.name);
       if ("kind" in s && s.kind === "dataset") return link(s.url, s.name) + (s.locator ? " (" + html(s.locator) + ")" : "");
       return link(s.url, s.name + " file");
     });
@@ -129,9 +134,9 @@ ${filtered || dataOnly ? '<meta name="robots" content="noindex, follow">' : ""}
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="${assets}edition.css">
 ${dataOnly ? "" : `<link rel="stylesheet" href="${assets}${g.slug}.css">
-<link rel="preload" href="${resources(g)}edition.json" as="fetch" crossorigin>
+<link rel="preload" href="${file(g, "edition")}" as="fetch" crossorigin>
 ${d3 ? `<script src="${assets}d3-7.9.2.js"></script>` : ""}
-<script type="module" src="${assets}${g.slug}.js"></script>`}
+<script type="module" src="${assets}${g.slug}.js${priceReview(g) ? "?review=" + metadata.priceReview.date : ""}"></script>`}
 <script type="application/ld+json"${nonce ? ` nonce="${html(nonce)}"` : ""}>${markup(schema)}</script>
 </head><body>
 <nav id="graphic-nav" aria-label="Graphic">
@@ -148,9 +153,13 @@ ${d3 ? `<script src="${assets}d3-7.9.2.js"></script>` : ""}
   <p class="graphic-answer">${html(g.answer)}</p><p>${html(g.scope)}</p>
   ${notice}
   <p>Source · ${link(g.url, g.publisher)}</p>
-  <p>${link(resources(g) + "edition.json", "Opening tables (JSON)")} · ${link(resources(g) + "manifest.json", "All files and checksums")} · ${link(apiPath(g), "Citation and API")}</p>
+  <p>${link(file(g, "edition"), "Opening tables (JSON)")} · ${link(file(g, "manifest"), "All files and checksums")} · ${link(apiPath(g), "Citation and API")}</p>
   ${dataOnly ? `<p>${link(p, "Open the interactive graphic")} to change the comparison and download your selection as a CSV.</p>
     <p>Each table in the JSON file has an ordered set of columns. Match each row to those columns from left to right. Leave missing values blank. The file list includes any additional years, maps or lookups the comparison uses.</p>
+    ${priceReview(g) ? `<h2>Earlier tables</h2>
+    <p>These files preserve earlier results for readers checking a citation. Use the corrected opening tables above for new comparisons.</p>
+    <ul>${[["original", "First publication"], ["review-2026-12-26", "December 26 date correction"]].map(([suffix, label]) =>
+      `<li>${label} · ${link(resources(g) + "edition-" + suffix + ".json", "Opening tables")} · ${link("/graphic-resources/" + edition + "/pricing/plans-" + suffix + ".json", "Plan rates")}</li>`).join("")}</ul>` : ""}
     <h2>Cite this comparison</h2><p>${html(data.citation)}</p>
     <p>For a different selection, use the graphic’s Share button to copy the address and its source button to check the dates and definitions.</p>` : ""}
   <p>${link(graphicIndex, "All graphics")} · ${link("/discover/data", "Data Commons")}</p>

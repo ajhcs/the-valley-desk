@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { codePanelPage, drugPricesPage } from "../src/data/commons-drug-prices";
+import { codePanelPage, drugPricesPage, insurerOf, payerLabel } from "../src/data/commons-drug-prices";
 import { hospitalNavigation } from "../src/data/commons-hospital-nav";
 import worker from "../worker.js";
 
@@ -17,6 +17,15 @@ const kindColumns = ["lines", "amounts", "min_ratio", "median_of_line_medians", 
 const fileA = "326315ccc4170fef", fileB = "bbbbbbbbbbbbbbbb", fileC = "cccccccccccccccc", fileD = "dddddddddddddddd";
 const quarters = ["2025-01", "2025-04", "2025-07", "2025-10", "2026-01", "2026-04", "2026-07", "2026-10", "2027-01"];
 const rollup = (lines: number, min: string, median: string, max: string) => [lines, lines * 2, min, median, max];
+
+test("preserve the VA payer ID and keep embassy patients separate from UnitedHealthcare", () => {
+  const va = insurerOf("UnitedHealthcare", "VACCN");
+  assert.match(payerLabel("UnitedHealthcare", "VACCN", va), /\bVACCN\b/);
+  const name = "PGM - Embassy of the United Emirates/IPC";
+  const embassy = insurerOf(name, name);
+  assert.notEqual(embassy?.name, "UnitedHealthcare");
+  assert.match(payerLabel(name, name, embassy), /Embassy of the United Emirates/);
+});
 
 function rows() {
   const head = (file: string, name: string, extra: Record<string, unknown> = {}) => ({ file, name, display_name: name, publisher: "Health", updated: "2026-11-25",
@@ -141,7 +150,7 @@ test("D1 draws the figure band and the drug ledger from the overview row", async
   assert.match(page.content, /<strong>\+6\.4%<\/strong><svg class="viz-spark"/);
   assert.match(page.content, /Since Jan 2025/);
   assert.match(page.content, /95 of 113<\/strong>.*87% of 2024 Part B drug spending/s);
-  assert.match(page.content, /58 of 75<\/strong>.*146,750 payer lines/s);
+  assert.match(page.content, /58 of 75<\/strong>.*146,750 price lines including gross charges and cash prices/s);
   // Rows: rank, name linked to D2, code; the range, median dot, cash ring and gross diamond; the value column.
   assert.match(page.content, /<span class="rl-rank">1<\/span><a href="\/discover\/data\?view=drug-prices&amp;drug=J9271">Keytruda<\/a><span class="rl-code">J9271<\/span>/);
   assert.match(page.content, /<i class="rl-range"[^>]*><\/i><b class="rl-m rl-gross"[^>]*><\/b><b class="rl-m rl-cash"[^>]*><\/b><b class="rl-m rl-neg"/);
@@ -150,7 +159,7 @@ test("D1 draws the figure band and the drug ledger from the overview row", async
   assert.match(page.content, /Membrane graft or membrane wrap<\/a>.*?<span class="rl-empty">No comparable price<\/span><\/span><span class="rl-value">—<\/span>/s);
   // AWP-based limits: the tag, the class that drops the ASP rules, and the caution.
   assert.match(page.content, /<li class="is-awp"[^>]*><span class="rl-name">.*?<b class="rl-awp">AWP<\/b> 90662/s);
-  assert.match(page.content, /<p class="caution-line">Vaccines are paid at 95% of AWP; the ASP lines do not apply\.<\/p>/);
+  assert.match(page.content, /<p class="caution-line">AWP means average wholesale price\. The ASP lines do not apply to AWP limits\.<\/p>/);
   assert.match(page.content, /<figcaption><details class="methods"><summary>Methods<\/summary><p>Each amount per HCPCS billing unit ÷ Medicare&#39;s Part B limit for its quarter\. Charges, cash prices and negotiated rates are separate marks, never added together\. To screen for possible unit errors, we include gross charges from 0\.8–40× and other amounts from 0\.25–40×/);
   assert.match(page.content, /<p class="caution-line">A listed rate is what the hospital’s file posts, not what anyone paid or a patient owes, and a ratio is not an acquisition cost\.<\/p>/);
   assert.match(page.content, /<details class="use-snippet"><summary>Same data as a table<\/summary>/);
@@ -264,7 +273,7 @@ test("D2 reads one drug row: code panel head, distinct links for identical ratio
   assert.match(page.content, /4 hospital files/);
   const values = [...page.content.matchAll(/<span class="rl-value">([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(values, ["1.05×", "1.20×", "1.20×", "—"]);
-  assert.match(page.content, /Lines in no median: self-pay 1/);
+  assert.match(page.content, /Outside the pooled median: self-pay 1/);
   assert.match(page.content, /<b class="rl-m rl-cost"/);
   assert.match(page.content, /href="\/discover\/data\?view=drug-prices&amp;drug=J9271&amp;file=326315ccc4170fef"/);
   assert.match(page.content, /Coinsurance applies after the Part B deductible\./);
@@ -313,7 +322,23 @@ test("payer lines with no stated plan type have their own group", async (t) => {
   const { view, sql } = fixture(t);
   sql.prepare("INSERT INTO drug_price_lines(generation,drug,file,seq,body) VALUES(1,'J9271',?,9,?)").run(fileA, body({ seq: 9, kind: "negotiated", payer: "Plan 7",
     plan: "Plan 7", plan_group: "unknown", plan_type: "unknown", amounts: 1, median_ratio: "1.5000", min_ratio: "1.5000", max_ratio: "1.5000" }));
-  assert.match((await view(`view=drug-prices&drug=J9271&file=${fileA}`)).content, /<p class="rl-group">Plan type not stated \(1\)<\/p>/);
+  const page = (await view(`view=drug-prices&drug=J9271&file=${fileA}`)).content;
+  assert.match(page, /<p class="rl-group">Plan type not stated \(1\)<\/p>/);
+  assert.match(page, /<b class="rl-m rl-unknown"><\/b><\/span>Plan type not stated/);
+  assert.match(page, /<b class="rl-m rl-unknown" style="left:/);
+});
+
+test("a grouped line is not presented as a single named contract", async (t) => {
+  const { view, sql } = fixture(t);
+  sql.prepare("INSERT INTO drug_price_lines(generation,drug,file,seq,body) VALUES(1,'J9271',?,9,?)").run(fileA, body({
+    seq: 9, kind: "negotiated", payer: "Aggregate of reported contracts", plan: "Commercial and other",
+    plan_group: "commercial_other", plan_type: "other", amounts: 77, median_ratio: "1.50", min_ratio: "1.25", max_ratio: "2.20"
+  }));
+  const page = (await view(`view=drug-prices&drug=J9271&file=${fileA}`)).content;
+  assert.match(page, /One negotiated row can combine many contracts/);
+  assert.match(page, /Payer and plan or group/);
+  assert.match(page, /77 amounts/);
+  assert.doesNotMatch(page, /One row per payer and plan/);
 });
 
 test("a CPT drug never shows a descriptor", async (t) => {
@@ -323,7 +348,7 @@ test("a CPT drug never shows a descriptor", async (t) => {
   assert.doesNotMatch(page.content, /LICENSED CPT TEXT/);
   assert.match(page.content, /Not published: AMA licence/);
   assert.match(page.content, /<h1 class="drug-title">Fluzone High-Dose <span>AWP 90662<\/span>/);
-  assert.match(page.content, /95% of AWP, from Jan 2027/);
+  assert.match(page.content, /AWP-based limit, from Jan 2027/);
   // One file: the counts stand alone, with no median claim.
   assert.match(page.content, /Negotiated rate from 1 publisher name: fewer than 3, so no median/);
   assert.doesNotMatch(page.content, /Negotiated median <b>/);
@@ -370,7 +395,7 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   assert.match(page.content, /<h1>Keytruda at Doylestown Hospital<\/h1>/);
   assert.match(page.content, /<figure class="viz viz-ratio is-wide-labels"/);
   const groups = [...page.content.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]);
-  assert.deepEqual(groups, ["Charge and cash (2)", "Commercial and other plans (1)", "Medicare plans (1)", "Self-pay, Medigap and military or VA plans, in no median (1)"]);
+  assert.deepEqual(groups, ["Charge and cash (2)", "Commercial and other plans (1)", "Medicare plans (1)", "Self-pay, Medigap and military, VA and other federal programs, outside the pooled median (1)"]);
   assert.match(page.content, /Latest Medicare limit<\/dt><dd>\$61\.54 per 1 mg \(Jan 2027\)/);
   assert.match(page.content, /5 lines/);
   assert.match(page.content, /view=prices&amp;file=326315ccc4170fef">Hospital price filing/);
@@ -378,10 +403,10 @@ test("D4 groups payer lines by plan type, keeps self-pay out of every median, an
   assert.match(page.content, /<span class="rl-label">Aetna<\/span><\/span><span class="rl-strip" aria-hidden="true"><i class="rl-range"/);
   assert.match(page.content, /<span class="rl-value">2\.61× <small>2<\/small><\/span>/);
   // Self-pay, Medigap, military and VA lines never take a plan-type shape: their own grey mark, named in the legend.
-  const apart = page.content.slice(page.content.indexOf("in no median (1)"));
+  const apart = page.content.slice(page.content.indexOf("outside the pooled median (1)"));
   assert.match(apart, /<b class="rl-m rl-apart"/);
   assert.doesNotMatch(apart, /rl-m rl-(neg|medicare|medicaid)/);
-  assert.match(page.content, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military or VA \(in no median\)/);
+  assert.match(page.content, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military, VA and other federal programs \(outside the pooled median\)/);
   const medicare = (await view(`view=drug-prices&drug=J9271&file=${fileA}&plan=medicare`)).content;
   assert.deepEqual([...medicare.matchAll(/<p class="rl-group">([^<]*)<\/p>/g)].map((m) => m[1]), ["Charge and cash (2)", "Medicare plans (1)"]);
 });
@@ -744,7 +769,7 @@ test("Philadelphia uses the reviewed series only for the matching release and di
     ["Q5126", 3, "1.0200", 3, "1.0200", 3, "1.0300"],
     ["XX", 0, null, 0, null, 0, null],
   ]);
-  const exclusions = "Negotiated medians exclude self-pay lines (including charity and unadjusted charges), Medicare supplements (Medigap) and military or VA plans (including TRICARE).";
+  const exclusions = "Negotiated medians exclude self-pay lines (including charity and unadjusted charges), Medicare supplements (Medigap) and military, VA and other federal programs (including TRICARE).";
   assert.ok(page.method.includes(exclusions));
   assert.match(page.method, /kind = negotiated and plan_group other than self_pay_supplemental/);
   assert.match(page.method, /December 15, 2026 for undated filings/);

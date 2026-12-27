@@ -7,7 +7,10 @@ import { drugName, amount, spell } from "./drugs.js";
    A price is the ratio in the data times Medicare's limit in the quarter the list is dated in, which is how the ratios were made: dollars again. */
 
 export const KINDS = {
-  commercial: { from: "negotiated_other", word: "commercial and other rates", one: "commercial or other plan rate", mid: true, group: "commercial_other", says: "the median across its commercial and other plans" },
+  commercial: { from: "negotiated_other", word: "commercial and other rates", one: "commercial or other plan rate", mid: true, group: "commercial_other", says: "the median across commercial and other rates. This includes network and embassy arrangements. Grouped files may include plans of unclear type" },
+  pooled: { from: "negotiated", word: "pooled negotiated rates", one: "pooled negotiated rate", mid: true,
+    groups: ["commercial_other", "medicare", "medicaid", "unknown"],
+    says: "the median across eligible commercial, other, Medicare and Medicaid rate rows, including rows with no confirmed plan type" },
   medicare: { from: "negotiated_medicare", word: "Medicare plan rates", one: "Medicare plan rate", mid: true, group: "medicare", says: "the median across its Medicare plans" },
   medicaid: { from: "negotiated_medicaid", word: "Medicaid plan rates", one: "Medicaid plan rate", mid: true, group: "medicaid", says: "the median across its Medicaid plans" },
   cash: { from: "cash", word: "cash prices", one: "cash price", says: "its discounted cash price" },
@@ -28,7 +31,12 @@ export async function load() {
   }
   for (const r of ps) { const l = lists.get(r.file), k = Object.keys(KINDS).find((x) => KINDS[x].from === r.kind); if (!l) continue; const m = (l.p[k] = new Map()); for (const x of r.d.split("|")) { const [d, v, n] = x.split(":"); if (+v > 0) m.set(d, { v: +v, n: +n }); } }
   // A price of a few cents is told for ten, a hundred or a thousand times the amount, the same at every hospital.
-  const seen = new Map(); for (const l of lists.values()) for (const m of Object.values(l.p)) for (const [d, x] of m) { if (!seen.has(d)) seen.set(d, []); seen.get(d).push(x.v); }
+  // A pooled price uses the same underlying rows. Do not count it again when choosing display units.
+  const seen = new Map();
+  for (const l of lists.values()) for (const [kind, m] of Object.entries(l.p)) {
+    if (kind === "pooled") continue;
+    for (const [d, x] of m) { if (!seen.has(d)) seen.set(d, []); seen.get(d).push(x.v); }
+  }
   for (const d of ds) {
     const v = seen.get(d.drug); if (!v) continue; v.sort((a, b) => a - b); const a = amount(d.dose, d.drug), n = drugName({ ...d, brand: d.name }); let k = 1; if (a.n) while (k < 1000 && v[Math.floor(v.length * 0.1)] * k < 0.1) k *= 10;
     drugs.set(d.drug, { id: d.drug, ...n, rank: d.rank, k, unit: spell(a.n ? { n: a.n * k, u: a.u } : a), cents: v[0] * k < 0.9995 ? 3 : 2, medicare: d.medicare ? d.medicare * k : null });
@@ -65,4 +73,4 @@ export function tally(rows) { const n = (f) => rows.filter(f).length; return { n
 export const past = (r, cut) => cut <= 1 || r.times >= cut - 1e-9;
 export const IN = { A: (r) => r.side === "a" && r.every, B: (r) => r.side === "b" && r.every, dep: (r) => !r.every && r.side !== "same", lowA: (r) => r.side === "a", lowB: (r) => r.side === "b", same: (r) => r.side === "same" };
 const plans = new Map();
-export function plansOf(drug, kind, files) { const k = `${drug}|${kind}|${files}`; if (!plans.has(k)) plans.set(k, planRates(drug, new Map(files.map(id => [id, lists.get(id)?.ccn])), [KINDS[kind].group]).catch(error => { plans.delete(k); throw error; })); return plans.get(k); }
+export function plansOf(drug, kind, files) { const k = `${drug}|${kind}|${files}`; if (!plans.has(k)) plans.set(k, planRates(drug, new Map(files.map(id => [id, lists.get(id)?.ccn])), KINDS[kind].groups ?? [KINDS[kind].group]).catch(error => { plans.delete(k); throw error; })); return plans.get(k); }

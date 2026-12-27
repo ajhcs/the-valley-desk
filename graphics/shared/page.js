@@ -1,15 +1,16 @@
-import { resourceBase, selectionUrl } from "./edition.js";
+import { resourceBase, selectionUrl, setReview, reviewDate } from "./edition.js";
 import { fail } from "./state.js";
 export * from "./state.js";
 
 // The prepared files belong to one published edition. Neither a URL parameter
 // nor a chart control can select a file name, change editions or submit SQL.
 export const embedded = false;
-let graphic, date, parts, adapter;
+let graphic, date, parts, adapter, hashes;
 const reads = new Map();
 
 export function mount(options) {
-  ({ graphic, date, parts, select: adapter } = options);
+  ({ graphic, date, parts, select: adapter, hashes } = options);
+  setReview(!!hashes);
   const doc = document.documentElement;
   doc.dataset.ready = "pending";
   // Pin the edition for Share, browser bookmarks and CSV citations, without
@@ -43,11 +44,17 @@ function tables(payload, slug) {
 }
 
 export function secondary(slug, file = slug === "pricing" ? "plans" : "edition") {
-  const path = resourceBase + slug + "/" + file + ".json";
+  const expected = hashes?.[slug];
+  const path = resourceBase + slug + "/" + file + (expected ? "-review-" + reviewDate : "") + ".json";
   if (!reads.has(path)) {
-    reads.set(path, fetch(path).then(response => {
+    reads.set(path, fetch(path).then(async response => {
       if (!response.ok) throw new Error("Data file unavailable");
-      return response.json();
+      if (!expected) return response.json();
+      const bytes = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const actual = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      if (actual !== expected) throw new Error("The price tables belong to a different review.");
+      return JSON.parse(new TextDecoder().decode(bytes));
     }).then(payload => tables(payload, slug)).catch(error => {
       reads.delete(path);
       throw error;

@@ -6,16 +6,13 @@ export const LINES = { medicare_advantage: "Medicare Advantage", commercial: "Co
 const BRAND = { centene: { medicare_advantage: "wellcare", commercial: "ambetter", medicaid: "centene" }, "amerihealth-caritas": { medicare_advantage: "keystone-first", commercial: "amerihealth-caritas", medicaid: "keystone-first" } };
 export const UNCLEAR = "unclear";
 const named = (p, line) => { const id = BRAND[p]?.[line] ?? p; return entity(id) ? id : find(p) ?? find(`${p} health plan`); };
-export const insurerShort = (p, line) => (p === UNCLEAR ? "Unclear, not counted" : named(p, line) ? short(named(p, line)) : properName(p.replaceAll("-", " ").toUpperCase()));
+export const insurerShort = (p, line) => (p === UNCLEAR ? "Unclear, not counted" : named(p, line) ? short(named(p, line)) : p === "todays-options" ? "Today’s Options" : properName(p.replaceAll("-", " ").toUpperCase()));
 export const insurerName = (p, line) => (p === UNCLEAR ? "Insurer or coverage unclear" : named(p, line) ? show(named(p, line)) + (p === "centene" && line !== "medicaid" ? ", a Centene plan" : "") : insurerShort(p, line));
 /** Capitals are lowered; nothing else in a filed name is changed. */
 const KEEP = /\b(Hmo|Ppo|Dsnp|Pa|Nj|Upmc|Ibc|Chc|Chip|Aca|Pebtf|Bc)\b/g;
 export const filedName = (t) => properName(t).replace(KEEP, (w) => (t === t.toUpperCase() ? w.toUpperCase() : w));
 
-/** The map files a name that states no coverage under commercial. Cigna HealthSpring, Clover and Devoted sell only Medicare Advantage, so their names count there. A name whose kind of plan the Commons marks unknown (Gateway, UnitedHealthcare Community) is unclear, as are Wholecare, one insurer's Medicare and Medicaid plans, and Blue Cross 65. PGM is Penn's program for patients from abroad: an embassy, not UnitedHealthcare. */
-const MA = "medicare_advantage", ONLY_MA = /health ?spring|^clover|^devoted/i, NEITHER = /wholecare|blue cross 65/i;
-const placed = (line, payer, name, type) => (line !== "commercial" ? [line, payer] : /^PGM\b/.test(name) ? [null] : ONLY_MA.test(name) ? [MA, payer] : type === "unknown" || NEITHER.test(name) ? [line, null] : [line, payer]);
-
+// The reviewed payer map supplies the coverage line. Never fill gaps from a brand name.
 const SYSTEM = { "jefferson-health": "Jefferson", "penn-medicine": "Penn", "temple-health": "Temple", "main-line-health": "Main Line", "trinity-health-mid-atlantic": "Trinity", "tower-health": "Tower", "capital-health": "Capital", "virtua-health": "Virtua" };
 /** Five open hospitals have no Medicare number. They go by their site ID, so that they do not fall together into one. */
 export function build(filed, sites, files) {
@@ -25,7 +22,8 @@ export function build(filed, sites, files) {
   const names = new Map(); // hospital -> line -> insurer -> rows
   const known = new Set(hospitals.map((x) => x.ccn)), rows = [];
   for (const raw of filed) {
-    if (!known.has(raw.ccn) || /^Aggregate/.test(raw.name)) continue; if (!raw.line) continue; const [line, payer] = placed(raw.line, raw.payer, `${raw.name} ${raw.plan}`, raw.type), r = { ...raw, line, payer, inferred: raw.line !== line }; if (!line) continue; const p = r.payer ?? UNCLEAR, row = { ...r, p, files: JSON.parse(r.files), id: `${r.ccn}|${r.line}|${r.name}|${r.plan}|${r.type}` }; rows.push(row);
+    if (!known.has(raw.ccn) || /^Aggregate/.test(raw.name)) continue; if (!Object.hasOwn(LINES, raw.line)) continue;
+    const r = raw, p = r.payer ?? UNCLEAR, row = { ...r, p, files: JSON.parse(r.files), id: `${r.ccn}|${r.line}|${r.name}|${r.plan}|${r.type}` }; rows.push(row);
     const at = `${r.ccn}|${r.line}|${p}`; if (!names.has(at)) names.set(at, []); names.get(at).push(row);
   }
   for (const v of names.values()) v.sort((a, b) => b.drugs - a.drugs || a.name.length - b.name.length);

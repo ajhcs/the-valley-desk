@@ -898,7 +898,7 @@ function earlierSection(overview: Row) {
 type Drug = { code: string; brand: string; rank: number };
 type DrugData = { list: Drug[]; overview: Row; shown?: { status: number; body: Row }; codes: string[] };
 
-const drugCaution = "340B ceiling prices are confidential by statute; these are what payers pay, not what the hospital paid.";
+const drugCaution = "Hospital files show posted negotiated rates. They cannot tell us what anyone paid or reveal 340B ceiling prices.";
 /** program_340b values other than participating, in ledger order. Unmapped is never "no registration". */
 const statusWords: [string, string][] = [
   ["ended", "to ended registrations"], ["future", "to registrations not yet started"], ["none", "to none"],
@@ -937,7 +937,17 @@ async function loadDrugs(db: CommonsDb, state: State, origin: string): Promise<D
   return { list, overview: overview.body, shown, codes };
 }
 
-/** The file's negotiated median (commercial and other, Medicare and Medicaid plans; never self-pay, Medigap or TRICARE). */
+// Each file has its own comparison quarter. A later limit cannot establish the basis of an earlier one.
+function fileBasis(limits: Row[], quarter: unknown) {
+  if (!/^\d{4}-(01|04|07|10)$/.test(str(quarter))) return "Unknown";
+  const matches = limits.filter(q => q.quarter === quarter);
+  const limit = matches[0];
+  const price = Number(str(limit?.payment_limit));
+  if (!limit || matches.length !== 1 || !Number.isFinite(price) || price <= 0) return "Unknown";
+  return limit.limit_basis === "asp" ? "ASP" : limit.limit_basis === "awp" ? "AWP" : "Unknown";
+}
+
+/** Pooled negotiated lines exclude self-pay, Medigap, military, VA and other federal program rates. */
 const negotiatedMedian = (file: Row) => {
   const v = Number(str(obj(obj(file.kinds).negotiated).median_of_line_medians) || NaN);
   return Number.isFinite(v) && v > 0 ? v : undefined;
@@ -948,11 +958,15 @@ function drugSection(data: DrugData, state: State) {
   const brandOf = new Map(data.list.map((d) => [d.code, d.brand]));
   const drugs = data.shown?.status === 200 ? list(data.shown.body.drugs) : [];
   const rows = drugs.map((d) => {
-    const code = str(d.code);
-    const files = list(d.files).filter(inCounty).map((f) => ({ v: negotiatedMedian(f), participating: f.program_340b === "participating" }))
-      .filter((f): f is { v: number; participating: boolean } => f.v !== undefined);
+    const code = str(d.code), limits = list(d.limits_by_quarter);
+    const files = list(d.files).filter(inCounty).flatMap(f => {
+      const v = negotiatedMedian(f);
+      return v === undefined ? [] : [{ v, participating: f.program_340b === "participating", basis: fileBasis(limits, f.limit_quarter) }];
+    });
+    const bases = new Set(files.map(f => f.basis));
+    const basis = bases.has("Unknown") ? "Unknown" : bases.size === 1 ? files[0]!.basis : "Mixed";
     const on = files.filter((f) => f.participating).map((f) => f.v), off = files.filter((f) => !f.participating).map((f) => f.v);
-    return { name: brandOf.get(code) ?? (str(d.brand) || code), code, href: drugHref(code), a: on, c: off,
+    return { name: brandOf.get(code) ?? (str(d.brand) || code), code, basis, href: drugHref(code), a: on, c: off,
       aMedian: on.length ? middle(on) : null, cMedian: off.length ? middle(off) : null };
   }).filter((r) => r.a.length + r.c.length > 0);
   const where = state.county ? `${countyFull(state.county)}` : "";
@@ -973,14 +987,23 @@ function drugSection(data: DrugData, state: State) {
   }
   const [low, high] = [0.5, 2];
   const all = rows.flatMap((r) => [...r.a, ...r.c]);
-  const below = rows.map((r) => ({ name: r.name, n: [...r.a, ...r.c].filter((v) => v < 0.7311).length })).filter((r) => r.n > 0);
-  const outside = all.some((v) => v < low || v > high);
-  const caption = `One tick per hospital price file: the median of its negotiated lines ÷ the Part B limit. Files below ASP −22.5%: ${count(below.reduce((s, r) => s + r.n, 0))} of ${count(all.length)}${below.length ? ` (${below.map((r) => html(r.name)).join(", ")})` : ""}.${outside ? ` Files beyond ${low}–${high}× sit at the edge.` : ""}`;
+  const asp = rows.filter(r => r.basis === "ASP");
+  const eligible = asp.reduce((n, r) => n + r.a.length + r.c.length, 0);
+  const below = asp.map(r => ({ name: r.name, n: [...r.a, ...r.c].filter(v => v < 0.7311).length })).filter(r => r.n > 0);
+  const outside = all.some(v => v < low || v > high);
+  const caption = [
+    "Each tick shows one file’s median negotiated rate for one drug divided by its Part B limit.",
+    eligible && `Ticks below ASP −22.5%: ${count(below.reduce((s, r) => s + r.n, 0))} of ${count(eligible)}${below.length ? ` (${below.map(r => html(r.name)).join(", ")})` : ""}.`,
+    rows.some(r => r.basis === "AWP") && "AWP means average wholesale price.",
+    asp.length !== rows.length && "Only drugs with average sales price limits for every file shown qualify for the historical comparison.",
+    outside && `Files beyond ${low}–${high}× sit at the edge.`,
+  ].filter(Boolean).join(" ");
   const chart = ratioStrips(rows, { name: "Median negotiated rate per hospital price file ÷ Medicare limit: files of participating 340B hospitals against other files", domain: [low, high], aName: "340B", cName: "Other", caption });
-  const counted = (values: number[]) => ({ below: values.filter((v) => v < 0.7311).length, above: values.filter((v) => v > high).length });
-  const dataTable = table("Same data as a table", ["Drug", "Code", "340B files", "Median", "Other files", "Median", "Below 0.7311×", `Above ${high}×`], rows.map((r) => {
-    const n = counted([...r.a, ...r.c]);
-    return [a(r.href, r.name), html(r.code), count(r.a.length), r.aMedian === null ? "—" : ratio(r.aMedian), count(r.c.length), r.cMedian === null ? "—" : ratio(r.cMedian), count(n.below), count(n.above)];
+  const dataTable = table("Same data as a table", ["Drug", "Code", "340B files", "Median", "Other files", "Median", ...(eligible ? ["Below 0.7311×"] : []), `Above ${high}×`], rows.map((r) => {
+    const values = [...r.a, ...r.c];
+    const code = r.basis === "ASP" ? r.code : `${r.code} (${r.basis} basis)`;
+    const under = r.basis === "ASP" ? count(values.filter(v => v < 0.7311).length) : "—";
+    return [a(r.href, r.name), html(code), count(r.a.length), r.aMedian === null ? "—" : ratio(r.aMedian), count(r.c.length), r.cMedian === null ? "—" : ratio(r.cMedian), ...(eligible ? [under] : []), count(values.filter(v => v > high).length)];
   }), [2, 3, 4, 5, 6, 7]);
   return section("Drug prices and the 340B line", scope, `${chart}${dataTable}${line}${caution}`, "drug-prices");
 }

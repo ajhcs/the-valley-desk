@@ -26,7 +26,7 @@ PLAN_LABELS = {
     "medicare": "Medicare plans",
     "medicaid": "Medicaid plans",
     "self_pay": "Self-pay and charity",
-    "military": "Military plans",
+    "military": "Military, VA and other federal programs",
     "supplement": "Medicare supplement",
 }
 

@@ -34,6 +34,18 @@ Use `--write` only when intentionally regenerating reviewed outputs. Rerun the c
 
 Read each graphic’s `manifest` for paths, sizes and SHA-256 digests, including maps and on-demand files. Pair each table’s `columns` with its `rows` by position. Keep nulls and identifier strings. The query hash covers the definition file. Only a snapshot replay checks the generated rows against the inputs. The hospital leadership comparison uses five identified pairs of filings and their public announcements. Its table comes from checked records in `leaders.json` with a pinned digest. Verify the original records and the resulting rows together. Review auxiliary maps and annotations separately. Preparation also checks `graphics/hospital-links.json` when processing emergency visits or patient surveys. Review the 2025 period checks and hospital eligibility before updating those links.
 
+### Corrected price tables
+
+The December 27 review preserves the December 24 evidence date. Each affected manifest lists the current reviewed tables, the previous files in `history`, and the shared `changes` file. Use each resource’s path and checksum together. The unsuffixed data paths in `aliases` keep the December 26 tables, so a page opened before the review still loads the plan table that matches it. Use the paths in `files` for the current review. To repeat an older result, select both the edition and the matching plan table by their archived checksums. A chart URL holds the interactive selection. It cannot revert a correction.
+
+```sh
+python3 -B scripts/graphics/verify-price-review.py "$SNAPSHOT"
+```
+
+The verifier first reproduces the December 26 tables from the snapshot. It checks the reviewed glossary projection, reruns the queries with the corrected named and grouped rates, then checks the exact ordered row edits and output hashes. Each edit is `[index, before, after]`. A null `after` removes the row, and a null `before` adds one ahead of the original row at that index. The system comparison has a separate pooled query in `assets["system-prices"].pooled.sql` in the change file. Its 55 rows use the original file threshold and limits. The pooled median uses every eligible rate row for a drug in a file. It does not average the medians shown by the individual coverage filters.
+
+For Penn and Temple, compare `?kind=commercial` with `?kind=pooled` on the same 382 drugs. The coverage choice changes which system has the lower median for 59 drugs. In the commercial view, both systems’ rates are grouped by type of plan for 307 of the 382, and those groups can include plans with no stated type. The other 75 use named plans. Penn includes Princeton outside the nine counties. Cite the system, price type, shared set and review date together.
+
 **Answers.** Run the relevant offline builder with assertions enabled. These commands rewrite page inputs in the source tree and downloads under `public/data-answers/`.
 
 ```sh

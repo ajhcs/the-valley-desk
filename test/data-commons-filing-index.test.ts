@@ -434,3 +434,96 @@ test("the pre-migration path independently requires all compiled codes in the pu
   const { check } = enableStamp();
   await unavailable(await check());
 });
+
+// #205 only. Rebuild all 77 real filing identities from public committed records.
+// The synthetic posting exercises migration 0017. This fixture never needs R2.
+function transitionFixture(t: test.TestContext) {
+  const f = fixture(t);
+  const { db, env, request } = f;
+  const release = JSON.parse(readFileSync("scripts/filing-index/release.json", "utf8")) as typeof manifest;
+  const { generation, revision, files, codes, links } = release.version;
+  const previous = "0161961829bd6c38b1a80f544054b23bd0c422df0226343840302e716614a64e";
+  const folder = "scripts/regional-data/waves/hospital-prices/";
+  db.prepare("INSERT INTO code_price_link_builds VALUES(?,?,'2026-12-21',?,?,?,0)").run(generation, revision, files, codes, links);
+  for (const s of JSON.parse(readFileSync(folder + "sources.json", "utf8"))) {
+    db.prepare("INSERT INTO commons_sources VALUES('hospital-prices',?,?,?,?,?,NULL,'2026-12-21','1',1,1)")
+      .run(s.source_id, s.publisher, s.title, s.url, s.reuse_evidence_url);
+  }
+  for (const line of readFileSync(folder + "records.jsonl", "utf8").trim().split("\n")) {
+    const r = JSON.parse(line);
+    if (r.record_type !== "hospital-price-file" || r.status !== "reported" || r.fields.full_price_status !== "indexed") continue;
+    db.prepare("INSERT INTO commons_records VALUES(?,'hospital-prices',?,'test','hospital',?,NULL,NULL,NULL,?,'test',?,'test',?)")
+      .run(r.id, r.source_id, r.record_type, r.status, r.source_url, JSON.stringify(r.fields));
+    db.prepare("INSERT INTO code_price_files VALUES(?,?,?,?,?)")
+      .run(generation, sha256(r.fields.mrf_url).slice(0, 16), r.fields.sha256, r.source_id, r.id);
+  }
+  db.prepare("INSERT INTO code_price_postings SELECT ?, 'HCPCS:J2778',json_array(json_array(id,'J2778')) FROM code_price_files WHERE generation=? LIMIT 1")
+    .run(generation, generation);
+  db.prepare("UPDATE code_price_link_builds SET sealed=1 WHERE generation=?").run(generation);
+  db.prepare("UPDATE code_price_link_release SET generation=?,revision=?").run(generation, revision);
+  db.exec("INSERT INTO code_meanings VALUES(6,'HCPCS','J2778','{}'),(7,'HCPCS','J2778','{}')");
+  const activate = (gen: number, rev = gen === 6 ? previous : release.glossary.revision) => {
+    db.prepare("UPDATE code_meaning_release SET generation=?,revision=?,about=?")
+      .run(gen, rev, JSON.stringify({ systems: release.glossary.systems }));
+  };
+  activate(6);
+  env.VALLEY_FILING_INDEX_RELEASE = revision;
+  const check = () => serveFilingIndex(request("?check=1"), env);
+  return { ...f, release, activate, check };
+}
+
+test("the reviewed 7 bundle rechecks 6 only under migration 0017 and never reuses approval across flips", async t => {
+  const { db, enableStamp, check, activate, sqlReads, reads } = transitionFixture(t);
+  await unavailable(await check());
+  enableStamp();
+  sqlReads.splice(0);
+  authority(await check(), "full");
+  assert.deepEqual(sqlReads.splice(0), [{ stamp: true, rows: 1 }, { stamp: false, rows: 0 }, { stamp: false, rows: 77 }]);
+  authority(await check(), "full");
+  activate(7);
+  db.exec(restamp);
+  authority(await check(), "full");
+  authority(await check(), "stamp");
+  activate(6);
+  authority(await check(), "full");
+  db.exec(restamp);
+  authority(await check(), "full");
+  assert.equal(reads.bucket, 0);
+});
+
+test("an unreviewed pair, altered manifest or loss of authority cannot use the 6 transition", async t => {
+  const { db, env, request, enableStamp, check, release, activate, onRead } = transitionFixture(t);
+  enableStamp();
+  authority(await check(), "full");
+  for (const altered of [
+    { ...release, version: { ...release.version, sha256: "a".repeat(64) } },
+    { ...release, glossary: { ...release.glossary, revision: "a".repeat(64) } },
+  ]) await unavailable(await serveFilingIndex(request("?check=1"), env, altered));
+  activate(6, "b".repeat(64));
+  await unavailable(await check());
+  activate(5);
+  await unavailable(await check());
+  activate(6);
+  for (const sql of [
+    "UPDATE commons_sources SET publisher='Changed'",
+    "UPDATE commons_records SET status='unavailable'",
+    "UPDATE code_meaning_release SET about=json_set(about,'$.systems',json('[]'))",
+    "UPDATE code_meanings SET body='{}' WHERE generation=6",
+    "INSERT INTO filing_index_ineligible_pair SELECT g.generation,g.revision,l.generation,l.revision FROM code_meaning_release g CROSS JOIN code_price_link_release l",
+  ]) {
+    db.exec("SAVEPOINT bad");
+    db.exec(sql);
+    db.exec(restamp);
+    await unavailable(await check());
+    db.exec("ROLLBACK TO bad; RELEASE bad");
+  }
+  onRead((stage, stamp) => {
+    if (!stamp && stage === "after") {
+      onRead(() => {});
+      db.exec("UPDATE commons_sources SET active=0");
+      db.exec(restamp);
+    }
+  });
+  await unavailable(await check());
+  await unavailable(await check());
+});

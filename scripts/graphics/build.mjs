@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative } from "node:path";
 import esbuild from "esbuild";
+import { addChanges, affected, changes, checksums, date as reviewed, priceFiles } from "./price-review.mjs";
 import { publishedSpellings } from "../drawings/build.mjs";
 
 const graphics = fileURLToPath(new URL("../../graphics", import.meta.url));
@@ -45,7 +46,8 @@ function tables(slug) {
       }
     }
     const key = slug === "pricing" && file === "edition" ? "plans" : file;
-    return { name: prefix + slug + "/" + key + ".json", source };
+    const name = prefix + slug + "/" + key + ".json";
+    return file === "edition" ? priceFiles(slug, name, source) : { name, source };
   });
   return { files, extras };
 }
@@ -58,7 +60,7 @@ function bootstrap(slug) {
     throw new Error("Unexpected markup in " + slug);
   }
   const select = existsSync(join(dir, "select.js"));
-  const settings = JSON.stringify({ graphic: slug, template, parts: extras, date: version });
+  const settings = JSON.stringify({ graphic: slug, template, parts: extras, date: version, hashes: checksums(slug) });
   const setup = [
     'import { mount } from "../shared/page.js";',
     select ? 'import { select } from "./select.js";' : "",
@@ -83,17 +85,24 @@ export async function buildGraphics(slugs = JSON.parse(read(graphics, "catalog.j
     seen.add(name);
     out.push({ name, source });
   };
+  // Only the current tables belong in files. Older bytes and compatibility
+  // paths stay separate so a data importer never treats a copy as another table.
+  const companions = new Map();
+  function publish(file) {
+    add(file.name, file.source);
+    if (file.history) companions.set("/" + file.name, file);
+  }
   for (const slug of slugs) {
     if (!safe.test(slug)) throw new Error("Invalid graphic");
     const dir = join(graphics, slug);
     const { files, setup } = bootstrap(slug);
-    for (const file of files) add(file.name, file.source);
+    for (const file of files) publish(file);
     entries[slug] = "chart:" + slug;
     initial.set(slug, setup);
     add(assets + slug + ".css", chartCss(join(dir, "style.css")));
   }
-  if (slugs.some(name => ["drug-prices", "system-prices", "insurance-files"].includes(name))) {
-    for (const file of tables("pricing").files) add(file.name, file.source);
+  if (slugs.some(affected)) {
+    for (const file of tables("pricing").files) publish(file);
   }
   // Local shapes and editorial lookups are enumerated individually, never by
   // serving the source directory as a public tree.
@@ -125,12 +134,33 @@ export async function buildGraphics(slugs = JSON.parse(read(graphics, "catalog.j
     return { path: "/" + name, bytes: Buffer.byteLength(source), sha256: sha(source),
       ...(tables && { tables, query_sha256: pack.query_sha256 }) };
   });
+  for (const file of companions.values()) {
+    for (const prior of file.history) add(prior.name, prior.source);
+    // The plain path keeps the bytes it had before this review. A page opened
+    // earlier can still load the plan table that matches its opening tables.
+    if (file.alias) add(file.alias, file.history.at(-1).source);
+  }
+  if (slugs.some(affected)) addChanges(add);
   for (const slug of slugs) {
     const base = prefix + slug + "/";
     const files = resources.filter(({ path }) => path.startsWith("/" + base) ||
-      (path === "/" + prefix + "pricing/plans.json" && ["drug-prices", "system-prices", "insurance-files"].includes(slug)) ||
+      (affected(slug) && path.startsWith("/" + prefix + "pricing/")) ||
       Object.entries(maps).some(([name, list]) => list.includes(slug) && path === "/" + prefix + "map/" + name + ".geojson"));
-    add(base + "manifest.json", JSON.stringify({ graphic: slug, edition: version, files }) + "\n");
+    const prior = files.flatMap(({ path }) => companions.get(path)?.history ?? []);
+    const history = prior.map(({ name, source }) => ({
+      path: "/" + name, bytes: Buffer.byteLength(source), sha256: sha(source), query_sha256: JSON.parse(source).query_sha256,
+    }));
+    const aliases = files.flatMap(({ path }) => {
+      const { alias, history } = companions.get(path) ?? {};
+      return alias ? [{ path: "/" + alias, target: "/" + history.at(-1).name }] : [];
+    });
+    const manifest = JSON.stringify({
+      graphic: slug, edition: version, files,
+      ...(history.length && { history }),
+      ...(affected(slug) && { reviewed, changes, aliases }),
+    }) + "\n";
+    add(base + "manifest.json", manifest);
+    if (affected(slug)) add(base + "manifest-review-" + reviewed + ".json", manifest);
   }
   const css = ["base", "tokens", "../../drawings/shared/icons", "corner", "evidence", "frame"].map(n => read(shared, n + ".css")).join("\n");
   add(assets + "edition.css", esbuild.transformSync(css, { loader: "css", minify: true }).code);

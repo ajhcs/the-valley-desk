@@ -165,8 +165,8 @@
     "slug": "drug-prices",
     "title": "Hospital drug rates against a reference hospital",
     "topic": "Prices and insurance",
-    "answer": "In 2025–26 filings for 26 shared drugs, 15 general hospitals had a median rate ratio below 1 and five above 1 relative to HUP. Each drug compares the hospital’s commercial and other plan rates with HUP’s.",
-    "scope": "The three eligible children’s and cancer hospitals share a separate set of 187 drugs with HUP. Shriners shares just six and is unranked.",
+    "answer": "Across 26 drugs, 16 general hospitals had a lower median ratio of posted rates than HUP and four had a higher ratio.",
+    "scope": "The opening compares commercial and other rates in 2025–26 files. Penn Presbyterian, one of the four, is less than 1% above HUP. Three children’s and cancer hospitals share 189 drugs with HUP. Shriners shares six, below the 20 needed to rank.",
     "publisher": "Penn Medicine price transparency",
     "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
   },
@@ -174,8 +174,8 @@
     "slug": "system-prices",
     "title": "Drug rates across health systems",
     "topic": "Prices and insurance",
-    "answer": "Of 382 drugs in the December 2026 comparison, Temple Health had the lower median commercial and other plan rate for 227 and Penn Medicine for 155.",
-    "scope": "The hospitals and plans reporting each drug vary. A posted rate cannot establish what a patient paid.",
+    "answer": "Of 382 shared drugs, Temple Health had the lower median commercial and other rate for 200 and Penn Medicine for 182. Pooling eligible negotiated rates splits them evenly, 191 each.",
+    "scope": "The lower-priced system changes for 59 drugs when the set of rates changes. For 307 of the 382, both systems’ rates are grouped by type of plan, so commercial and other can still include plans with no stated type. The other 75 use named plans and leave those out. Penn includes Princeton, outside the nine counties. These are posted rates. A patient’s bill can differ.",
     "publisher": "Penn Medicine price transparency",
     "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
   },
@@ -183,8 +183,8 @@
     "slug": "insurance-files",
     "title": "Which insurers appear in hospital price lists?",
     "topic": "Prices and insurance",
-    "answer": "December 2026 records map four Medicare Advantage insurers to drug rates at Temple, HUP, Jefferson and Cooper. Counting HUP’s Cigna HealthSpring name as Medicare Advantage adds a fifth.",
-    "scope": "HUP names insurers for 88 of 533 drugs across plan types. The filings cannot establish network participation.",
+    "answer": "Four Medicare Advantage insurer groups have posted drug rates at all four hospitals in the December 2026 comparison of Temple, HUP, Jefferson and Cooper.",
+    "scope": "HUP names payers for 88 of 533 drugs across plan types. A filed rate does not establish network participation.",
     "publisher": "Penn Medicine price transparency",
     "url": "https://www.pennmedicine.org/patient-resources/policies/pricing-transparency"
   },

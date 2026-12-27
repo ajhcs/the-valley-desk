@@ -240,7 +240,7 @@ export const schemas = {
     plan_type: nullable({ ...text, enum: ["other", "medicare", "medicaid", "self_pay", "supplement", "military", "unknown"] }),
     plan_group: nullable({
       ...text, enum: ["commercial_other", "medicare", "medicaid", "self_pay_supplemental", "unknown"],
-      description: "Negotiated medians exclude self_pay_supplemental lines, including Medigap and military plans.",
+      description: "Pooled negotiated medians include unknown plan types and exclude self_pay_supplemental lines, including Medigap, military, VA and other federal programs.",
     }),
     kind: { ...text, enum: ["cash", "gross", "negotiated"] }, amounts: integer, ...range, seq: integer,
   }, []),

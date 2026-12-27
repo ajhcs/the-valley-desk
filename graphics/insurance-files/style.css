@@ -1,5 +1,6 @@
 html { background: var(--paper); }
 body { overflow-x: hidden; }
+#graphic-nav .graphic-csv:disabled, [data-act="download"]:disabled, .ev-download:disabled { opacity: .5; cursor: not-allowed; }
 body > .sr-only { top: 0; }
 :root { --some: light-dark(#b9c5ec, #46538f); --on: light-dark(#fff, #12131a); --page: light-dark(#f1eee6, #1f2127); }
 #app { position: relative; width: 100%; margin: 0; padding: 0; overflow: hidden; --mv: var(--m-move) var(--m-ease); }

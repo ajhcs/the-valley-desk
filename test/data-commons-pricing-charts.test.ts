@@ -106,12 +106,12 @@ test("ratioLedger clamps marks to the domain and keeps one mark per kind", () =>
 test("ratioLedger draws only the 1× rule on AWP rows and says why in the tooltip", () => {
   const out = ratioLedger([{ rows: [keytruda, vaccine] }], { name: "n", valueHead: "v", caption: "" });
   assert.equal(count(out, /<li class="is-awp"/g), 1);
-  assert.match(out, /<li class="is-awp" data-tip="Flu vaccine 90686\nNegotiated: 1\.20×\nLimit from 95% of AWP; ASP lines do not apply" tabindex="0">/);
+  assert.match(out, /<li class="is-awp" data-tip="Flu vaccine 90686\nNegotiated: 1\.20×\nAWP-based limit\. ASP lines do not apply\." tabindex="0">/);
   assert.match(out, /<span class="rl-code"><b class="rl-awp">AWP<\/b> 90686<\/span>/);
   assert.match(out, /<li data-tip="Keytruda/, "a non-AWP row keeps all three rules");
   // The tooltip is not repeated when the view already explains the AWP limit.
-  const told = ratioLedger([{ rows: [{ ...vaccine, tip: "Flu vaccine 90686\nLimit from 95% of AWP" }] }], { name: "n", valueHead: "v", caption: "" });
-  assert.equal(count(told, /AWP;/g), 0);
+  const told = ratioLedger([{ rows: [{ ...vaccine, tip: "Flu vaccine 90686\nLimit based on AWP" }] }], { name: "n", valueHead: "v", caption: "" });
+  assert.equal(count(told, /AWP-based limit/g), 0);
   const css = readFileSync(new URL("../public/commons-pricing.css", import.meta.url), "utf8");
   assert.match(css, /\.viz-ratio \.rl > li\.is-awp \.rl-strip \{ background: linear-gradient\(var\(--text\), var\(--text\)\) var\(--ref-limit\) 0 \/ 1px 100% no-repeat; \}/);
 });
@@ -162,8 +162,8 @@ test("ratioLegend uses the real mark shapes", () => {
 
 test("ratioStrips draws rugs, medians, the three rules and a readout per row", () => {
   const rows = [
-    { name: "Keytruda", code: "J9271", href: "?view=drug-prices&drug=J9271", a: [0.9, 1.05, 1.1, 3], c: [1.0, 1.04, 0.6], aMedian: 1.05, cMedian: 1.04 },
-    { name: "A drug with a very long brand name that will not fit", code: "J9999", a: [], c: [0.4, 1.2] },
+    { name: "Keytruda", code: "J9271", basis: "ASP", href: "?view=drug-prices&drug=J9271", a: [0.9, 1.05, 1.1, 3], c: [1.0, 1.04, 0.6], aMedian: 1.05, cMedian: 1.04 },
+    { name: "A drug with a very long brand name that will not fit", code: "J9999", basis: "ASP", a: [], c: [0.4, 1.2] },
   ];
   const out = ratioStrips(rows, { name: "Median negotiated rate per price file ÷ Medicare limit" });
   assert.match(out, /^<figure class="viz viz-rugs">/);
@@ -220,11 +220,11 @@ test("quarterStrip marks each quarter with a tooltip and labels the ends", () =>
   assert.doesNotMatch(open, /viz-efile/);
 });
 
-test("lines in no median get their own grey mark, and the cash ring is open so an equal gross charge shows", () => {
-  const out = ratioLedger([{ label: "Self-pay, Medigap and military or VA plans", rows: [{ label: "SELF-PAY", marks: [{ kind: "apart", value: 3.5 }], value: "3.50×", tip: "SELF-PAY" }] }],
+test("lines outside the pooled median get their own grey mark, and the cash ring is open so an equal gross charge shows", () => {
+  const out = ratioLedger([{ label: "Self-pay, Medigap and military, VA and other federal programs", rows: [{ label: "SELF-PAY", marks: [{ kind: "apart", value: 3.5 }], value: "3.50×", tip: "SELF-PAY" }] }],
     { name: "Lines", valueHead: "Median", caption: "", legend: ["apart"] });
   assert.match(out, /<b class="rl-m rl-apart" style="left:/);
-  assert.match(out, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military or VA \(in no median\)/);
+  assert.match(out, /<b class="rl-m rl-apart"><\/b><\/span>Self-pay, Medigap, military, VA and other federal programs \(outside the pooled median\)/);
   const css = readFileSync(new URL("../public/commons-pricing.css", import.meta.url), "utf8");
   assert.match(css, /\.rl-cash \{[^}]*background: transparent/);
   assert.match(css, /\.rl-apart \{[^}]*background: var\(--muted\)/);

@@ -1,18 +1,18 @@
 {
  "added_priced_filings": 56,
  "added_priced_publishers": 20,
- "added_ratio_rows": 52115,
+ "added_ratio_rows": 53050,
  "additional_prices": {
-  "bytes": 1706627,
-  "sha256": "f8cb185acbedbce7c22f9f758cc8a16c2f8b92f4e9bcd25c9d975802fc37b890"
+  "bytes": 1756079,
+  "sha256": "dc8fa788a05ae456b6f89e339e7e0e5cc2d7289d0fd8ca363dad6cec0cc8e87c"
  },
  "candidate_codes": 686,
  "detections_with_published_kind": 6796769,
  "expanded_panel_codes": 647,
- "expanded_ratio_rows": 196382,
+ "expanded_ratio_rows": 197317,
  "expanded_spending_share": "0.9648",
  "files_screened": 77,
- "observed_file_drug_kind_plan_quarter_groups": 41473,
+ "observed_file_drug_kind_plan_quarter_groups": 43095,
  "official_sources": {
   "payment_limits": "https://www.cms.gov/medicare/payment/part-b-drugs/asp-pricing-files",
   "spending": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-medicaid-spending-by-drug/medicare-part-b-spending-by-drug"
@@ -27,7 +27,7 @@
   },
   "context/program_340b/out/file-status.json": {
    "bytes": 37890,
-   "sha256": "3af42a370af5ca3a0e1bd6b79c4ca0314f14615a2788301001d9b644cf4504c8"
+   "sha256": "45dcb83cb9294bd4fffa2c089d386e0e40d8524d05485ae791db26098433e262"
   },
   "drugs/conventions.json": {
    "bytes": 21265,
@@ -38,16 +38,16 @@
    "sha256": "2b0068cfa738e3aea6cc8efa8fc65415a1e24a2d6a649d47fb18130e786bfc7d"
   },
   "drugs/hospital-drug-ratios.jsonl": {
-   "bytes": 48080011,
-   "sha256": "e8d19c2f5d4c03e8a863920f93529b927fe979d9a464fbacc930e89193bb6937"
+   "bytes": 48232046,
+   "sha256": "2a524966b295cbb5a2596a2290df3c6dcc961ba7a95336c27d74ef3195d4c781"
   },
   "drugs/price-files.json": {
    "bytes": 18747,
    "sha256": "f1130e0394255208779beb057a72523443b66375c0f4687b811ae16c431786fd"
   },
   "drugs/summary.json": {
-   "bytes": 856436,
-   "sha256": "3a0f80aaad5a168c41ab6129b9eea1b1df589f593ead9e7d555fa80dea1a81d1"
+   "bytes": 907097,
+   "sha256": "9ca9133644d58738b0cdc616ab14e342552270e308152c83d1a772ee4603b905"
   }
  },
  "payer_and_plan_names_aggregated_for_lookup_only": true,
@@ -57,7 +57,7 @@
  "reported_amount_kinds": {
   "cash": 7231,
   "gross": 9677,
-  "negotiated": 24565
+  "negotiated": 26187
  },
  "reported_quarters": [
   "2025-10",

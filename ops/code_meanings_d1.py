@@ -16,7 +16,7 @@ Each drug page is one row (release about.page_rows = 1): a drug_price_drugs row 
 row per price file with its header and drugs; the section 'drug-overview' holds the overview (band, limit index,
 compact drug list, county medians, file index). Large pages use gzip. If a compressed context page exceeds one row, its remaining parts are stored with a dedicated key prefix.
 Drug price files and price lines stay available for the payer-line page.
-A negotiated median never includes self-pay, Medigap or military lines (plan_group self_pay_supplemental).
+A negotiated median never includes self-pay, Medigap, military, VA or other federal program lines (plan_group self_pay_supplemental).
 Price-file CCN and county come from ops/unified_hospitals.py and the 340B status from
 context/program_340b/out/file-status.json, so the drug pages and the unified hospital cards agree.
 """
@@ -176,7 +176,7 @@ def rollup(rows):
 
 def kinds_of(group):
     """Rolled up by kind and plan type. 'negotiated' pools plan contracts (commercial and other, Medicare plans,
-    Medicaid plans); self-pay, Medigap and military lines keep their own negotiated_<plan_type> keys only."""
+    Medicaid plans); self-pay, Medigap, military, VA and other federal program lines keep their own negotiated_<plan_type> keys only."""
     kinds, pooled = defaultdict(list), []
     for line in group:
         if line["kind"] != "negotiated":

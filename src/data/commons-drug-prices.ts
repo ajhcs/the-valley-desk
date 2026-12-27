@@ -64,7 +64,7 @@ const caution = {
   bill: "A listed rate is what the hospital’s file posts, not what anyone paid or a patient owes, and a ratio is not an acquisition cost.",
   estimate: "ESTIMATE. Not an acquisition cost.",
   ccr: "Not what was paid. Each estimate multiplies a charge by one drug cost-to-charge ratio for the whole hospital from its cost report (fiscal year shown on each hospital file), not a ratio for this drug.",
-  awp: "Vaccines are paid at 95% of AWP; the ASP lines do not apply.",
+  awp: "AWP means average wholesale price. The ASP lines do not apply to AWP limits.",
   coinsurance: "Coinsurance applies after the Part B deductible.",
 } as const;
 function priceMethods(caption: string, awp: boolean, coinsurance = false) {
@@ -132,7 +132,7 @@ function drugNotes(state: State, period?: string) {
   return `<details class="drug-methods" id="drug-methods"><summary>How prices are calculated</summary>
     <p>A ratio of 1× means the hospital amount per billing unit equals the Medicare Part B payment limit for that unit. The comparison uses the quarter of the filing’s reported update date. Undated filings use the quarter in effect on December 15, 2026.</p>
     <p>We compare the billing unit, the stated quantity and package sizes where available. The screening range helps select a plausible quantity. An amount with no supported conversion receives no ratio.</p>
-    <p>We take the median of eligible negotiated line ratios under each publisher name, then the median across at least three names. A name can cover several hospitals. Different names may share a price list. ${html(negotiatedExclusions)} Negotiated lines with no stated plan type count only in the all-plan median. ASP means average sales price. The chart separates gross charges, cash prices and negotiated rates. Estimated costs use a hospital’s drug cost-to-charge ratio from its cost report.</p>
+    <p>We take the median of eligible negotiated line ratios under each publisher name, then the median across at least three names. A name can cover several hospitals. Different names may share a price list. ${html(negotiatedExclusions)} Where the file names plans, lines with no stated type count only in the pooled median. Where we keep only grouped rates, the commercial and other group also includes lines with no stated type. ASP means average sales price. The chart separates gross charges, cash prices and negotiated rates. Estimated costs use a hospital’s drug cost-to-charge ratio from its cost report.</p>
     <ul class="drug-links">${state.file ? `<li>${a(`${base}?view=prices&file=${state.file}`, "Hospital price filing")}</li>` : ""}${source ? `<li>${source}</li>` : ""}${spendingSource ? `<li>${a(spendingSource, "CMS 2024 Part B spending data")}</li>` : ""}</ul></details>`;
 }
 
@@ -244,7 +244,7 @@ function filterRow(state: State, drugs: Option[], files: Option[], orders: Optio
 }
 const drugOrders: Option[] = [["", "Part B spending"], ["name", "Drug name"], ["median", "Median"], ["spread", "Overall spread"]];
 const fileOrders: Option[] = [["", "Median"], ["spread", "Overall spread"], ["name", "Hospital name"]];
-const lineOrders: Option[] = [["", "As filed"], ["median", "Median"]];
+const lineOrders: Option[] = [["", "Insurer and payer"], ["median", "Median"]];
 
 // ---- ordering: missing values sort last; the sort never changes which figure is shown.
 
@@ -260,7 +260,7 @@ const kindOf = (kinds: Row, kind: string) => obj(kinds[kind]);
 const kindMedian = (kinds: Row, kind: string) => ratio(kindOf(kinds, kind).median_of_line_medians);
 const kindLines = (kinds: Row, kind: string) => num(kindOf(kinds, kind).lines);
 const lines = (n: number | undefined) => n === undefined ? "" : ` (${count(n)} ${n === 1 ? "line" : "lines"})`;
-const noMedianKinds = [["negotiated_self_pay", "self-pay"], ["negotiated_supplement", "Medigap"], ["negotiated_military", "military or VA"]] as const;
+const noMedianKinds = [["negotiated_self_pay", "self-pay"], ["negotiated_supplement", "Medigap"], ["negotiated_military", "military, VA and other federal programs"]] as const;
 
 /** One ledger row for a hospital file's rollup (D2) or a drug's rollup at one file (D3). */
 function rollupRow(kinds: Row, cost: number | undefined, state: State, head: { label: string; href?: string; rank?: number; code?: string; awp?: boolean; tip: string }): RatioRow & { sortValue?: number; spreadValue?: number } {
@@ -285,7 +285,7 @@ function rollupRow(kinds: Row, cost: number | undefined, state: State, head: { l
   }
   if (cost !== undefined) { marks.push({ kind: "cost", value: cost }); tips.push(`Estimated cost: ${times(cost)} (estimate)`); }
   const apart = noMedianKinds.filter(([kind]) => kindLines(kinds, kind)).map(([kind, name]) => `${name} ${count(kindLines(kinds, kind)!)}`);
-  if (apart.length) tips.push(`Lines in no median: ${apart.join(" · ")}`);
+  if (apart.length) tips.push(`Outside the pooled median: ${apart.join(" · ")}`);
   const shown = kindMedian(kinds, planKind[state.plan || "other"]);
   return {
     ...head, marks, value: times(shown), tip: tips.join("\n"),
@@ -330,7 +330,7 @@ function overviewBand(body: Row): string {
   tiles.push({ label: "Drugs with a ratio", value: `${count(num(f.drugs_with_ratio) ?? 0)} of ${count(num(f.drugs) ?? 0)}`,
     note: share !== undefined ? `${count(num(f.drugs) ?? 0)} drugs cover ${Math.round(share * 100)}% of 2024 Part B drug spending` : "" });
   tiles.push({ label: "Files with ratios", value: `${count(num(f.files_with_ratios) ?? 0)} of ${count(num(f.files) ?? 0)}`,
-    note: `${num(f.price_lists) !== undefined ? `${count(num(f.price_lists)!)} different price lists, ` : ""}${count(num(f.payer_lines) ?? 0)} payer lines` });
+    note: `${num(f.price_lists) !== undefined ? `${count(num(f.price_lists)!)} different price lists, ` : ""}${count(num(f.payer_lines) ?? 0)} price lines including gross charges and cash prices` });
   const details = tiles.filter(t => t.note).map(t => `<dt>${html(t.label)}</dt><dd>${html(t.note!)}</dd>`).join("");
   const summary = tiles.map(t => ({ ...t, note: undefined }));
   return figureBand(summary) + `<details class="methods"><summary>Coverage</summary><dl>${details}</dl></details>`;
@@ -518,7 +518,7 @@ function drugHead(drug: Row, now: Date): string {
   const noLimitNow = Boolean(started && current && str(started.quarter) !== current);
   const upTo = quarters.indexOf(str(latest.quarter));
   const limitCell = payment !== undefined
-    ? `<div><dt>${noLimitNow ? "Last Medicare limit" : "Medicare limit"}${unit ? ` per ${html(unit)}` : ""}</dt><dd><span class="band-figure"><strong>${usd(payment)}</strong>${sparkline(upTo < 0 ? series : series.slice(0, upTo + 1), `Part B payment limit per ${unit || "billing unit"} by quarter`)}</span>${(() => { const c = changeFrom(payment, first, quarterName(firstKey)); return c ? `<span class="band-change">${html(c)}</span>` : ""; })()}<span>${awp ? "95% of AWP" : "ASP + 6%"}, ${noLimitNow ? `last limit, ${html(quarterName(str(latest.quarter)))}. No limit now` : started ? `in force since ${html(quarterName(str(latest.quarter)))}` : `from ${html(quarterName(str(latest.quarter)))}`}</span>${next ? `<span>${usd(num(next.payment_limit)!)} from ${html(quarterName(str(next.quarter)))}</span>` : ""}</dd></div>`
+    ? `<div><dt>${noLimitNow ? "Last Medicare limit" : "Medicare limit"}${unit ? ` per ${html(unit)}` : ""}</dt><dd><span class="band-figure"><strong>${usd(payment)}</strong>${sparkline(upTo < 0 ? series : series.slice(0, upTo + 1), `Part B payment limit per ${unit || "billing unit"} by quarter`)}</span>${(() => { const c = changeFrom(payment, first, quarterName(firstKey)); return c ? `<span class="band-change">${html(c)}</span>` : ""; })()}<span>${awp ? "AWP-based limit" : latest.limit_basis === "asp" ? "ASP + 6%" : "Payment basis unavailable"}, ${noLimitNow ? `last limit, ${html(quarterName(str(latest.quarter)))}. No limit now` : started ? `in force since ${html(quarterName(str(latest.quarter)))}` : `from ${html(quarterName(str(latest.quarter)))}`}</span>${next ? `<span>${usd(num(next.payment_limit)!)} from ${html(quarterName(str(next.quarter)))}</span>` : ""}</dd></div>`
     : `<div><dt>Medicare limit</dt><dd><span>No Part B limit this quarter</span></dd></div>`;
   // The coinsurance of the quarter the headline limit belongs to, so the two figures agree.
   const co = list(drug.coinsurance_by_quarter).find((q) => str(q.quarter) === str(latest.quarter)) ?? obj(drug.coinsurance);
@@ -765,7 +765,7 @@ function filePage(body: Row, state: State): Result {
 
 const lineGroups = [
   ["charge", "Charge and cash"], ["commercial_other", "Commercial and other plans"], ["medicare", "Medicare plans"],
-  ["medicaid", "Medicaid plans"], ["unknown", "Plan type not stated"], ["self_pay_supplemental", "Self-pay, Medigap and military or VA plans, in no median"],
+  ["medicaid", "Medicaid plans"], ["unknown", "Plan type not stated"], ["self_pay_supplemental", "Self-pay, Medigap and military, VA and other federal programs, outside the pooled median"],
 ] as const;
 const groupPlan: Record<string, Plan> = { commercial_other: "other", medicare: "medicare", medicaid: "medicaid" };
 
@@ -790,7 +790,7 @@ function tidy(text: string) {
 }
 /** Hospital site codes that Jefferson's files print inside plan names. */
 const siteCodes = /\bJ[A-Z]{2}\d{1,3}(?:_(?:J[A-Z]{2}\d{1,3})?)*(?![A-Za-z0-9])/gi;
-const longCaps = new Set(["TRICARE", "PEBTF", "CHAMPUS", "CHAMPVA", "DVHCC", "AARP"]);
+const longCaps = new Set(["TRICARE", "VACCN", "PEBTF", "CHAMPUS", "CHAMPVA", "DVHCC", "AARP"]);
 /** Horizon files under several spellings of its own name. */
 const horizonNames = /\bhorizon\s+(?:bcbs(?:nj)?|blue\s+cross(?:\s*(?:\/|and|&)?\s*blue\s+shield)?)(?:\s+of)?(?:\s+(?:nj|new\s+jersey))?\b/gi;
 /** One pattern for a payer line: the insurer first, then the filed plan text only where it adds something. */
@@ -815,7 +815,7 @@ function linesPage(body: Row, state: State): Result {
   const awp = (str(obj(body.limit_used).limit_basis) || str(limit.limit_basis)) === "awp";
   const all = list(body.lines);
   const kinds = obj(body.kinds);
-  // Every line once: each kind's lines, except the pooled negotiated rollup, which repeats three plan groups.
+  // The pooled rollup repeats eligible lines, including those with no stated plan type.
   const total = Object.entries(kinds).filter(([kind]) => kind !== "negotiated").reduce((sum, [, v]) => sum + (num(obj(v).lines) ?? 0), 0);
   const cells = new Map<RatioRow, string>(), filedOf = new Map<RatioRow, string>();
   const groups = lineGroups.map(([key, label]) => {
@@ -826,8 +826,8 @@ function linesPage(body: Row, state: State): Result {
       : [...members].sort((p, q) => byInsurer(p).localeCompare(byInsurer(q)) || str(p.payer).localeCompare(str(q.payer)))).map((l): RatioRow => {
       const payer = str(l.payer), plan = str(l.plan);
       const insurer = insurerOf(payer, plan);
-      // Self-pay, Medigap, military and VA lines are in no median: a grey mark of their own, never the plan-type shapes.
-      const kind: RatioMark = l.kind === "cash" ? "cash" : l.kind === "gross" ? "gross" : key === "self_pay_supplemental" ? "apart" : planMark[groupPlan[key] as Exclude<Plan, "">] ?? "negotiated";
+      // Self-pay, Medigap, military, VA and other federal program lines are outside the pooled comparison.
+      const kind: RatioMark = l.kind === "cash" ? "cash" : l.kind === "gross" ? "gross" : key === "self_pay_supplemental" ? "apart" : key === "unknown" ? "unknown" : planMark[groupPlan[key] as Exclude<Plan, "">] ?? "negotiated";
       const filed = payer && plan && plan.toLowerCase() !== payer.toLowerCase() ? `${payer} (${plan})` : payer || plan || "Unnamed payer";
       // The insurer leads, so lines group by insurer; the exact filed text stays in the table fold.
       const rowLabel = l.kind === "cash" ? "Cash price" : l.kind === "gross" ? "Gross charge" : payerLabel(payer, plan, insurer);
@@ -843,11 +843,16 @@ function linesPage(body: Row, state: State): Result {
   }).filter((g) => g.rows.length);
   const payment = num(limit.payment_limit);
   const more = body.truncated === true ? html(`First ${count(all.length)} of ${count(total)} lines`) : undefined;
+  const aggregate = all.some(l => l.payer === "Aggregate of reported contracts");
+  const rowDescription = aggregate
+    ? "We have grouped rates for this file. One negotiated row can combine many contracts. The commercial and other group includes any plans with no stated type."
+    : "Each negotiated row gives a payer and plan from the file.";
   const ledger = ratioLedger(groups, {
-    name: `${drug} at ${hospital}: every payer line`, valueHead: "Median", wideLabels: true, more,
+    name: `${drug} at ${hospital}: payer rates`, valueHead: "Median", wideLabels: true, more,
     legend: [...(state.plan ? [planMark[state.plan]] : ["other", "medicare", "medicaid"] as RatioMark[]), "cash", "gross",
+      ...(groups.some((g) => g.key === "unknown") ? ["unknown"] as RatioMark[] : []),
       ...(groups.some((g) => g.key === "self_pay_supplemental") ? ["apart"] as RatioMark[] : [])], rangeNote: "Amounts the file lists for the line",
-    caption: priceMethods(`One row per payer and plan. The bar spans every amount the file lists for that line; the mark is its median. ${html(caution.ratio)}`, awp),
+    caption: priceMethods(`${rowDescription} The bar spans the reported amounts. The mark shows the median. ${html(caution.ratio)}`, awp),
   });
   const visible = groups.reduce((sum, group) => sum + group.rows.length, 0);
   const scope = `${state.plan ? count(visible) + " of " : ""}${count(total || all.length)} ${total === 1 ? "line" : "lines"}`;
@@ -859,7 +864,7 @@ function linesPage(body: Row, state: State): Result {
   const date = str(body.updated);
   const publisher = str(body.publisher);
   const detail = `<dl class="drug-filing"><div><dt>Billing code</dt><dd>${html(drugCode)}</dd></div>${comparator}${publisher ? `<div><dt>Filing publisher</dt><dd>${html(publisher)}</dd></div>` : ""}${date ? `<div><dt>Filing updated</dt><dd><time datetime="${html(date)}">${html(date)}</time></dd></div>` : ""}</dl>`;
-  const dataTable = table("Same data as a table", ["Price type", "Payer and plan as filed", "Insurer", "Median", "Range", "Amounts"], groups.flatMap(group => group.rows.map(row => [
+  const dataTable = table("Same data as a table", ["Price type", aggregate ? "Payer and plan or group" : "Payer and plan as filed", "Insurer", "Median", "Range", "Amounts"], groups.flatMap(group => group.rows.map(row => [
     html(lineGroups.find(([key]) => key === group.key)?.[1] ?? ""), html(filedOf.get(row) === "—" || !filedOf.get(row) ? row.label : filedOf.get(row)!), html(cells.get(row) ?? "—"), html(row.value ?? "—"), row.range ? `${times(row.range[0])}–${times(row.range[1])}` : "—",
     row.count !== undefined ? count(row.count) : "—",
   ])), [3, 4, 5]);

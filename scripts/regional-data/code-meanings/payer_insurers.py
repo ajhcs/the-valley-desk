@@ -23,11 +23,13 @@ OUT = ROOT / "src/data/drug-payer-insurers.json"
 # Display names. Insurers use the owner's name in docs/names/names.json where it has one.
 INSURERS = {
     "aetna": "Aetna", "amerihealth": "AmeriHealth", "amerihealth-caritas": "AmeriHealth Caritas", "capital-blue-cross": "Capital Blue Cross",
-    "centene": "Centene", "cigna": "Cigna", "clover": "Clover Health", "devoted": "Devoted Health", "elevance": "Wellpoint",
+    "centene": "Centene", "cigna": "Cigna", "clover": "Clover Health",
+    "community-behavioral-health": "Community Behavioral Health", "devoted": "Devoted Health", "elevance": "Wellpoint",
     "emblem": "EmblemHealth", "highmark": "Highmark", "horizon": "Horizon Blue Cross Blue Shield of New Jersey", "humana": "Humana",
     "independence": "Independence Blue Cross", "jefferson-health-plans": "Jefferson Health Plans", "kaiser": "Kaiser Permanente",
     "longevity": "Longevity Health Plan", "oscar": "Oscar Health", "perennial": "Perennial", "provider-partners": "Provider Partners Health Plan",
     "unitedhealthcare": "UnitedHealthcare", "geisinger": "Geisinger Health Plan", "upmc": "UPMC Health Plan", "innovage-life": "InnovAge",
+    "todays-options": "Today's Options",
     "inspira-life": "Inspira LIFE (PACE)", "trinity-life": "Trinity Health LIFE (PACE)",
     # The owner's names file, for a payer the map leaves without an id (exact spelling only).
     "align-senior-care": "Align Senior Care",
@@ -36,7 +38,7 @@ GROUPS = {
     "behavioral-health": "Behavioral health network", "blue-plan-out-of-area": "Blue Cross plan in another state",
     "blue-plan-unspecified": "Blue Cross plan, state not named", "correctional-or-program": "Correctional or program contract",
     "international-patients": "International patients", "medicaid-generic": "Medicaid, plan not named",
-    "medicare-generic": "Medicare, plan not named", "military-va": "Military and VA programs", "other": "Other payer",
+    "medicare-generic": "Medicare, plan not named", "military-va": "Military, VA and other federal programs", "other": "Other payer",
     "pace-other": "PACE program, sponsor not named", "rental-network": "Rental network", "specialty-network": "Specialty network",
     "tpa-or-employer": "Administrator or employer plan", "workers-comp-auto": "Workers' compensation or auto",
 }
