@@ -5,6 +5,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { coverageView, researchCoverage } from "../src/data/commons-coverage";
 import { serveCommonsApi, serveCommonsPage, type CommonsDb } from "../src/data/commons";
 import { history } from "../src/data/coverage-history";
+import { geographicFrame } from "../src/data/coverage-geography";
+import { pageSize, selection, summarize } from "../src/data/coverage-model";
+import geography from "../scripts/regional-data/coverage/geography.json" with { type: "json" };
 
 const origin = "https://thevalleydesk.org";
 function fixture(t: test.TestContext) {
@@ -241,6 +244,38 @@ test("custom measures protect suppressed, missing, multiple and interval-only va
   db.exec("INSERT INTO commons_sources VALUES ('test','survey','P','Title','https://example.org','https://example.org',NULL,'2026','r1',4,0)");
   await assert.rejects(lookup(q), /unavailable/);
   assert.equal((await lookup("unit=tract&find=health")).suggestions!.length,0);
+});
+
+test("tract formatting follows pagination while totals and evidence match the full export", async t => {
+  const { d1, db, point, lookup } = fixture(t);
+  const codes = geography.tracts.slice(0, pageSize + 5);
+  const id = "survey/health", query = "unit=tract&question=measure:" + id;
+  codes.forEach((code, i) => point(id, "tract:" + code, i === pageSize ? 0 : i + 1, "2021", Number(i === pageSize + 1)));
+  point(id, "tract:" + codes[pageSize + 2], 99, "2021", 0, "subgroup");
+  const all = await researchCoverage(d1, new URLSearchParams(query), {}, true);
+  const second = await lookup(query + "&page=2");
+  assert.deepEqual(second.rows, all.rows.slice(pageSize, 2 * pageSize));
+  assert.deepEqual(second.rows.slice(0, 3).map(r => r.result), ["Reported zero", "Suppressed", "Multiple rows · choose a stratum"]);
+  assert.equal(second.rows[1].evidence[0].value, undefined);
+  assert.equal(second.summary.found, codes.length - 2);
+  assert.deepEqual(second.summary, all.summary);
+  assert.deepEqual(second.counties, all.counties);
+  assert.deepEqual(second.priorities, all.priorities);
+  assert.deepEqual((await lookup(query + "&q=" + codes[pageSize])).rows, [second.rows[0]]);
+  assert.deepEqual((await lookup(query + "&show=one")).rows, all.rows.filter(r => r.missing.length === 1).slice(0, pageSize));
+  const s = selection(new URLSearchParams(query));
+  const frame = await geographicFrame(d1, s);
+  const details = frame.details;
+  assert.ok(details);
+  let calls = 0;
+  frame.details = row => { calls++; return details(row); };
+  const first = summarize(frame, s);
+  assert.equal("details" in first, false);
+  assert.equal(calls, pageSize);
+  assert.equal(summarize(frame, { ...s, page: 10000 }).rows.length, 0);
+  assert.equal(calls, pageSize);
+  db.exec("INSERT INTO commons_sources VALUES ('test','survey','P','Title','https://example.org','https://example.org',NULL,'2026','r1',4,0)");
+  await assert.rejects(lookup(query + "&page=2"), /unavailable/);
 });
 
 test("a custom measure reads its observations once and still offers undated periods", async t => {

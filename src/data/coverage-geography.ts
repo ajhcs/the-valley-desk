@@ -113,7 +113,7 @@ function evidence(input: Input, point: Point | undefined, geo: string, sources: 
   return { ...ref, result, value: point.value, unit: point.unit, low: point.low, high: point.high, interval };
 }
 
-export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Frame> {
+export async function geographicFrame(db: CommonsDb, s: Selection, exportAll = false): Promise<Frame> {
   const questions = [
     { id: "six_acs_totals", label: "Six community totals · 2020–24" },
     { id: "poverty_positive_base", label: "Can I calculate the poverty rate? · 2020–24" },
@@ -176,12 +176,12 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
     const group = active.has(i.id) && coverage.find(row => row.measure_id === i.id && row.period === i.period);
     return [i.id, new Set<string>(group ? JSON.parse(group.available) : [])];
   }));
-  const rows = locations(s.unit).map(({code, name}): Row => {
+  const rowFor = ({ code, name }: { code: string; name: string }, summaryOnly: boolean): Row => {
     const id = s.unit + ":" + code, county = code.slice(0, 5);
     const point = (i: Input) => byKey.get(JSON.stringify([id, county, i.id, i.period]));
     // summarize still needs every area for county totals, exact searches and gap priorities.
-    // Only the selected id can be displayed. Poverty also requires testing the ratio.
-    if (s.id && s.id !== id && !isPoverty) {
+    // Poverty requires both counts and the ratio checks, even on a hidden row.
+    if (summaryOnly || (s.id && s.id !== id && !isPoverty)) {
       const required = isDiabetes ? [inputs[s.question.endsWith("2023") ? 1 : 0]!] : inputs;
       const missing = required.filter(i => available ? !available.get(i.id)!.has(id) : !usable(point(i))).map(i => i.label);
       return { id, name, county, context: code, found: !missing.length, missing, result: "", next: "", evidence: [] };
@@ -214,8 +214,12 @@ export async function geographicFrame(db: CommonsDb, s: Selection): Promise<Fram
     }
     const found = !missing.length && !(isPoverty && cells[0]!.value === 0);
     return { id, name, county, context: code, found, result, missing, next, evidence: cells };
-  });
-  return { questions, question, periods, referenceOnly: s.unit === "municipality" && !points.length, suggestions: choices, rows, sources,
+  };
+  // Keep the full denominator and gap counts. Format evidence only for visible tracts.
+  const defer = s.unit === "tract" && !s.id && !isPoverty && !exportAll;
+  const rows = locations(s.unit).map(location => rowFor(location, defer));
+  const details = defer ? (row: Row) => rowFor({ code: row.context, name: row.name }, false) : undefined;
+  return { details, questions, question, periods, referenceOnly: s.unit === "municipality" && !points.length, suggestions: choices, rows, sources,
     description: custom ? "One unsuppressed numeric value per area for the selected period." :
       isPoverty ? "Below-poverty count divided by a positive total in ACS table B17001." :
       isDiabetes ? "A crude prevalence estimate for diagnosed diabetes among adults in the selected survey year." :
