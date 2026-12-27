@@ -150,19 +150,24 @@ export async function geographicFrame(db: CommonsDb, s: Selection, exportAll = f
   const question = choose(questions, s.question);
   const ids = inputs.map(i => i.id);
   if (single && !custom) coverage = await tractCoverage(db, ids);
-  // Units and sources come once per measure. Joining them to every observation multiplied the rows read.
-  const [found, measures, sources, choices] = await Promise.all([
+  // Read each active measure with its source once, never per observation.
+  const [found, metadata, choices] = await Promise.all([
     series ?? observed(db, ids, s.unit, inputs.map(i => i.period), coverage ? s.id : undefined),
-    all<{id: string; unit: string; dataset_id: string}>(db, `SELECT m.id,m.unit,m.dataset_id FROM measures m
-      JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (SELECT value FROM json_each(?))
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, JSON.stringify(ids)),
-    all<Source>(db, `SELECT DISTINCT d.* FROM datasets d JOIN measures m ON m.dataset_id=d.id
-      WHERE m.id IN (SELECT value FROM json_each(?))
+    all<Source & { measure_id: string; measure_unit: string }>(db, `SELECT d.*,m.id AS measure_id,m.unit AS measure_unit
+      FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (SELECT value FROM json_each(?))
       AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0) ORDER BY d.id`, JSON.stringify(ids)),
     suggestions(db, s),
   ]);
-  // A withdrawn source has no entry in measures, so its observations are never shown.
-  const active = new Map(measures.map(m => [m.id, m]));
+  const active = new Map<string, { unit: string; dataset_id: string }>();
+  const sources: Source[] = [];
+  for (const { measure_id, measure_unit, ...source } of metadata) {
+    active.set(measure_id, { unit: measure_unit, dataset_id: source.id });
+    // ORDER BY d.id keeps measures from a shared source together.
+    if (sources.at(-1)?.id !== source.id) sources.push(source);
+  }
+  // The publisher can withdraw a series between validation and this read.
+  // Discard its earlier title and period list along with the observations.
+  if (custom && !active.has(inputs[0]!.id)) throw new QueryError("Measure unavailable at this geographic level.");
   const points = found.flatMap((o): Point[] => {
     const m = active.get(o.measure_id);
     if (!m || !inputs.some(i => i.period === o.period)) return [];

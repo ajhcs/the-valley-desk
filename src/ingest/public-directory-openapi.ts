@@ -2,7 +2,7 @@
 // REST section of /discover/connect are both built from these tables, and
 // test/directory-openapi.test.ts fails when a route or query parameter the handler reads is missing.
 import { commonsPaths, commonsSchemas } from "./commons-openapi/index";
-import { exportHeaders, requiredSourceFields, sourceFields } from "./commons-openapi/shared";
+import { exportHeaders, requiredSourceFields, retryHeaders, sourceFields } from "./commons-openapi/shared";
 import { graphicCorrectionSchema } from "../data/graphic-correction";
 import { counties } from "./public-directory-data";
 import { serverVersion } from "../assistant/version";
@@ -343,15 +343,9 @@ const schemas = {
 const json = (schema: unknown) => ({ "application/json": { schema } });
 const corsHeader = { "Access-Control-Allow-Origin": { description: "Always *.", schema: { type: "string", const: "*" } } };
 const failure = (description: string) => ({ description, headers: corsHeader, content: json(ref("Error")) });
-const directoryUnavailable = (description: string) => ({
+const retryableFailure = (description: string) => ({
   ...failure(description),
-  headers: {
-    ...corsHeader,
-    "Retry-After": {
-      description: "When present, wait at least this many seconds before retrying the same request.",
-      schema: { type: "integer", minimum: 1 },
-    },
-  },
+  headers: { ...corsHeader, ...retryHeaders },
 });
 
 function operation(route: Route) {
@@ -388,7 +382,7 @@ function operation(route: Route) {
         200: { description: "The records.", headers: corsHeader, content: json(body) },
         ...(route.list ? {} : { 404: failure("No visible record has this id."), 410: failure("The record was removed from the directory.") }),
         ...(route.kind && route.list ? { 404: failure("This kind is not published.") } : {}),
-        503: directoryUnavailable("Removal records or the index could not be read, so no records are returned."),
+        503: retryableFailure("Removal records or the index could not be read, so no records are returned."),
       },
     },
   };
@@ -407,8 +401,8 @@ const provenanceOperation = {
       200: { description: "Provenance for the measure, value or dataset.", headers: corsHeader, content: json(ref("CommonsProvenance")) },
       400: failure("A parameter is unknown or malformed."),
       404: failure("No measure or dataset with that ID."),
-      429: failure("Too many requests. Wait a minute before trying again."),
-      503: failure("The data commons could not answer."),
+      429: retryableFailure("Too many requests. Wait a minute before trying again."),
+      503: retryableFailure("The data commons could not answer."),
     },
   },
 };
@@ -564,8 +558,8 @@ const observationResponses = {
     headers: { ...corsHeader, ...exportHeaders }, content: { ...json(ref("CommonsObservations")), "text/csv": { schema: textField } },
   },
   400: failure("Invalid query. Use /api/data/v1/provenance for flat value selectors and release lookups."),
-  429: failure("Too many queries. Retry in one minute."),
-  503: failure("The Data Commons is temporarily unavailable."),
+  429: retryableFailure("Too many queries. Retry in one minute."),
+  503: retryableFailure("The Data Commons is temporarily unavailable."),
 };
 const condition = (field: string, value: string | string[]) => ({ op: Array.isArray(value) ? "in" : "=", content: { field, value } });
 const observationPaths = {
@@ -580,7 +574,7 @@ const observationPaths = {
     responses: {
       200: { description: "Use measures[].id as measure_id.", headers: corsHeader, content: json(ref("CommonsMeasures")) },
       400: failure("Invalid or repeated size or from parameter."),
-      503: failure("The Data Commons is temporarily unavailable."),
+      503: retryableFailure("The Data Commons is temporarily unavailable."),
     },
   } },
   "/api/data/v1/observations": {
@@ -621,10 +615,10 @@ function discovery(operationId: string, summary: string, schema: keyof typeof di
     } },
     ...(parameters.length > 0 && {
       400: failure("Invalid or unsupported selection."),
-      429: failure("Too many requests. Retry in one minute."),
+      429: retryableFailure("Too many requests. Retry in one minute."),
     }),
     ...(schema === "CommonsResolution" && { 404: failure("No entity has this identifier.") }),
-    503: failure("The Data Commons is temporarily unavailable."),
+    503: retryableFailure("The Data Commons is temporarily unavailable."),
   } } };
 }
 const discoveryPaths = {
@@ -652,7 +646,7 @@ function comparison(operationId: string, summary: string, schema: keyof typeof c
       headers: corsHeader, content: { ...json(ref(schema)), ...(journal && { "text/csv": { schema: textField } }) } },
     ...(dynamic ? {
       404: failure("This directory collection is not published."),
-      503: directoryUnavailable(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
+      503: retryableFailure(journal ? "The journal index is unavailable or refreshing. Check the mode and retry later." : "The directory is unavailable."),
     } : {
       ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" || schema === "AnswerEdition" ? { 400: failure("Invalid selection.") } : {}),
       ...(schema === "GraphicCatalog" || schema === "AnswerCatalog" ? {} : { 404: failure("No matching publication or edition.") }),

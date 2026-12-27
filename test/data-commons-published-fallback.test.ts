@@ -60,6 +60,8 @@ test("GET observations keeps the live 503 and separates the exact dated result, 
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.match(response.headers.get("access-control-expose-headers")!, /x-data-checked-at/);
+  assert.match(response.headers.get("access-control-expose-headers")!, /retry-after/i);
+  assert.match(response.headers.get("retry-after")!, /^(?:[345]\d|60)$/);
   const data = await response.json();
   assert.equal(data.error, "commons_unavailable");
   assert.equal(data.observations, undefined);

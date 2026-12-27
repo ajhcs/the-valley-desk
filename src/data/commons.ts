@@ -2,10 +2,11 @@ import { dialysisSites, opioidTreatmentSites, phillyFoodSites, regionalFoodSites
 import { stateListHospital } from "./state-hospital-lists";
 import { footnoteText, patientGroup } from "./hospital-quality-words";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
-import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-telemetry";
+import { databaseOverloaded, dataFault, type CommonsTrace, type DataFault } from "./commons-telemetry";
 import { publishedCounty, publishedObservations, snapshotHeaders, snapshotPage } from "./commons-published-fallback";
 import { commonsVersion } from "./commons-version";
-import { cachedProjection, type ProjectionCache } from "../ingest/public-projection-cache";
+import { cachedProjection, ProjectionTimeout, type ProjectionCache } from "../ingest/public-projection-cache";
+import { DirectoryQueryError } from "../ingest/public-directory-reads";
 import { compile, countyCode, countyFull, countyFullByName, countyLabel, countyNames, datasetCountyNames, fields, limits, opensWithoutFilters, operators, plan, present, queryFields, queryLinks, observationKey, QueryError, readRequest, targets, toCsv, type Entity, type QueryRequest } from "./commons-query";
 import { openApiPath } from "../ingest/public-directory-openapi";
 import { renderDirectoryPage, type DirectoryNav } from "../ingest/public-directory-page";
@@ -96,7 +97,12 @@ const facilityCountyNotReviewed = (fips: string) =>
 
 type ReadStatement = { all<T>(): Promise<{ results: T[]; success?: boolean; error?: string; meta?: { rows_read?: number; duration?: number } }> };
 type Statement = ReadStatement & { bind(...args: unknown[]): ReadStatement };
-export type CommonsDb = { prepare(sql: string): Statement; projections?: ProjectionCache; prices?: PriceContext };
+export type CommonsDb = {
+  prepare(sql: string): Statement;
+  projections?: ProjectionCache;
+  prices?: PriceContext;
+  trace?: Pick<CommonsTrace, "coverageUnit">;
+};
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 export type CommonsEnv = DirectoryContext & {
   CF_VERSION_METADATA?: { id?: string };
@@ -118,6 +124,7 @@ export type MeasureRow = { id: string; dataset_id: string; label: string; unit: 
 // Only errors actually returned by the data binding qualify. A similar error
 // message from a renderer, query parser or other service is not a D1 failure.
 const interruptedReads = new WeakSet<Error>();
+const temporary = (fault: DataFault) => fault === "overloaded_queue" || fault === "overloaded_resources" || fault === "timeout";
 
 async function all<T>(db: CommonsDb, sql: string, ...args: unknown[]): Promise<T[]> {
   const statement = db.prepare(sql);
@@ -162,8 +169,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
       } catch (error) {
         const fault = dataFault(error);
         if (databaseOverloaded(fault)) blocked = error;
-        if (error instanceof Error && (fault === "overloaded_queue" || fault === "overloaded_resources" || fault === "timeout"))
-          interruptedReads.add(error);
+        if (error instanceof Error && temporary(fault)) interruptedReads.add(error);
         if (trace) {
           trace.dataFailures++;
           trace.dataFaults[fault] = (trace.dataFaults[fault] ?? 0) + 1;
@@ -200,6 +206,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
     } };
   }
   return {
+    trace,
     prepare(sql) {
       const stmt = db.prepare(sql);
       return { ...measure(stmt, sql), bind: (...args) => measure(stmt.bind(...args), sql) };
@@ -244,6 +251,12 @@ const headers = {
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 const problem = (status: number, error: string, message: string, detail: Record<string, unknown> = {}) => json({ error, message, ...detail }, status, { "cache-control": "no-store" });
+
+function retryAfter(response: Response, seconds: number) {
+  response.headers.set("retry-after", String(seconds));
+  response.headers.append("access-control-expose-headers", "retry-after");
+  return response;
+}
 
 export async function datasets(db: CommonsDb): Promise<DatasetRow[]> {
   return all<DatasetRow>(db, `SELECT id,title,publisher,source_url,license,citation,notice,kind,loaded,source_updated,row_count FROM datasets ORDER BY ${releaseOrder("title")},title`);
@@ -630,7 +643,8 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
   if (row) return new Response(null, { status: 301, headers: { ...headers, "cache-control": "public, max-age=86400", location: row } });
   if (env.DATA_RATE_LIMITER && (route === "/observations" || route === "/places" || route === "/records" || route === "/explorer" || route === "/coverage" || route === "/hospital-prices" || route === "/hospital-coverage" || route === "/provenance" || route === rateSchedulesRoute || route === institutionsRoute || route === "/hospital-finances" || route === historyRoute || route.startsWith(historyRoute + "/") || isCodeMeaningRoute(route) || isUnifiedRoute(route))) {
     const key = request.headers.get("cf-connecting-ip") ?? "unknown";
-    if (!(await env.DATA_RATE_LIMITER.limit({ key })).success) return problem(429, "rate_limited", "Too many queries. Wait a minute and try again.");
+    if (!(await env.DATA_RATE_LIMITER.limit({ key })).success)
+      return retryAfter(problem(429, "rate_limited", "Too many queries. Wait a minute and try again."), 60);
   }
   let observationFilters: unknown;
   try {
@@ -793,14 +807,21 @@ export async function serveCommonsApi(request: Request, env: CommonsEnv, origin:
     }
   } catch (error) {
     if (error instanceof QueryError) return problem(400, "invalid_query", error.message);
-    if (observationFilters && error instanceof Error && interruptedReads.has(error)) {
+    // Spread retries for both the reader and its waiters. Only a direct D1
+    // interruption qualifies for the separately dated observations snapshot.
+    const interrupted = error instanceof Error && interruptedReads.has(error);
+    const backoff = interrupted || error instanceof ProjectionTimeout ||
+      (error instanceof DirectoryQueryError && temporary(error.fault));
+    const seconds = backoff ? 30 + Math.floor(Math.random() * 31) : 0;
+    if (observationFilters && interrupted) {
       const snapshot = publishedObservations(origin, url.searchParams, observationFilters);
       // A dated edition has its own schema. Never claim the live API succeeded.
-      if (snapshot) return json({ error: "commons_unavailable",
+      if (snapshot) return retryAfter(json({ error: "commons_unavailable",
         message: "Live observations are unavailable. A saved CDC PLACES 2025 edition is included.", snapshot },
-        503, { ...snapshotHeaders(snapshot), "access-control-expose-headers": "x-data-freshness, x-data-checked-at, x-data-release" });
+        503, { ...snapshotHeaders(snapshot), "access-control-expose-headers": "x-data-freshness, x-data-checked-at, x-data-release" }), seconds);
     }
-    return relatedLinks(problem(503, "commons_unavailable", "The data commons could not answer. Try again shortly."), request, env);
+    const response = relatedLinks(problem(503, "commons_unavailable", "The data commons could not answer. Try again shortly."), request, env);
+    return backoff ? retryAfter(response, seconds) : response;
   }
 }
 

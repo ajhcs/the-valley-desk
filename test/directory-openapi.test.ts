@@ -91,6 +91,13 @@ test("every public Commons index entry has a documented path and matching client
       assert.ok(keys.every((p: any) => p.required), path);
       assert.deepEqual(keys.map((k: any) => k.name).sort(), [...path.matchAll(/\{([^}]+)\}/g)].map(m => m[1]).sort(), path);
       assert.ok(op.responses[200], path);
+      if (["/coverage", "/observations", "/places", "/provenance"].includes(path.slice(base.length))) {
+        for (const status of [429, 503]) {
+          const hint = op.responses[status].headers["Retry-After"];
+          assert.deepEqual(hint.schema, { type: "integer", minimum: 1 }, path);
+          assert.match(hint.description, /seconds/);
+        }
+      }
       // Answer editions are static and stay available without a database binding.
       if (!path.startsWith(base + "/answers")) assert.ok(op.responses[503], path);
     }

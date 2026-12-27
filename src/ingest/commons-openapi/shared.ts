@@ -29,5 +29,9 @@ export const sourceFields = {
 export const requiredSourceFields = ["id", "title", "publisher", "source_url", "license", "citation", "notice", "loaded", "source_updated", "page", "provenance"];
 export const success = (description: string, schema: object) => ({ description, content: json(schema) });
 export const failure = (description: string) => success(description, ref("Error"));
-export const unavailable = failure("The Data Commons is temporarily unavailable.");
-export const rateLimit = failure("Too many requests. Wait a minute before trying again.");
+export const retryHeaders = { "Retry-After": {
+  description: "When present, wait at least this many seconds before retrying the same request.",
+  schema: { type: "integer", minimum: 1 },
+} };
+export const unavailable = { ...failure("The Data Commons is temporarily unavailable."), headers: retryHeaders };
+export const rateLimit = { ...failure("Too many requests. Wait a minute before trying again."), headers: retryHeaders };

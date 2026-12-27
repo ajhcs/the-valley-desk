@@ -60,22 +60,23 @@ function selection(p: URLSearchParams) {
   return { county: county || "", site, domain };
 }
 
-export async function coverage(db: CommonsDb, p: URLSearchParams, includeUnmatched = true) {
-  const { county, site, domain } = selection(p);
+// A wave-backed source must still be published at read time.
+const available = `FROM hospital_coverage_sources c LEFT JOIN commons_sources s
+  ON s.track=c.track AND s.source_id=c.id
+  LEFT JOIN datasets ds ON ds.id=c.id
+  WHERE (c.track IS NULL OR s.active=1) AND (c.id NOT LIKE 'regional:%' OR
+    (ds.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM commons_sources h WHERE h.source_id=substr(c.id,10) AND h.active=0)))`;
+
+// Both coverage views must use the same publication checks and held-file handling.
+async function visibleRoster(db: CommonsDb, { county, site, domain }: ReturnType<typeof selection>, inpatient?: boolean) {
   const conditions: string[] = [], values: string[] = [];
   if (county) { conditions.push("county_fips=?"); values.push(county); }
   if (site) { conditions.push("id=?"); values.push(site); }
+  if (inpatient !== undefined) conditions.push(inpatient ? "in_hospital_denominator=1" : "in_hospital_denominator=0");
   const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
-  // A wave-backed source must still be published at read time.
-  const available = `FROM hospital_coverage_sources c LEFT JOIN commons_sources s
-    ON s.track=c.track AND s.source_id=c.id
-    LEFT JOIN datasets ds ON ds.id=c.id
-    WHERE (c.track IS NULL OR s.active=1) AND (c.id NOT LIKE 'regional:%' OR
-      (ds.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM commons_sources h WHERE h.source_id=substr(c.id,10) AND h.active=0)))`;
-  const [catalog, published, countyTotals, rawSites] = await Promise.all([
+  const [catalog, published, rawSites] = await Promise.all([
     rows<Domain>(db, "SELECT id,label FROM hospital_coverage_domains ORDER BY position"),
     rows<Source>(db, "SELECT c.id,c.title,c.url,c.track,COALESCE(s.row_count,ds.row_count) AS source_records " + available + " ORDER BY c.title,c.id"),
-    rows<{county_fips: string; sites: number; hospitals: number}>(db, "SELECT county_fips,COUNT(*) AS sites,SUM(in_hospital_denominator) AS hospitals FROM hospital_coverage_sites GROUP BY county_fips"),
     rows<Omit<Site,"domains" | "in_hospital_denominator"> & { domains: string; in_hospital_denominator: number }>(db, `SELECT * FROM hospital_coverage_sites ${where} ORDER BY name COLLATE NOCASE,id`, ...values),
   ]);
   if (domain && !catalog.some((d) => d.id === domain)) throw new QueryError("Unknown reporting domain.");
@@ -91,20 +92,11 @@ export async function coverage(db: CommonsDb, p: URLSearchParams, includeUnmatch
     if (!match.visibility_source_ids) return match;
     return { ...match, visibility_source_ids: match.visibility_source_ids.filter((id) => sources.has(id)) };
   }
-  const byDomain = domains.map((d) => ({ ...d, ...emptyCounts(), eligible_sites: 0, hospital_counts: emptyCounts(), eligible_hospitals: 0 }));
-  const sourceSites = new Map<string, Set<string>>();
-  const linkedSites = new Map<string, Set<string>>();
-  function addSite(group: Map<string, Set<string>>, source: string, id: string) {
-    const sites = group.get(source) ?? new Set<string>();
-    sites.add(id);
-    group.set(source, sites);
-  }
-  const hospitalIds = new Set(rawSites.filter((s) => s.in_hospital_denominator === 1).map((s) => s.id));
   const sites = rawSites.map((r) => {
     const cells = JSON.parse(r.domains) as Record<string, Cell>;
-    const result = { ...r, in_hospital_denominator: hospitalIds.has(r.id), domains: {} as Record<string, Cell> };
-    for (const totals of byDomain) {
-      const cell = cells[totals.id]!;
+    const result = { ...r, in_hospital_denominator: r.in_hospital_denominator === 1, domains: {} as Record<string, Cell> };
+    for (const { id } of domains) {
+      const cell = cells[id]!;
       const matches = cell.matches.filter(isVisible).map(publicMatch);
       const anyHeld = matches.length < cell.matches.length;
       let status = cell.status;
@@ -114,9 +106,49 @@ export async function coverage(db: CommonsDb, p: URLSearchParams, includeUnmatch
         else if (matches.some((m) => m.availability === "not_applicable")) status = "not_applicable";
         else status = "lookup_only";
       }
-      result.domains[totals.id] = { status, matches, ...(!anyHeld && cell.note ? { note: cell.note } : {}) };
+      result.domains[id] = { status, matches, ...(!anyHeld && cell.note ? { note: cell.note } : {}) };
+    }
+    return { ...result, price_coverage: result.domains.prices ? priceLevel(result.domains.prices) : null };
+  });
+  return { domains, sites, sources: published, isVisible, publicMatch };
+}
+
+export async function researchRoster(db: CommonsDb, inpatient: boolean) {
+  const { domains, sites, sources } = await visibleRoster(db, { county: "", site: "", domain: "" }, inpatient);
+  return { domains, sites, sources };
+}
+
+export async function coverage(db: CommonsDb, p: URLSearchParams) {
+  const filters = selection(p);
+  const { county, site, domain } = filters;
+  // Only a filtered checklist needs a separate query for region-wide denominators.
+  const [{ domains, sites, sources: published, isVisible, publicMatch }, countyRows] = await Promise.all([
+    visibleRoster(db, filters),
+    county || site ? rows<{ county_fips: string; sites: number; hospitals: number }>(db,
+      "SELECT county_fips,COUNT(*) AS sites,SUM(in_hospital_denominator) AS hospitals FROM hospital_coverage_sites GROUP BY county_fips") : undefined,
+  ]);
+  const countyTotals = new Map(countyRows?.map(c => [c.county_fips, c] as const));
+  const byDomain = domains.map((d) => ({ ...d, ...emptyCounts(), eligible_sites: 0, hospital_counts: emptyCounts(), eligible_hospitals: 0 }));
+  const sourceSites = new Map<string, Set<string>>();
+  const linkedSites = new Map<string, Set<string>>();
+  function addSite(group: Map<string, Set<string>>, source: string, id: string) {
+    const sites = group.get(source) ?? new Set<string>();
+    sites.add(id);
+    group.set(source, sites);
+  }
+  const hospitalIds = new Set<string>();
+  for (const r of sites) {
+    if (r.in_hospital_denominator) hospitalIds.add(r.id);
+    if (!countyRows) {
+      const c = countyTotals.get(r.county_fips) ?? { county_fips: r.county_fips, sites: 0, hospitals: 0 };
+      c.sites++;
+      if (r.in_hospital_denominator) c.hospitals++;
+      countyTotals.set(r.county_fips, c);
+    }
+    for (const totals of byDomain) {
+      const { status, matches } = r.domains[totals.id]!;
       totals[status]++;
-      if (result.in_hospital_denominator) {
+      if (r.in_hospital_denominator) {
         totals.hospital_counts[status]++;
         if (status !== "not_applicable") totals.eligible_hospitals++;
       }
@@ -127,27 +159,26 @@ export async function coverage(db: CommonsDb, p: URLSearchParams, includeUnmatch
         if (status === "matched" && hasEvidence(m)) addSite(sourceSites, m.source_id, r.id);
       }
     }
-    return { ...result, price_coverage: result.domains.prices ? priceLevel(result.domains.prices) : null };
-  });
+  }
   const unmatchedFilters = ["u.source_id IN (SELECT c.id " + available + ")"];
   const unmatchedValues = [];
   if (county) { unmatchedFilters.push("u.county_fips=?"); unmatchedValues.push(county); }
   if (domain) { unmatchedFilters.push("u.domain=?"); unmatchedValues.push(domain); }
   // Unlinked source entities have no verified site identity.
-  const unmatched = site || !includeUnmatched ? [] : (await rows<{details: string}>(db,
+  const unmatched = site ? [] : (await rows<{details: string}>(db,
     "SELECT u.details FROM hospital_coverage_unmatched u WHERE " + unmatchedFilters.join(" AND ") +
     " ORDER BY u.domain,u.source_id,u.subject_id", ...unmatchedValues)).map((r) => JSON.parse(r.details) as Unmatched).filter(isVisible).map(publicMatch);
   const unmatchedCounts = new Map<string, number>();
   for (const subject of unmatched) unmatchedCounts.set(subject.source_id, (unmatchedCounts.get(subject.source_id) ?? 0) + 1);
   const counties = Object.entries(countyNames).map(([fips, name]) => ({
-    county_fips: fips, name, sites: countyTotals.find((c) => c.county_fips === fips)?.sites ?? 0,
-    hospitals: countyTotals.find((c) => c.county_fips === fips)?.hospitals ?? 0,
+    county_fips: fips, name, sites: countyTotals.get(fips)?.sites ?? 0,
+    hospitals: countyTotals.get(fips)?.hospitals ?? 0,
   }));
   const priceCounts = { full_indexed: 0, standardized_extract: 0, selected_codes_only: 0, lookup_only: 0, no_match: 0, held: 0, not_applicable: 0 };
   for (const s of sites) if (s.in_hospital_denominator && s.price_coverage) priceCounts[s.price_coverage]++;
   return {
     inpatient_price_coverage: domains.some((d) => d.id === "prices") ? priceCounts : null,
-    filters: { county, site, domain }, regional_sites: counties.reduce((sum,c) => sum + c.sites,0),
+    filters, regional_sites: counties.reduce((sum,c) => sum + c.sites,0),
     regional_hospitals: counties.reduce((sum,c) => sum + c.hospitals,0), selected_hospitals: hospitalIds.size,
     selected_sites: sites.length, counties, domains: byDomain, sites, unmatched,
     sources: published.map((s) => ({ ...s, linked_sites: linkedSites.get(s.id)?.size ?? 0, matched_sites: sourceSites.get(s.id)?.size ?? 0, matched_hospitals: [...(sourceSites.get(s.id) ?? [])].filter((id) => hospitalIds.has(id)).length, unmatched_subjects: unmatchedCounts.get(s.id) ?? 0 })),

@@ -1,6 +1,6 @@
 import { history } from "./coverage-history";
 import type { CommonsDb } from "./commons";
-import { coverage, priceLevels, statuses, statusReasons } from "./commons-hospital-coverage";
+import { researchRoster, priceLevels, statuses, statusReasons } from "./commons-hospital-coverage";
 import { publishedRateSchedules } from "./commons-rate-schedules";
 import { all, choose, commonsLink, type Evidence, type Frame, type Row, type Selection } from "./coverage-model";
 import { QueryError } from "./commons-query";
@@ -30,7 +30,7 @@ async function financialHistory(db: CommonsDb) {
     GROUP BY o.geo_id,d.id,o.period,o.other HAVING count(DISTINCT o.measure_id)=3`, JSON.stringify(ids));
 }
 
-type Site = Awaited<ReturnType<typeof coverage>>["sites"][number];
+type Site = Awaited<ReturnType<typeof researchRoster>>["sites"][number];
 function hospitalLinksForHistory(site: Site) {
   return Object.values(site.domains).flatMap(c => c.matches.filter(m =>
     m.source_id && m.subject_id && (m.availability === "values" || m.availability === "document"))
@@ -39,8 +39,7 @@ function hospitalLinksForHistory(site: Site) {
 
 export async function hospitalFrame(db: CommonsDb, s: Selection): Promise<Frame> {
   // Use the very same publication checks as the site checklist, including held price files.
-  const matrix = await coverage(db, new URLSearchParams(), false);
-  const domains = matrix.domains.map(({id, label}) => ({ id, label }));
+  const { domains, sites, sources } = await researchRoster(db, s.unit === "hospital");
   const questions = [...profile, ...domains];
   const custom = s.question.startsWith("domains:") ? s.question.slice(8).split(",") : [];
   if (custom.length) {
@@ -55,19 +54,19 @@ export async function hospitalFrame(db: CommonsDb, s: Selection): Promise<Frame>
   const full = key === "four_and_full" || key === "full_indexed";
   const required = custom.length ? custom : key === "four_domains" || key === "four_and_full" ? core :
     key === "finance_prices" ? core.slice(0, 2) : key === "full_indexed" ? ["prices"] : [key];
-  const rows = matrix.sites.filter(site => site.in_hospital_denominator === (s.unit === "hospital")).map((site): Row => {
+  const rows = sites.map((site): Row => {
     const links = hospitalLinksForHistory(site);
     const providers = [...new Set(links.map(l => l.subject).filter(id => /^facility:\d{6}$/.test(id)))];
-    const cells: Evidence[] = matrix.domains.map(d => {
+    const cells: Evidence[] = domains.map(d => {
       const cell = site.domains[d.id]!;
       const scopes = new Set(cell.matches.filter(m => m.availability === "values" || m.availability === "document")
         .map(m => m.scope.replaceAll("_", " ")));
       return { label: d.label, result: d.id === "prices" && site.price_coverage ? priceLevels[site.price_coverage] : statuses[cell.status],
         reason: statusReasons[cell.status], scope: [...scopes].join(", "), href: commonsLink({ view: "hospital-coverage", site: site.id, domain: d.id }) + "#site-checklist" };
     });
-    const matched = matrix.domains.filter(d => site.domains[d.id]?.status === "matched").length;
+    const matched = domains.filter(d => site.domains[d.id]?.status === "matched").length;
     let missing = required.filter(k => k === "prices" && full ? site.price_coverage !== "full_indexed" : site.domains[k]?.status !== "matched")
-      .map(k => k === "prices" && full ? "Full indexed price file" : matrix.domains.find(d => d.id === k)?.label ?? question.label);
+      .map(k => k === "prices" && full ? "Full indexed price file" : domains.find(d => d.id === k)?.label ?? question.label);
     if (key === "any_domain") missing = matched ? [] : ["A linked value or assessment"];
     if (key === "live_990") missing = links.some(l => l.source === "regional:irs-990-hospital-filings") ? [] : [question.label];
     if (key === "published_schedule") {
@@ -101,9 +100,8 @@ export async function hospitalFrame(db: CommonsDb, s: Selection): Promise<Frame>
         missing.length ? "Verify the reporting unit, period and a source for " + missing.join(", ") + "." :
         "Confirm time periods and campus membership before combining reports. Disclosed rates cannot establish payments." };
   });
-  const target = s.id && matrix.sites.find(r => r.id === s.id && (!s.county || r.county_fips === s.county)
-    && r.in_hospital_denominator === (s.unit === "hospital"));
-  const tracks = new Map(matrix.sources.map(source => [source.id, source.track]));
+  const target = s.id && sites.find(r => r.id === s.id && (!s.county || r.county_fips === s.county));
+  const tracks = new Map(sources.map(source => [source.id, source.track]));
   return { questions, question, domains, rows, history: target ? await history(db,
     hospitalLinksForHistory(target).map(link => ({ ...link, track: tracks.get(link.source) }))) : undefined,
     description: custom.length ? "Requires a linked value or assessment in each selected domain. Publisher lookups alone do not count." :
