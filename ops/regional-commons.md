@@ -54,6 +54,8 @@ python3 ops/regional_commons.py RUN_DIR regional:cdc-fu4u-a9bh regional:cdc-ai6z
 
 ### Reviewed tables
 
+[Offline staging with Polars and R](../scripts/regional-data/tables/native/README.md) is available for the standard observation tables. Use `--table-engine native-audit` with explicit IDs for independent statistical checks. The scheduled loader uses Python and keeps its existing review gates.
+
 Publishers that offer only ZIP, Excel, PDF or several yearly files are read once into `scripts/regional-data/tables/<slug>.csv.gz` by the builder beside it, `<slug>.py`, which takes a folder of raw downloads and writes the same bytes every time. The mapping names the file in `reviewed_table`; every table has the same columns (`TABLE_VALUES` or `TABLE_SITES` in `ops/regional_commons.py`). The loader stops when columns, keys, status and value disagree or when any row would be dropped. A load reads only the repository file, so refreshing one means downloading again, running its builder and reviewing the diff.
 
 `observations.marks` (migration `0019`) says what qualifies a value: unreliable, preliminary, modeled, calculated, or a sentence such as `short report: 92 days, not twelve months`. It is not part of the key, so a marked year stays in its series. A reviewed table writes marks in its `other` column and the loader moves them; `other_dimensions` in the mapping is the pattern of the parts that really split a measure, and `drop_other` lists words to leave out. A live mapping takes marks from a flag column with `quality: {field, marks}`. `units` gives unit text by measure key, `city_constant` a city for site lists without one, and `expected_counties` and `expected_rows` stop a load that lost a county or rows.

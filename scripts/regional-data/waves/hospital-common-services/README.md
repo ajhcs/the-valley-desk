@@ -6,4 +6,6 @@ Each record's `edition` is the SHA-256 and update date of the archived original 
 
 Left out: the 14 files whose terms restrict reuse, and the one file outside the nine counties (CCN 310010). Negotiated amounts reported as a percentage or algorithm are not included; only dollar amounts are.
 
-Rebuild: `python3 -B ../../hospital-full-prices/common_services.py TABLE.json --files FILES.json --archive ROOT ...`, then `python3 -B project.py TABLE.json COUNTIES.json`. Standard library only.
+To reproduce the December edition, run `python3 -B project.py TABLE.json COUNTIES.json` with the archived December common-service table and county map. The script checks the SHA-256 of the final records before writing. The filing hashes alone cannot identify an edition because later plan classifications can move rates between groups.
+
+Use `python3 -B ../../hospital-full-prices/common_services.py TABLE.json --files FILES.json --archive ROOT ...` to prepare a new table under the current rules. Review the changes to group counts, medians and coverage, then assign a new source ID and records file to the approved edition. Keep the December records and digest intact.

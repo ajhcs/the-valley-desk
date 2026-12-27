@@ -70,6 +70,22 @@ test("the local and CI entry points run the regional suite exactly once", () => 
   assert.ok(discovery?.includes("python3 -B -m unittest discover -s ops -p 'test_daily*.py'"));
 });
 
+test("native pipeline checks run once alongside regional tests and stay mandatory", () => {
+  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+  const discovery = workflow.split(/^  discovery:$/m)[1]!;
+  const [setup, audit] = discovery.split("      - name: Verify native pipelines against R and the issued releases");
+  assert.ok(setup?.includes("id: workspace"));
+  assert.ok(setup?.includes("run: node scripts/test-discovery-part.mjs"));
+  assert.ok(audit);
+  assert.ok(audit.includes("!cancelled() && matrix.part == 2 && steps.workspace.outcome == 'success'"));
+  assert.ok(!audit.includes("continue-on-error: true"));
+  for (const suite of ["test_prices.py", "test_services.py", "test_native_expansion.py", "test_tables.py"]) {
+    assert.ok(audit.includes("/" + suite + '" -v'));
+    assert.equal(workflow.split(suite).length, 2, suite);
+  }
+  assert.equal(audit.split("cargo test --offline --release --locked").length, 3);
+});
+
 test("time-sensitive, shared-output and unreviewed files stay serial", () => {
   const extended = script.replace("test/discovery-contracts.test.ts", "test/discovery-contracts.test.ts test/new.test.ts");
   const layout = plan(extended, 1);

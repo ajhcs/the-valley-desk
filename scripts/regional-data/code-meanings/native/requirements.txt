@@ -1,3 +1,4 @@
-# CPython 3.12 on Linux x86_64. Only used for offline price staging.
+# CPython 3.12 on Linux x86_64. Offline price and regional table staging.
+orjson==3.13.0 --hash=sha256:bceadfd314bd238f584fc229a4bbaf0e573597e7a026dec5429fbf29fd66c641
 polars==1.44.2 --hash=sha256:1bb331f17a40d9d931101533dcd33637b66edc61eb377b07020dac16a0f0377b
 polars-runtime-32==1.44.2 --hash=sha256:a1bafb441e99199a62c63bf1bbdc0ea09ee9776dbac2bf31452b5000fb1df2f7
