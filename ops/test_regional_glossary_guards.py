@@ -12,6 +12,11 @@ import code_meanings_d1 as loader  # noqa: E402
 
 
 class SourceInputs(unittest.TestCase):
+    def test_a_blank_or_padded_name_cannot_create_an_extra_publisher(self):
+        for name in (None, "", "   ", "Hospital ", " Hospital", 7):
+            with self.subTest(name=name), self.assertRaisesRegex(loader.LoadError, "publisher"):
+                loader.ratio_files([{"id": "test", "publisher": name}])
+
     def test_reused_filing_dates_require_the_same_bytes_and_quarter(self):
         file = next(f for f in loader.read_json("drugs/price-files.json")["files"] if f["id"] == "c01b1e8d0979f48d")
         self.assertEqual(loader.ratio_files([file])[file["id"]]["updated"], "2026-03-31")

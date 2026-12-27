@@ -48,6 +48,21 @@ jobs:
         # Keep coverage if an unrelated verification step fails after setup.
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
         run: npm run test:regional-data
+      - name: Verify native prices against R and the paired filing release
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        env:
+          POLARS_MAX_THREADS: "2"
+          CARGO_TARGET_DIR: ${{ runner.temp }}/county-medians
+        run: |
+          native=scripts/regional-data/code-meanings/native
+          if ! command -v Rscript >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends r-base-core
+          fi
+          Rscript --version
+          python3 -m pip install --only-binary=:all: --require-hashes -r "$native/requirements.txt"
+          cargo test --offline --release --locked --manifest-path "$native/Cargo.toml"
+          python3 -B "$native/test_prices.py" -v
   discovery:
     # Part 1 runs the checks around the directory test files. Regional tests run in verify.
     name: discovery (${{ matrix.part }}/4)

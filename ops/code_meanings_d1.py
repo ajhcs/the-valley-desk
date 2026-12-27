@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -353,6 +354,9 @@ def ratio_files(listing):
     result = {}
     for row in listing:
         fid = row["id"]
+        publisher = row.get("publisher")
+        if not isinstance(publisher, str) or not publisher or publisher != publisher.strip():
+            raise LoadError(f"{fid}: missing or padded publisher name could change the publication threshold")
         fix = dates.get(fid)
         if fix and (not fix["sha256"] or row["sha256"] != fix["sha256"] or row["updated"] != fix["last_updated_on"]):
             raise LoadError(f"{fid}: rebuild drug ratios with the reviewed price file and date")
@@ -364,9 +368,13 @@ def ratio_files(listing):
 
 def price_lists(lines):
     """File id → a list id. Hospitals of one system often post the same list, and one list is one source, not several."""
+    return price_list_ids((line["file"], dumps({k: v for k, v in line.items() if k != "file"})) for line in lines)
+
+
+def price_list_ids(rows):
     digests = defaultdict(list)
-    for line in lines:
-        digests[line["file"]].append(dumps({k: v for k, v in line.items() if k != "file"}))
+    for fid, row in rows:
+        digests[fid].append(row)
     return {file: hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()[:12] for file, rows in digests.items()}
 
 
@@ -385,7 +393,7 @@ def check_drug_inputs(overlay=None):
             raise LoadError(f"{name} disagrees with the expansion receipt, rebuild the complete drug panel")
 
 
-def drug_rows(code_index, overlay=None):
+def drug_rows(code_index, overlay=None, price_engine="python"):
     check_drug_inputs(overlay)
     drug_set = read_json("drugs/drug-set.json", overlay)
     summary = read_json("drugs/summary.json", overlay)
@@ -397,11 +405,22 @@ def drug_rows(code_index, overlay=None):
     status = {f["file"]: f for f in read_json("context/program_340b/out/file-status.json", overlay)["files"]}
     quarters, limit_pages = limits(read_json("context/patient_cost/out/medicare-coinsurance.json", overlay))
     unified = unified_files()
-    lines = read_lines("drugs/hospital-drug-ratios.jsonl", overlay)
+    native = None
+    if price_engine != "python":
+        if price_engine not in ("native", "native-audit"):
+            raise LoadError("unknown price engine")
+        try:
+            from native_prices import NativePrices
+            native = NativePrices(source_file("drugs/hospital-drug-ratios.jsonl", overlay),
+                                  summary["plan_groups"]["groups"], NOT_NEGOTIATED_GROUP,
+                                  check_r=price_engine == "native-audit")
+        except (ImportError, ValueError) as error:
+            raise LoadError(f"native price input: {error}") from error
+    lines = native.source.to_dicts() if native else read_lines("drugs/hospital-drug-ratios.jsonl", overlay)
     by_pair = defaultdict(list)
     for line in lines:
         by_pair[(line["drug"], line["file"])].append(line)
-    list_ids = price_lists(lines)
+    list_ids = price_list_ids(native.list_rows()) if native else price_lists(lines)
     known = {d["code"] for d in drug_set["drugs"]}
     unknown = {drug for drug, _ in by_pair} - known
     if unknown:
@@ -412,6 +431,8 @@ def drug_rows(code_index, overlay=None):
     missing = sorted(set(files) - set(status))
     if missing:
         raise LoadError(f"context/program_340b/out/file-status.json lacks price files {missing}: rebuild it")
+    if native and native.rollups.keys() != by_pair.keys():
+        raise LoadError("native price rollups do not cover every drug and filing")
     # CMS ends some Part B names with an asterisk, a footnote mark: serve the name without it and keep the mark as a flag.
     drug_set = {**drug_set, "drugs": [{**d, "brand": unmark(d["brand"]), "generic": unmark(d["generic"]),
                                        "cms_asterisk": any((d[k] or "").endswith("*") for k in ("brand", "generic"))}
@@ -466,6 +487,11 @@ def drug_rows(code_index, overlay=None):
     def code_row(code):
         return code_index.get(("HCPCS", code)) or code_index.get(("CPT", code))
 
+    # Sort each file list once while preserving the original ordering within a drug.
+    files_by_drug = defaultdict(list)
+    for (drug, fid), group in sorted(by_pair.items()):
+        files_by_drug[drug].append((fid, group))
+
     drugs, file_rows, line_rows = [], [], []
     per_file = defaultdict(list)
     for entry in drug_set["drugs"]:
@@ -483,10 +509,8 @@ def drug_rows(code_index, overlay=None):
                              "quarters": term.get("quarters")})
         page = limit_pages.get(code) or {"latest_limit": None, "limits_by_quarter": [], "coinsurance": None, "coinsurance_by_quarter": []}
         hospital_files = []
-        for (drug, fid), group in sorted(by_pair.items()):
-            if drug != code:
-                continue
-            kinds = kinds_of(group)
+        for fid, group in files_by_drug.get(code, ()):
+            kinds = native.rollups.pop((code, fid)) if native else kinds_of(group)
             hospital_files.append({**heads[fid], "kinds": packed(kinds), "estimated_cost_ratio": cost.get((fid, code))})
             per_file[fid].append({"drug": code, **names[code], "awp": awp[code], "kinds": packed(kinds),
                                   "estimated_cost_ratio": cost.get((fid, code))})
@@ -510,7 +534,7 @@ def drug_rows(code_index, overlay=None):
         drugs.append(((code,), entry["rank"], body))
 
     pages = list(page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, est_skipped, ccr_files,
-                           ccr_hospitals, stars, quality, status, estimates, quarters, limit_pages, awp, conventions))
+                           ccr_hospitals, stars, quality, status, estimates, quarters, limit_pages, awp, conventions, native))
     return drugs, file_rows, line_rows, summary, pages
 
 
@@ -521,7 +545,7 @@ KINDRED_REVIEW = {
 }
 
 
-def county_comparisons(counties, heads, files, by_pair):
+def county_comparisons(counties, heads, files, by_pair, native=None):
     """Preserve the published series. Store only changes for the two sensitivity checks.
     File indexes point into the sorted evidence below, including the outside-region files.
     """
@@ -535,46 +559,70 @@ def county_comparisons(counties, heads, files, by_pair):
         rows = [[dumps({k: v for k, v in line.items() if k != "file"})
                  for (_, f), group in sorted(by_pair.items()) if f == fid for line in group] for fid in KINDRED_REVIEW]
         reviewed = len(rows[0]) == 202 and sorted(rows[0]) == sorted(rows[1])
-    groups = defaultdict(dict)
-    for (drug, fid), group in by_pair.items():
-        amounts = [Decimal(line["median_ratio"]) for line in group
-                   if line["kind"] == "negotiated" and line["plan_group"] != NOT_NEGOTIATED_GROUP]
-        if amounts:
-            groups[drug][fid] = amounts
+    # Construct the selections once for both engines. Only the numeric
+    # aggregation varies. In particular an unreviewed pairing stays absent.
+    groups = defaultdict(set)
+    amounts = {}
+    for pair, group in by_pair.items():
+        drug, fid = pair
+        eligible = [line["median_ratio"] for line in group
+                    if line["kind"] == "negotiated" and line["plan_group"] != NOT_NEGOTIATED_GROUP]
+        if eligible:
+            groups[drug].add(fid)
+            if native is None:
+                amounts[pair] = list(map(Decimal, eligible))
 
-    def measure(selected, amounts, merge=False):
-        pools = defaultdict(list)
-        for fid in selected:
-            key = files[fid]["publisher"]
-            if merge and fid in KINDRED_REVIEW:
-                key = files["c5904d363681deb3"]["publisher"]
-            pools[key].extend(amounts[fid])
-        stat = by_publisher_median(pools)
-        return [stat[c] for c in COUNTY_COLUMNS]
+    cases = []
+
+    def selection(drug, selected, merge=False):
+        members = {fid: files["c5904d363681deb3" if merge and fid in KINDRED_REVIEW else fid]["publisher"]
+                   for fid in sorted(selected)}
+        cases.append((drug, members))
+        return len(cases) - 1
 
     result, changes = {}, {}
     for fips, (name, state) in sorted(counties.items()):
         local = {f for f in ids if covers(heads[f], fips) and heads[f]["in_region"] is not False}
         negotiated = {}
-        for drug, amounts in sorted(groups.items()):
-            selected = local & amounts.keys()
+        for drug, available in sorted(groups.items()):
+            selected = local & available
             if not selected:
                 continue
-            recorded = negotiated[drug] = measure(selected, amounts)
+            negotiated[drug] = selection(drug, selected)
             scenarios = {}
             if reviewed and KINDRED_REVIEW.keys() <= selected:
-                scenarios["grouped"] = measure(selected, amounts, True)
+                scenarios["grouped"] = selection(drug, selected, True)
             if all(heads[f].get("counties") for f in selected):
                 filed = {f for f in selected if fips in heads[f]["counties"]}
                 if filed != selected:
-                    scenarios["filed"] = measure(filed, amounts)
+                    scenarios["filed"] = selection(drug, filed)
             else:
                 scenarios["filed"] = None  # The filing scope is unknown.
             if scenarios:
                 changes.setdefault(fips, {})[drug] = scenarios
         result[fips] = {"name": name, "state": state, "files": len(local), "negotiated": negotiated}
-    audit = {"files": evidence, "eligible": {drug: [i for i, fid in enumerate(ids) if fid in amounts]
-                                            for drug, amounts in groups.items()}, "scenarios": changes}
+    if native:
+        try:
+            values = native.medians(cases, MIN_PUBLISHERS)
+        except (OSError, subprocess.CalledProcessError, ValueError) as error:
+            raise LoadError(f"native county price check failed: {error}") from error
+    else:
+        values = []
+        for drug, members in cases:
+            pools = defaultdict(list)
+            for fid, publisher in members.items():
+                pools[publisher].extend(amounts[drug, fid])
+            stat = by_publisher_median(pools)
+            values.append([stat[c] for c in COUNTY_COLUMNS])
+    for county in result.values():
+        county["negotiated"] = {drug: values[i] for drug, i in county["negotiated"].items()}
+    for county in changes.values():
+        for scenarios in county.values():
+            for key, i in scenarios.items():
+                if i is not None:
+                    scenarios[key] = values[i]
+    audit = {"files": evidence, "eligible": {drug: [i for i, fid in enumerate(ids) if fid in available]
+                                            for drug, available in groups.items()}, "scenarios": changes}
     if reviewed:
         audit["review"] = {"files": sorted(KINDRED_REVIEW), "date": "2026-12-25", "matched_rows": 202,
                            "status": "independent contracting unverified",
@@ -583,7 +631,7 @@ def county_comparisons(counties, heads, files, by_pair):
 
 
 def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, est_skipped, ccr_files, ccr_hospitals,
-              stars, quality, status, estimates, quarters, limit_pages, awp, conventions):
+              stars, quality, status, estimates, quarters, limit_pages, awp, conventions, native=None):
     """Context sections 'price-file' (one row per file with drug lines) and 'drug-overview' (one row): each a whole page.
     The overview's band figures are under 'figures' ('band' is the ratio band in the release about)."""
     from regional_commons import COUNTIES  # noqa: E402  (ops/ is on the path once unified_files() ran)
@@ -650,7 +698,7 @@ def page_rows(drug_set, regional, heads, per_file, files, by_pair, est_files, es
         compact.append({k: v for k, v in entry.items() if v is not None})
     with_neg = [e for e in compact if "neg_median" in e]
     neg_medians = [Decimal(e["neg_median"]) for e in with_neg]
-    by_county, audit = county_comparisons(COUNTIES, heads, files, by_pair)
+    by_county, audit = county_comparisons(COUNTIES, heads, files, by_pair, native)
     region = estimates["region"]
     outside = {f for f in files if heads[f]["in_region"] is False}
     regional_files = set(per_file) - outside
@@ -854,14 +902,14 @@ def filing_guard(manifest, generation, revision, systems, *, require_pair=False)
     return " ".join(guard.split()), True
 
 
-def stage(out, generation, loaded, overlay=None, expected_release=None):
+def stage(out, generation, loaded, overlay=None, expected_release=None, *, price_engine="python"):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise LoadError(f"{out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
     precondition = insert_guard(generation, expected_release)
     code_list = list(code_rows(overlay))
-    drugs, files, lines, ratio_summary, pages = drug_rows(dict(code_list), overlay)
+    drugs, files, lines, ratio_summary, pages = drug_rows(dict(code_list), overlay, price_engine)
     context = list(context_rows(overlay))
     tables = {
         "code_meanings": code_list,
@@ -889,19 +937,23 @@ def stage(out, generation, loaded, overlay=None, expected_release=None):
         columns = ("generation",) + COLUMNS[table] + ("body",)
         head = f"INSERT INTO {table}({','.join(columns)}) VALUES"
         statement = []
+        pending_bytes = 0
         for key, body in rows:
             text = dumps(body)
             digest.update(dumps([table, list(key), text]).encode() + b"\n")
             values = "(" + ",".join([str(generation)] + [literal(k) for k in key] + [literal(text)]) + ")"
-            if len(head) + len(values.encode()) + 2 > STATEMENT_LIMIT:
+            value_bytes = len(values.encode())
+            if len(head) + value_bytes + 2 > STATEMENT_LIMIT:
                 raise LoadError(f"{table} {key}: a row exceeds the D1 statement limit")
-            if statement and len(head) + sum(len(v.encode()) + 1 for v in statement) + len(values.encode()) + 2 > STATEMENT_LIMIT:
+            if statement and len(head) + pending_bytes + value_bytes + 2 > STATEMENT_LIMIT:
                 sql = head + ",".join(statement) + ";\n"
                 chunk.append(sql); chunk_size += len(sql.encode())
                 statement = []
+                pending_bytes = 0
                 if chunk_size > FILE_LIMIT:
                     flush()
             statement.append(values)
+            pending_bytes += value_bytes + 1  # Include the comma before the next row.
         if statement:
             sql = head + ",".join(statement) + ";\n"
             chunk.append(sql); chunk_size += len(sql.encode())
@@ -957,6 +1009,8 @@ def main(argv=None):
     parser.add_argument("--generation", type=int, required=True)
     parser.add_argument("--loaded", default=None, help="load date, YYYY-MM-DD (default: today, UTC)")
     parser.add_argument("--overlay", type=Path, help="directory of replacements relative to the code-meanings input directory")
+    parser.add_argument("--price-engine", choices=("python", "native", "native-audit"), default="python",
+                        help="native uses Polars and Rust for prices, native-audit also reconciles county medians in R")
     parser.add_argument("--expect-active", nargs=2, metavar=("GENERATION", "REVISION"),
                         help="require this active generation and revision before switching the release pointer")
     args = parser.parse_args(argv)
@@ -974,7 +1028,7 @@ def main(argv=None):
             parser.error("--expect-active requires a positive integer generation and a revision")
         expected_release = (int(old_generation), old_revision)
     try:
-        receipt = stage(args.out, args.generation, args.loaded, args.overlay, expected_release)
+        receipt = stage(args.out, args.generation, args.loaded, args.overlay, expected_release, price_engine=args.price_engine)
     except LoadError as error:
         print(f"code_meanings_d1: {error}", file=sys.stderr)
         return 2

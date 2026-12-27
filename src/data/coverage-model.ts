@@ -70,6 +70,7 @@ export type Source = { title: string; publisher: string; notice: string; citatio
   loaded: string; source_updated: string | null; revision: string; id: string };
 export type Group = { county: string; total: number; found: number };
 export type Frame = {
+  details?: (row: Row) => Row;
   questions: Choice[]; question: Choice; description: string; limitation: string; rows: Row[];
   outside?: string; referenceOnly?: boolean;
   history?: Awaited<ReturnType<typeof history>>;
@@ -93,7 +94,7 @@ function group(county: string, rows: Row[]): Group {
 
 /** County shares always use the complete frame. Searching and filtering only narrow the list. */
 export function summarize(frame: Frame, s: Selection, exportAll = false) {
-  const { rows, paged, ...meta } = frame;
+  const { rows, paged, details, ...meta } = frame;
   const counties = Object.keys(countyNames).map(code => paged
     ? paged.groups.find(g => g.county === code) ?? group(code, [])
     : group(code, rows.filter(r => r.county === code)));
@@ -133,5 +134,8 @@ export function summarize(frame: Frame, s: Selection, exportAll = false) {
   return { ...meta, filters: s, summary, counties, priorities: [...priorities.values()].sort((a, b) =>
     b.sole_gap - a.sole_gap || b.gaps - a.gaps || a.need.localeCompare(b.need)),
     total: paged?.count ?? filtered.length, page_size: pageSize,
-    rows: (paged || exportAll ? filtered : filtered.slice(start, start + pageSize)).map(({ keywords: _, ...row }) => row) };
+    rows: (paged || exportAll ? filtered : filtered.slice(start, start + pageSize)).map(item => {
+      const { keywords: _, ...row } = details ? details(item) : item;
+      return row;
+    }) };
 }

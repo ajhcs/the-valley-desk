@@ -66,7 +66,8 @@ class StagedLoad(unittest.TestCase):
     def test_statements_fit_d1(self):
         for name in self.receipt["order"]:
             for statement in (self.out / name).read_text(encoding="utf-8").split(";\n"):
-                self.assertLessEqual(len(statement.encode()), 100_000, name)
+                if statement:
+                    self.assertLessEqual(len(statement.encode()) + 2, loader.STATEMENT_LIMIT, name)
 
     def test_no_cpt_descriptor_is_staged(self):
         db = self.database()
