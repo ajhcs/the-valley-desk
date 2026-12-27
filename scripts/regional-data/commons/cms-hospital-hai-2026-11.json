@@ -2,6 +2,18 @@
   "id": "regional:cms-hospital-hai-2026-11",
   "include": true,
   "kind": "observations",
+  "expected_counties": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "expected_rows": 1272,
   "cms_hai_snapshot": true,
   "publisher_release_date": "2026-11-12",
   "license_basis": "CMS Provider Data Catalog publishes this dataset. Public domain reuse and attribution are described at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",

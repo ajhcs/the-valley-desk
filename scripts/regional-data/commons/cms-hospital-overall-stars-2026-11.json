@@ -2,6 +2,18 @@
   "id": "regional:cms-hospital-overall-stars-2026-11",
   "include": true,
   "kind": "observations",
+  "expected_counties": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "expected_rows": 69,
   "publisher_release_date": "2026-11-12",
   "license_basis": "CMS Provider Data Catalog publishes this dataset. Public domain reuse and attribution are described at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
   "notice": "Source: Centers for Medicare & Medicaid Services (CMS). November 12, 2026 release. The overall rating is a release snapshot. CMS does not give it one performance period, so the period is blank. The other field carries CMS score footnote codes. https://data.cms.gov/provider-data/dataset/y9us-9xdf",

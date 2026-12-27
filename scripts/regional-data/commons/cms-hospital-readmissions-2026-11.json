@@ -2,6 +2,18 @@
   "id": "regional:cms-hospital-readmissions-2026-11",
   "include": true,
   "kind": "observations",
+  "expected_counties": [
+    "42017",
+    "42029",
+    "42045",
+    "42091",
+    "42101",
+    "34005",
+    "34007",
+    "34015",
+    "34021"
+  ],
+  "expected_rows": 318,
   "license_basis": "CMS Provider Data Catalog publishes the CSV publicly. CMS describes its public domain reuse and agency attribution at https://data.cms.gov/provider-data/topics/long-term-care-hospitals/about-using-government-data.",
   "notice": "Source: Centers for Medicare & Medicaid Services. Unplanned Hospital Visits - Hospital. November 12, 2026 release. 30-day risk-standardized unplanned readmission measures (%), for Medicare patients (CMS counts 'Eligible [Medicare] Discharges'; hospitals with fewer than 25 eligible cases are not reported). CMS has suppressed the national comparison and confidence intervals for these measures until its July 2027 release, so none is published. The other field carries CMS footnote numbers; each value's note says how many eligible discharges it rests on. CMS Footnote Crosswalk: https://data.cms.gov/provider-data/dataset/y9us-9xdf.",
   "geography": {

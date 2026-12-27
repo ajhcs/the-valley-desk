@@ -51,12 +51,18 @@ def source_location(config, mapping):
         platform, source = 'snapshot', 'scripts/regional-data/irs-990/'
         files = [{'path': f'scripts/regional-data/irs-990/{name}', 'sha256': file_digest(f'scripts/regional-data/irs-990/{name}')}
                  for name in ('filings.json', 'roster.json')]
-    elif mapping.get('cms_hai_snapshot'):
-        platform, source = 'snapshot', 'scripts/regional-data/waves/health-measures/records.jsonl'
-        files = [{'path': source, 'sha256': file_digest(source)}]
-    elif mapping.get('cms_quality_snapshot'):
-        platform, source = 'snapshot', 'scripts/regional-data/waves/hospital-quality/records.jsonl'
-        files = [{'path': source, 'sha256': file_digest(source)}]
+    elif mapping.get('cms_hai_snapshot') or mapping.get('cms_quality_snapshot'):
+        from commons_wave_data import CMS_HAI, snapshot_files
+        if mapping.get('cms_hai_snapshot'):
+            track, identifier = 'health-measures', CMS_HAI
+        else:
+            track, identifier = 'hospital-quality', mapping['id'].removeprefix('regional:')
+        folder = f'scripts/regional-data/waves/{track}/'
+        for path in snapshot_files(ROOT / folder, identifier):
+            files.append({'path': folder + path.name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+        # A single locator covers every facility. For a split source, point to
+        # the directory and list the exact contributing files in the release.
+        platform, source = 'snapshot', files[0]['path'] if len(files) == 1 else folder
     elif mapping.get('reviewed_table'):
         platform, source = 'snapshot', 'scripts/regional-data/tables/' + mapping['reviewed_table']
         files = [{'path': source, 'sha256': file_digest(source)}]
