@@ -48,6 +48,8 @@ export type CommonsTrace = {
   stage: string;
   /** One of the eight validated coverage units. Never copy the raw query here. */
   coverageUnit?: Unit;
+  /** Counties, municipalities and tracts only. "measure" can name an unknown measure. An unknown preset is left out. */
+  coverageQuestion?: "preset" | "measure";
   snapshot?: true;
   sharedProjectionFault?: DataFault;
   dataRowsRead: number;
@@ -92,7 +94,11 @@ type Waits = {
   data: Clock; shared: Clock; directory: Clock; any: Clock;
   latest: number; joins: number; timed: number; run: number; failed: number;
   directoryStepFault?: DataFault;
+  steps: CoverageStep[]; failedStep?: CoverageStep;
 };
+/** The database steps of a geographic coverage answer. "measure" checks a chosen measure before its values
+ * are read. "sources" then reads what is active, so a withdrawal in between still hides the values. */
+type CoverageStep = "measure" | "totals" | "periods" | "points" | "sources" | "find" | "history" | "boundary";
 const clocks = new WeakMap<object, Waits>();
 
 /** All overlapping intervals use the same clock. A backward step must not count an interval twice. */
@@ -134,6 +140,18 @@ export function timeShared(trace?: CommonsTrace) {
   return () => {
     if (w) step(w, w.shared, -1);
   };
+}
+
+/** Names a coverage step while it is open and keeps the first one to fail. The caller waits on the
+ * original promise, so this adds no turn of its own. A step can recover from a missing table. */
+export function coverageStep<T>(trace: object | undefined, name: CoverageStep, work: Promise<T>): Promise<T> {
+  const w = trace && clocks.get(trace);
+  if (w) {
+    w.steps.push(name);
+    const close = () => { w.steps.splice(w.steps.indexOf(name), 1); };
+    work.then(close, () => { close(); w.failedStep ??= name; });
+  }
+  return work;
 }
 
 function directoryStepFault(error: unknown): DataFault {
@@ -188,6 +206,8 @@ function snapshot(trace: CommonsTrace, w: Waits, start: number) {
     sharedWaitMs: w.shared.wall,
     directoryWaitMs: w.directory.wall,
     ...(w.directoryStepFault && { directoryStepFault: w.directoryStepFault }),
+    ...(w.failedStep && { coverageFailedStep: w.failedStep }),
+    ...(w.steps.length && { coverageOpenSteps: [...w.steps] }),
     /** Everything else: app work, edge cache, limiter, R2, import retry delay. It also holds two D1 paths that
      * are not timed: the readmission and hospital list CSVs, and the filing coordinator. filingCheck.ms covers only
      * the coordinator's own read, without its queue or transport, and is absent when filingUnavailable is set. */
@@ -232,7 +252,7 @@ const location = (request: Request) => {
 export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
   const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataResults: 0, dataMeasured: 0, dataLargeReads: 0, dataFailures: 0, dataWaiting: 0, dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [] };
-  const waits: Waits = { data: clock(), shared: clock(), directory: clock(), any: clock(), latest: start, joins: 0, timed: 0, run: 0, failed: 0 };
+  const waits: Waits = { data: clock(), shared: clock(), directory: clock(), any: clock(), latest: start, joins: 0, timed: 0, run: 0, failed: 0, steps: [] };
   clocks.set(trace, waits);
   let status = 500;
   // A reader who gives up ends the request without reaching the log below.

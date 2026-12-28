@@ -1,6 +1,7 @@
 import { injuryCounty, injuryMetadata } from "./cdc-injury";
 import type { CommonsDb } from "./commons";
 import { countyNames, QueryError } from "./commons-query";
+import { coverageStep } from "./commons-telemetry";
 import { displayUnit, observationPeriod, observationValue } from "./commons-units";
 import { acsEstimateScope, all, choose, commonsLink, type Choice, type Evidence, type Frame, type Row, type Selection, type Source } from "./coverage-model";
 import geography from "../../scripts/regional-data/coverage/geography.json" with { type: "json" };
@@ -64,11 +65,11 @@ async function suggestions(db: CommonsDb, s: Selection) {
   const ignored = new Set(["what", "is", "are", "the", "a", "of", "how", "many", "much", "about", "for", "in", "this", "my", "area"]);
   const terms = (s.find.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => !ignored.has(word));
   if (!terms.length || terms.length > 10) throw new QueryError("Enter up to ten words to find a measure.");
-  return all<Choice>(db, `SELECT m.id,m.label||' · '||d.title AS label FROM measures m JOIN datasets d ON d.id=m.dataset_id
+  return coverageStep(db.trace, "find", all<Choice>(db, `SELECT m.id,m.label||' · '||d.title AS label FROM measures m JOIN datasets d ON d.id=m.dataset_id
     WHERE EXISTS (SELECT 1 FROM json_each(m.geo_types) WHERE value=?)
     AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)
     AND ${terms.map(() => "instr(lower(m.label||' '||d.title||' '||m.topic||' '||m.id),?)>0").join(" AND ")}
-    ORDER BY m.label,d.title DESC,m.id LIMIT 20`, s.unit, ...terms);
+    ORDER BY m.label,d.title DESC,m.id LIMIT 20`, s.unit, ...terms));
 }
 
 function usable(point: Point | undefined) {
@@ -121,6 +122,9 @@ export async function geographicFrame(db: CommonsDb, s: Selection, exportAll = f
       id: "diabetes_" + year, label: "Adult diabetes · " + year + " survey" }))),
   ];
   const custom = s.question.startsWith("measure:");
+  // A failed first read still has its label. An unknown preset gets none and is refused below.
+  if (db.trace && (custom || !s.question || questions.some(q => q.id === s.question)))
+    db.trace.coverageQuestion = custom ? "measure" : "preset";
   const isPoverty = s.question === "poverty_positive_base";
   const isDiabetes = s.question.startsWith("diabetes_");
   let inputs: Input[] = isPoverty ? poverty : isDiabetes ? diabetes(s.unit === "tract") : acs;
@@ -130,18 +134,18 @@ export async function geographicFrame(db: CommonsDb, s: Selection, exportAll = f
   let coverage: Awaited<ReturnType<typeof tractCoverage>>;
   if (custom) {
     const id = s.question.slice(8);
-    const [measure] = await all<Choice & { n: number }>(db, `SELECT m.id,m.label||' · '||d.title AS label,m.n FROM measures m
+    const [measure] = await coverageStep(db.trace, "measure", all<Choice & { n: number }>(db, `SELECT m.id,m.label||' · '||d.title AS label,m.n FROM measures m
       JOIN datasets d ON d.id=m.dataset_id WHERE m.id=? AND EXISTS (SELECT 1 FROM json_each(m.geo_types) WHERE value=?)
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, id, s.unit);
+      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0)`, id, s.unit));
     if (!measure) throw new QueryError("Measure unavailable at this geographic level.");
     questions.push({ id: s.question, label: measure.label });
     // One read supplies both the period list and the values.
-    if (single && measure.n <= onePass) coverage = await tractCoverage(db, [id]);
+    if (single && measure.n <= onePass) coverage = await coverageStep(db.trace, "totals", tractCoverage(db, [id]));
     if (coverage) periods = coverage.map(row => row.period).sort().reverse();
-    else if (measure.n <= onePass) series = await observed(db, [id], s.unit);
+    else if (measure.n <= onePass) series = await coverageStep(db.trace, "points", observed(db, [id], s.unit));
     if (!coverage) periods = series ? [...new Set(series.map(r => r.period))].sort().reverse() :
-      (await all<{period: string}>(db, `SELECT DISTINCT period FROM observations
-      WHERE measure_id=? AND geo_id>=? AND geo_id<? ORDER BY period DESC LIMIT 501`, id, s.unit + ":", s.unit + ";")).map(r => r.period);
+      (await coverageStep(db.trace, "periods", all<{period: string}>(db, `SELECT DISTINCT period FROM observations
+      WHERE measure_id=? AND geo_id>=? AND geo_id<? ORDER BY period DESC LIMIT 501`, id, s.unit + ":", s.unit + ";"))).map(r => r.period);
     if (periods.length > 500) throw new QueryError("Use the measure catalog for this long time series.");
     if (s.period && !periods.includes(s.period)) throw new QueryError("Unknown measure period.");
     s.period = s.period || periods[0] || "";
@@ -149,13 +153,13 @@ export async function geographicFrame(db: CommonsDb, s: Selection, exportAll = f
   } else s.period = ""; // A browser can post the old period when switching back to a preset.
   const question = choose(questions, s.question);
   const ids = inputs.map(i => i.id);
-  if (single && !custom) coverage = await tractCoverage(db, ids);
+  if (single && !custom) coverage = await coverageStep(db.trace, "totals", tractCoverage(db, ids));
   // Read each active measure with its source once, never per observation.
   const [found, metadata, choices] = await Promise.all([
-    series ?? observed(db, ids, s.unit, inputs.map(i => i.period), coverage ? s.id : undefined),
-    all<Source & { measure_id: string; measure_unit: string }>(db, `SELECT d.*,m.id AS measure_id,m.unit AS measure_unit
+    series ?? coverageStep(db.trace, "points", observed(db, ids, s.unit, inputs.map(i => i.period), coverage ? s.id : undefined)),
+    coverageStep(db.trace, "sources", all<Source & { measure_id: string; measure_unit: string }>(db, `SELECT d.*,m.id AS measure_id,m.unit AS measure_unit
       FROM measures m JOIN datasets d ON d.id=m.dataset_id WHERE m.id IN (SELECT value FROM json_each(?))
-      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0) ORDER BY d.id`, JSON.stringify(ids)),
+      AND substr(d.id,10) NOT IN (SELECT source_id FROM commons_sources WHERE active=0) ORDER BY d.id`, JSON.stringify(ids))),
     suggestions(db, s),
   ]);
   const active = new Map<string, { unit: string; dataset_id: string }>();

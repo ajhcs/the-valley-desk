@@ -3,7 +3,7 @@ import type { CommonsDb } from "./commons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import { countyLabel, countyNames, opensWithoutFilters, QueryError, toCsv } from "./commons-query";
 import { geographicFrame } from "./coverage-geography";
-import { timeDirectory } from "./commons-telemetry";
+import { coverageStep, timeDirectory } from "./commons-telemetry";
 import { institutionFrame, type DirectoryContext } from "./coverage-institutions";
 import { hospitalFrame } from "./coverage-hospitals";
 import { organizationFrame, serviceFrame } from "./coverage-organizations";
@@ -32,16 +32,18 @@ export async function researchCoverage(db: CommonsDb, params: URLSearchParams, d
   if (!result.rows.length) delete result.history;
   if (s.id && result.rows.length && (geographic(s) || s.unit === "organization")) {
     const county = result.rows.length === 1 ? result.rows[0]!.county : s.county || undefined;
-    result.history = await history(db, [{ subject: s.id, scope: s.unit }], county);
+    const work = history(db, [{ subject: s.id, scope: s.unit }], county);
+    result.history = await (geographic(s) ? coverageStep(db.trace, "history", work) : work);
   }
   const geoid = (s.id || s.q).replace(/^tract:/, "");
   if (s.unit === "tract" && /^\d{11}$/.test(geoid) && !result.total && !s.show &&
       countyNames[geoid.slice(0,5)] && (!s.county || s.county === geoid.slice(0,5)) &&
       !frame.rows.some(r => r.id === "tract:" + geoid)) {
     const id = "tract:" + geoid;
-    const [prior] = await all<{id: string}>(db, "SELECT id FROM geographies WHERE id=? AND county_fips=? AND type='tract'", id, geoid.slice(0,5));
+    const [prior] = await coverageStep(db.trace, "boundary",
+      all<{id: string}>(db, "SELECT id FROM geographies WHERE id=? AND county_fips=? AND type='tract'", id, geoid.slice(0,5)));
     if (prior) {
-      result.history = await history(db, [{ subject: id, scope: "tract" }], geoid.slice(0,5));
+      result.history = await coverageStep(db.trace, "history", history(db, [{ subject: id, scope: "tract" }], geoid.slice(0,5)));
       result.outside = geoid + " is outside the 2024 tract list. These records are excluded from the coverage totals. Check boundary changes before comparing years.";
     }
   }
