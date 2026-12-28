@@ -60,8 +60,8 @@ test("the local and CI entry points run the regional suite exactly once", () => 
   assert.ok(!script.includes("npm run test:regional-data"));
   const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
   const [verify, discovery] = workflow.split(/^  discovery:$/m);
-  assert.equal(workflow.match(/^\s*run: npm run test:regional-data$/gm)?.length, 1);
-  assert.ok(verify?.includes("run: npm run test:regional-data"));
+  assert.equal(workflow.match(/test:regional-data|test-regional-data\.mjs/g)?.length, 1);
+  assert.match(verify!, /^ {8}run: exec node scripts\/test-regional-data\.mjs$/m);
   assert.ok(verify?.includes("!cancelled() && steps.workspace.outcome == 'success'"));
   assert.match(verify!, /id: workspace[\s\S]*run: npm run policy:pdf:bootstrap/);
   assert.ok(discovery?.includes("part: [1, 2, 3, 4]"));
