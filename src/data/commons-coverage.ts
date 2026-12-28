@@ -3,6 +3,7 @@ import type { CommonsDb } from "./commons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import { countyLabel, countyNames, opensWithoutFilters, QueryError, toCsv } from "./commons-query";
 import { geographicFrame } from "./coverage-geography";
+import { timeDirectory } from "./commons-telemetry";
 import { institutionFrame, type DirectoryContext } from "./coverage-institutions";
 import { hospitalFrame } from "./coverage-hospitals";
 import { organizationFrame, serviceFrame } from "./coverage-organizations";
@@ -25,7 +26,7 @@ export async function researchCoverage(db: CommonsDb, params: URLSearchParams, d
   if ((s.period || s.find) && !geographic(s) || s.list && s.unit !== "service")
     throw new QueryError("This filter does not apply to the selected unit.");
   if (db.trace) db.trace.coverageUnit = s.unit;
-  const frame = await (s.unit === "institution" ? institutionFrame(directory, s) : isSite(s) ? hospitalFrame(db, s) : s.unit === "service" ? serviceFrame(db, s) :
+  const frame = await (s.unit === "institution" ? timeDirectory(db.trace, institutionFrame(directory, s)) : isSite(s) ? hospitalFrame(db, s) : s.unit === "service" ? serviceFrame(db, s) :
     s.unit === "organization" ? organizationFrame(db, s) : geographicFrame(db, s, exportAll));
   const result = summarize(frame, s, exportAll);
   if (!result.rows.length) delete result.history;

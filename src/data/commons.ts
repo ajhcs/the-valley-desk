@@ -2,7 +2,7 @@ import { dialysisSites, opioidTreatmentSites, phillyFoodSites, regionalFoodSites
 import { stateListHospital } from "./state-hospital-lists";
 import { footnoteText, patientGroup } from "./hospital-quality-words";
 import type { PriceBucket, PriceContext } from "./hospital-price-store";
-import { databaseOverloaded, dataFault, type CommonsTrace } from "./commons-telemetry";
+import { databaseOverloaded, dataFault, timeCall, timeDirectory, timeShared, type CommonsTrace } from "./commons-telemetry";
 import { backoff, interruptedRead, recordInterruption, retryAfter } from "./commons-backoff";
 import { publishedCounty, publishedObservations, snapshotHeaders, snapshotPage } from "./commons-published-fallback";
 import { commonsVersion } from "./commons-version";
@@ -145,8 +145,8 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
         throw blocked;
       }
       if (trace) { trace.dataQueries++; trace.dataWaiting++; }
-      const start = Date.now();
-      let ran = 0;
+      const start = Date.now(), timed = timeCall(trace);
+      let ran: number | undefined, failed = false;
       try {
         const result = await stmt.all<T>();
         if (trace) {
@@ -158,10 +158,11 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
             if (rows >= 5000) trace.dataLargeReads = (trace.dataLargeReads ?? 0) + 1;
           }
         }
-        ran = result.meta?.duration ?? 0;
+        ran = result.meta?.duration;
         if (result.success === false) throw Error(result.error || "Commons query unavailable");
         return result;
       } catch (error) {
+        failed = true;
         const fault = dataFault(error);
         if (databaseOverloaded(fault) || fault === "timeout") blocked = error;
         recordInterruption(error, fault);
@@ -172,10 +173,11 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
         throw error;
       } finally {
         const waited = Date.now() - start;
+        timed(ran, failed);
         if (trace) trace.dataWaiting--;
         if (trace && waited > trace.dataSlowestMs) {
           trace.dataSlowestMs = waited;
-          trace.dataSlowestRunMs = Math.round(ran);
+          trace.dataSlowestRunMs = Math.round(ran ?? 0);
         }
       }
     }
@@ -212,6 +214,7 @@ function withProjections(db: CommonsDb, env: CommonsEnv, cache: CommonsCache, si
       sharedFailure(fault) {
         if (trace && (!trace.sharedProjectionFault || databaseOverloaded(fault))) trace.sharedProjectionFault = fault;
       },
+      sharedWait: () => timeShared(trace),
     } : db.projections,
     prices: { store, filingChecks: env.FILING_CHECKS, bucket: env.VALLEY_PRICE_BUCKET, groupRelease: env.VALLEY_PRICE_GROUP_RELEASE, columnRelease: env.VALLEY_PRICE_COLUMN_RELEASE, waitUntil, trace },
   };
@@ -1396,7 +1399,7 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
   const datasetId = params.get("places");
   const view = params.get("view") ?? "";
   if (!measureId && !datasetId) {
-    if (view === "research") return researchActivityView(directory ?? {});
+    if (view === "research") return timeDirectory(db.trace, researchActivityView(directory ?? {}));
     if (view === "neighborhoods") return neighborhoodsView(db, commonsApi);
     if (view === "coverage") return coverageView(db, params, directory);
     if (view === "records") return recordsView(db, params);
@@ -1794,8 +1797,8 @@ async function explorer(db: CommonsDb, url: URL, origin: string, nonce?: string,
     `SELECT measure_id,count(DISTINCT county_fips) AS n FROM observations WHERE measure_id IN (${marks(small)}) AND county_fips IN (${marks(Object.keys(countyNames))}) GROUP BY measure_id`,
     ...small.map((m) => m.id), ...Object.keys(countyNames)) : [];
   const countyCoverage = new Map(coverage.map((r) => [r.measure_id, r.n]));
-  return measureCatalog({ directory, found, list, topics: filteredTopics ?? topics, countyCoverage, params: indexParams, searchForm, api, datasetLink,
-    geoLabels, placesReleases, commonsPath, filtered: searched });
+  return timeDirectory(db.trace, measureCatalog({ directory, found, list, topics: filteredTopics ?? topics, countyCoverage, params: indexParams, searchForm, api, datasetLink,
+    geoLabels, placesReleases, commonsPath, filtered: searched }));
 }
 
 /** /discover/data */
@@ -1893,7 +1896,7 @@ async function buildCommonsPage(request: Request, env: CommonsEnv, origin: strin
   const hasReviewedRecords = (section === "catalog" && !!env.VALLEY_DESK_DB) || ["research", "coverage", "records", "comparisons", "infections", "hospital-sites", "hospitals", "prices", rateSchedulesView, "hospital-coverage", "history", codesView, drugPricesView, "compare", "hospital-index"].includes(section);
   const body = renderDirectoryPage(
     { kind: "research", title, stylesheets, scripts, summary: "Compare counties and hospitals in the Delaware Valley. Explore regional measures, service sites, finances and reviewed publisher records.", path: commonsPath, canonical: url.search ? undefined : commonsPath, robots: url.search ? "noindex, follow" : undefined, content: `<article class="frame page data-page">${content}</article>` },
-    noProjects, origin, nonce, { ...await nav, at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
+    noProjects, origin, nonce, { ...await timeDirectory(cache.trace, nav), at: url.pathname + url.search }, env.CF_VERSION_METADATA?.id,
   );
   return new Response(method === "HEAD" ? null : body, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": status === 200 && !hasReviewedRecords ? "public, max-age=300" : "no-store", ...freshness } });
 }
