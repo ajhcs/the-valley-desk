@@ -33,7 +33,8 @@ const faults = [
 export type DataFault = (typeof faults)[number][0] | "other";
 
 export function dataFault(error: unknown): DataFault {
-  const text = String(error);
+  let text: string;
+  try { text = String(error); } catch { return "other"; }
   return faults.find(([, pattern]) => pattern.test(text))?.[0] ?? "other";
 }
 
@@ -50,7 +51,7 @@ export type CommonsTrace = {
   snapshot?: true;
   sharedProjectionFault?: DataFault;
   dataRowsRead: number;
-  /** Physical submissions, including rejected ones. Only returned metadata measures rows. */
+  /** Submissions visible to the Worker, including rejections. D1's own retries are invisible. */
   dataQueries: number;
   dataResults?: number;
   dataMeasured?: number;
@@ -74,8 +75,7 @@ export type CommonsTrace = {
 };
 
 // Workers advance Date.now() only at I/O, so CPU work can read as 0 or be added to the wait that follows it.
-// Time outside SQL is therefore an upper bound on queueing and transport.
-// A clock that steps back adds nothing.
+// Wait minus rounded SQL time is a diagnostic residual. It can include transport or even be slightly negative.
 type Clock = { open: number; at: number; wall: number; sum: number };
 const clock = (): Clock => ({ open: 0, at: 0, wall: 0, sum: 0 });
 /** Overlapping waits count once in wall and once each in sum. Waits still open count up to now. */
@@ -88,17 +88,27 @@ function advance(c: Clock, now: number, change = 0) {
 }
 
 // Held beside the trace, which is logged whole. A trace built elsewhere has no clocks and is not timed.
-type Waits = { data: Clock; shared: Clock; directory: Clock; any: Clock; joins: number; timed: number; run: number; failed: number };
+type Waits = {
+  data: Clock; shared: Clock; directory: Clock; any: Clock;
+  latest: number; joins: number; timed: number; run: number; failed: number;
+  directoryStepFault?: DataFault;
+};
 const clocks = new WeakMap<object, Waits>();
 
-/** Times one physical call to the Commons database, until the returned function is called once with its outcome. */
+/** All overlapping intervals use the same clock. A backward step must not count an interval twice. */
+function timestamp(w: Waits) {
+  w.latest = Math.max(w.latest, Date.now());
+  return w.latest;
+}
+
+/** Times one Commons binding call, until the returned function is called once with its outcome. */
 export function timeCall(trace?: CommonsTrace) {
   const w = trace && clocks.get(trace);
-  const start = Date.now();
+  const start = w ? timestamp(w) : 0;
   if (w) for (const c of [w.data, w.any]) advance(c, start, 1);
   return (duration: unknown, failed: boolean) => {
     if (!w) return;
-    const now = Date.now(), waited = Math.max(0, now - start);
+    const now = timestamp(w), waited = now - start;
     for (const c of [w.data, w.any]) advance(c, now, -1);
     if (typeof duration === "number" && Number.isFinite(duration) && duration >= 0) {
       w.timed += waited;
@@ -108,35 +118,67 @@ export function timeCall(trace?: CommonsTrace) {
   };
 }
 
+function step(w: Waits, c: Clock, change: 1 | -1) {
+  const now = timestamp(w);
+  advance(c, now, change);
+  advance(w.any, now, change);
+}
+
 /** Times one wait for another caller's projection. That caller's own trace holds the D1 call. */
 export function timeShared(trace?: CommonsTrace) {
   const w = trace && clocks.get(trace);
   if (w) {
     w.joins++;
-    for (const c of [w.shared, w.any]) advance(c, Date.now(), 1);
+    step(w, w.shared, 1);
   }
   return () => {
-    if (w) for (const c of [w.shared, w.any]) advance(c, Date.now(), -1);
+    if (w) step(w, w.shared, -1);
   };
+}
+
+function directoryStepFault(error: unknown): DataFault {
+  try {
+    // DirectoryQueryError retains a category but deliberately discards the original detail.
+    // Only return a name from the fixed list, even for a foreign error with a fault property.
+    if (error instanceof Error && "fault" in error) {
+      const label = error.fault;
+      const known = faults.find(([name]) => name === label);
+      if (known) return known[0];
+    }
+    return dataFault(error);
+  } catch { return "other"; } // Opaque rejections must propagate unchanged.
 }
 
 /** Times a step that waits for the directory database, which has its own binding and is not counted in the data fields. */
 export async function timeDirectory<T>(trace: object | undefined, work: T | PromiseLike<T>): Promise<T> {
   const w = trace && clocks.get(trace);
-  if (w) for (const c of [w.directory, w.any]) advance(c, Date.now(), 1);
+  if (w) step(w, w.directory, 1);
   try {
     return await work;
+  } catch (error) {
+    // This step includes rendering. Keep its bounded category separate from Commons binding faults.
+    if (w) {
+      const fault = directoryStepFault(error);
+      if (!w.directoryStepFault || databaseOverloaded(fault)) w.directoryStepFault = fault;
+    }
+    throw error;
   } finally {
-    if (w) for (const c of [w.directory, w.any]) advance(c, Date.now(), -1);
+    if (w) step(w, w.directory, -1);
   }
 }
 
-/** Totals in ms up to now. Time outside SQL for timed calls is dataCallMs - dataUntimedMs - dataRunMs. */
-function waitTotals(w: Waits, start: number, now: number) {
+/** Copy the counters and timings together. Sibling calls can finish while the release check awaits. */
+function snapshot(trace: CommonsTrace, w: Waits, start: number) {
+  const now = timestamp(w);
   for (const c of [w.data, w.shared, w.directory, w.any]) advance(c, now);
   return {
+    ...trace,
+    dataFaults: { ...trace.dataFaults },
+    attempts: trace.attempts.map(attempt => ({ ...attempt })),
+    ...(trace.filingCheck && { filingCheck: { ...trace.filingCheck } }),
+    elapsedMs: now - start,
     dataWaitMs: w.data.wall,
-    /** Less dataWaitMs, this is the overlap between calls. */
+    /** Sum of call waits. Each concurrent call contributes separately. */
     dataCallMs: w.data.sum,
     dataRunMs: Math.round(w.run),
     /** Calls without a D1 duration: most failures, results without metadata and calls still open. */
@@ -145,6 +187,7 @@ function waitTotals(w: Waits, start: number, now: number) {
     sharedWaits: w.joins,
     sharedWaitMs: w.shared.wall,
     directoryWaitMs: w.directory.wall,
+    ...(w.directoryStepFault && { directoryStepFault: w.directoryStepFault }),
     /** Everything else: app work, edge cache, limiter, R2, import retry delay. It also holds two D1 paths that
      * are not timed: the readmission and hospital list CSVs, and the filing coordinator. filingCheck.ms covers only
      * the coordinator's own read, without its queue or transport, and is absent when filingUnavailable is set. */
@@ -189,15 +232,14 @@ const location = (request: Request) => {
 export async function observeCommons(request: Request, run: (trace: CommonsTrace) => Promise<Response>, checkDigest?: string) {
   const start = Date.now();
   const trace: CommonsTrace = { stage: "handler", dataRowsRead: 0, dataQueries: 0, dataResults: 0, dataMeasured: 0, dataLargeReads: 0, dataFailures: 0, dataWaiting: 0, dataSlowestMs: 0, dataSlowestRunMs: 0, dataFaults: {}, retries: 0, attempts: [] };
-  const waits: Waits = { data: clock(), shared: clock(), directory: clock(), any: clock(), joins: 0, timed: 0, run: 0, failed: 0 };
+  const waits: Waits = { data: clock(), shared: clock(), directory: clock(), any: clock(), latest: start, joins: 0, timed: 0, run: 0, failed: 0 };
   clocks.set(trace, waits);
   let status = 500;
   // A reader who gives up ends the request without reaching the log below.
   const waiting = setTimeout(() => {
-    const now = Date.now();
     console.log({
       event: "commons_waiting", endpoint: endpoint(new URL(request.url)), colo: location(request),
-      elapsedMs: now - start, ...trace, ...waitTotals(waits, start, now),
+      ...snapshot(trace, waits, start),
     });
   }, slowMs);
   try {
@@ -208,21 +250,19 @@ export async function observeCommons(request: Request, run: (trace: CommonsTrace
   } finally {
     clearTimeout(waiting);
     // Include recovered failures. Routine requests are sampled to bound log volume.
-    const fault = status >= 500 || trace.filingTransportFallback || trace.dataFailures > 0 || trace.attempts.some(a => a.result !== "ok" && a.result !== "miss");
-    const now = Date.now(), elapsedMs = now - start;
-    // Taken with elapsedMs, before the check below can wait.
-    const totals = waitTotals(waits, start, now);
+    const event = snapshot(trace, waits, start);
+    const fault = status >= 500 || event.filingTransportFallback || event.dataFailures > 0 || event.attempts.some(a => a.result !== "ok" && a.result !== "miss");
     // A coalesced filing check can recover an import on another request's D1 budget.
-    const always = fault || status === 410 || Boolean(trace.filingUnavailable || trace.sharedProjectionFault)
-      || (trace.dataImportRetries ?? 0) > 0 || elapsedMs >= slowMs;
+    const always = fault || status === 410 || Boolean(event.filingUnavailable || event.sharedProjectionFault)
+      || (event.dataImportRetries ?? 0) > 0 || event.elapsedMs >= slowMs;
     const probe = await releaseCheck(request, checkDigest);
     if (always || probe || Math.random() < 0.01) {
       console.log({
         event: "commons_response", endpoint: endpoint(new URL(request.url)), status,
-        httpFailure: status >= 500, overloaded: Object.keys(trace.dataFaults).some(key => databaseOverloaded(key as DataFault))
-          || Boolean(trace.sharedProjectionFault && databaseOverloaded(trace.sharedProjectionFault)),
+        httpFailure: status >= 500, overloaded: Object.keys(event.dataFaults).some(key => databaseOverloaded(key as DataFault))
+          || Boolean(event.sharedProjectionFault && databaseOverloaded(event.sharedProjectionFault)),
         colo: location(request), sampleRate: always || probe ? 1 : 0.01, probe,
-        elapsedMs, ...trace, ...totals,
+        ...event,
       });
     }
   }

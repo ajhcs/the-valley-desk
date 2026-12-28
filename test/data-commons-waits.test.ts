@@ -71,6 +71,34 @@ test("overlapping calls count once as waiting and once each as calls", async t =
     sharedWaits: 1, sharedWaitMs: 45, otherMs: 7 });
 });
 
+test("a sibling finishing during the sampling check cannot revise a failed response's counters", async t => {
+  const { logs, tick } = watch(t, 0.75);
+  let finished = false;
+  await observeCommons(new Request(coverage), async trace => {
+    trace.dataWaiting = trace.dataQueries = 1;
+    const done = timeCall(trace);
+    tick(12);
+    // Schedule a completion between returning the response and finishing its asynchronous logging check.
+    queueMicrotask(() => queueMicrotask(() => {
+      done(8, false);
+      trace.dataWaiting--;
+      trace.dataResults = 1;
+      trace.dataFaults.overloaded_queue = 1;
+      trace.attempts.push({ source: "edge", kind: "other", digest: "test", result: "ok", ms: 2 });
+      finished = true;
+    }));
+    return new Response(null, { status: 503 });
+  });
+  assert.ok(finished);
+  const [event] = logs;
+  assert.equal(event.dataWaiting, 1);
+  assert.equal(event.dataResults, 0);
+  assert.deepEqual(event.dataFaults, {});
+  assert.deepEqual(event.attempts, []);
+  assert.equal(event.overloaded, false);
+  assert.deepEqual(totals(event), { ...none, dataCallMs: 12, dataWaitMs: 12, dataUntimedMs: 12 });
+});
+
 test("the same slow answer separates time inside SQL from time outside it", async t => {
   const { logs, tick } = watch(t);
   const rows = fixture(t);
@@ -96,13 +124,16 @@ test("timeouts and failures are untimed unless D1 reported a duration", async t 
   const { logs, tick } = watch(t, 0.75);
   for (const [answer, expected] of [
     [async () => { tick(50); throw Error("D1 timed out. private-detail"); }, { dataUntimedMs: 50 }],
+    [async () => { tick(50); throw Object.create(null); }, { dataUntimedMs: 50 }],
     [async () => { tick(50); return { success: false, error: "D1 DB is overloaded. private-detail", results: [], meta: { duration: 3 } }; }, { dataRunMs: 3 }],
   ] as const) {
     const db = d1(answer);
     assert.equal((await ask(db)).status, 503);
     assert.equal(db.statements.length, 1);
+    assert.equal(logs.at(-1).dataFailures, 1);
     assert.deepEqual(totals(logs.at(-1)), { ...none, dataWaitMs: 50, dataCallMs: 50, dataFailedMs: 50, ...expected });
   }
+  assert.deepEqual(logs[1].dataFaults, { other: 1 });
   assert.doesNotMatch(JSON.stringify(logs), /private-detail|SELECT/);
 });
 
@@ -122,6 +153,8 @@ test("a call still open at five seconds is reported then, and counted once when 
   await pending;
   assert.deepEqual(logs.map(log => log.event), ["commons_waiting", "commons_response"]);
   assert.deepEqual(totals(logs[1]), { ...none, dataWaitMs: 6000, dataCallMs: 6000, dataUntimedMs: 6000, dataFailedMs: 6000 });
+  assert.deepEqual(logs[0].dataFaults, {});
+  assert.deepEqual(logs[1].dataFaults, { timeout: 1 });
 });
 
 /** One owner whose read stays open, and callers who join it. */
@@ -219,6 +252,39 @@ test("an import retry is two calls, and the pause between them is not database t
     dataUntimedMs: 10, dataFailedMs: 10, otherMs: 350 });
 });
 
+test("a failed directory step logs only its category and stays separate from Commons queries", async t => {
+  const { logs, tick } = watch(t, 0.75);
+  const directory = d1(async () => {
+    await turn();
+    tick(55);
+    throw Error("D1 DB is overloaded. Requests queued for too long. private-detail");
+  });
+  const request = new Request(origin + "/api/data/v1/coverage?unit=institution");
+  const env = { VALLEY_DATA_DB: d1(async () => ({ results: [] })), VALLEY_DESK_DB: directory as any };
+  assert.equal((await observeCommons(request, trace => serveCommonsApi(request, env, origin, { trace }))).status, 503);
+  const [event] = logs;
+  assert.equal(event.directoryStepFault, "overloaded_queue");
+  assert.equal(event.directoryWaitMs, 55);
+  assert.equal(event.dataFailures, 0);
+  assert.deepEqual(event.dataFaults, {});
+  const failed = d1(async () => ({ results: [], success: false, error: "D1 timed out. private-detail" }));
+  const second = { ...env, VALLEY_DESK_DB: failed as any };
+  assert.equal((await observeCommons(request, trace => serveCommonsApi(request, second, origin, { trace }))).status, 503);
+  assert.equal(logs[1].directoryStepFault, "timeout");
+  assert.doesNotMatch(JSON.stringify(logs), /private-detail|SELECT/);
+});
+
+test("directory diagnostics never forward an unknown label or change an opaque rejection", async t => {
+  const { logs } = watch(t, 0.75);
+  for (const error of [Object.assign(Error("private-detail"), { fault: "private-fault" }), Object.create(null)]) {
+    const request = new Request(coverage);
+    await assert.rejects(observeCommons(request, async trace => timeDirectory(trace, Promise.reject(error))),
+      (value: unknown) => value === error);
+    assert.equal(logs.at(-1).directoryStepFault, "other");
+  }
+  assert.doesNotMatch(JSON.stringify(logs), /private-/);
+});
+
 test("directory database waits are named instead of passing for application work", async t => {
   const { logs, tick } = watch(t, 0.75);
   const directory = d1(async sql => {
@@ -275,6 +341,24 @@ test("timing adds no statements and leaves one draw in a hundred", async t => {
   assert.equal(logs[0].sampleRate, 0.01);
   for (const name of fields) assert.ok(Number.isInteger(logs[0][name]) && logs[0][name] >= 0, name);
   assert.doesNotMatch(JSON.stringify(logs), /SELECT|"open"|"wall"|"at"/);
+});
+
+test("overlapping calls do not count the same interval twice when the clock steps back", async t => {
+  const { logs } = watch(t);
+  let now = 1000;
+  t.mock.method(Date, "now", () => now);
+  await observeCommons(new Request(coverage), async trace => {
+    const first = timeCall(trace);
+    now += 60;
+    const second = timeCall(trace);
+    now -= 50;
+    first(1, false);
+    now += 100;
+    second(2, false);
+    return new Response("ok");
+  });
+  assert.equal(logs[0].elapsedMs, 110);
+  assert.deepEqual(totals(logs[0]), { ...none, dataWaitMs: 110, dataCallMs: 110, dataRunMs: 3 });
 });
 
 test("bad clocks, bad durations and traces built elsewhere cannot break a request", async t => {
