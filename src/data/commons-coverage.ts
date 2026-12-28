@@ -21,11 +21,15 @@ const api = "/api/data/v1/coverage";
 const base = "/discover/data";
 const gazetteer = "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html";
 
-export async function researchCoverage(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}, exportAll = false) {
+export async function researchCoverage(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}, exportAll = false, isCsv = exportAll) {
   const s = selection(params);
   if ((s.period || s.find) && !geographic(s) || s.list && s.unit !== "service")
     throw new QueryError("This filter does not apply to the selected unit.");
-  if (db.trace) db.trace.coverageUnit = s.unit;
+  if (db.trace) {
+    db.trace.coverageUnit = s.unit;
+    // Record the validated selection before a read can fail. Only the API serves CSV.
+    db.trace.coverageMode = isCsv ? "csv" : s.id ? "detail" : "list";
+  }
   const frame = await (s.unit === "institution" ? timeDirectory(db.trace, institutionFrame(directory, s)) : isSite(s) ? hospitalFrame(db, s) : s.unit === "service" ? serviceFrame(db, s) :
     s.unit === "organization" ? organizationFrame(db, s) : geographicFrame(db, s, exportAll));
   const result = summarize(frame, s, exportAll);
@@ -56,7 +60,7 @@ export async function coverageApi(db: CommonsDb, params: URLSearchParams, direct
   if (!["csv", "json"].includes(format)) throw new QueryError("Choose JSON or CSV.");
   const scope = params.get("scope") || "page";
   if (scope !== "page" && (scope !== "all" || format !== "csv")) throw new QueryError("Use scope=all only for CSV exports.");
-  const data = await researchCoverage(db, params, directory, scope === "all");
+  const data = await researchCoverage(db, params, directory, scope === "all", format === "csv");
   const headers = { "access-control-allow-origin": "*", "cache-control": "no-store" };
   if (format === "json") return Response.json(data, { headers });
   const rows = data.rows.map(r => ({ ...r, unit: data.filters.unit, question: data.question.label,

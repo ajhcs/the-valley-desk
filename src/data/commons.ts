@@ -101,7 +101,7 @@ export type CommonsDb = {
   prepare(sql: string): Statement;
   projections?: ProjectionCache;
   prices?: PriceContext;
-  trace?: Pick<CommonsTrace, "coverageUnit" | "coverageQuestion">;
+  trace?: Pick<CommonsTrace, "coverageUnit" | "coverageMode" | "coverageQuestion">;
 };
 type Limiter = { limit(options: { key: string }): Promise<{ success: boolean }> };
 export type CommonsEnv = DirectoryContext & {

@@ -358,6 +358,7 @@ test("each geographic step is named when it fails and nothing private is logged"
     assert.equal((await ask(failing, geo(query))).status, 503, query);
     const log = logs.at(-1);
     assert.deepEqual([log.coverageFailedStep, log.coverageQuestion], [step, question], query);
+    assert.equal(log.coverageMode, query.includes("&id=") ? "detail" : "list", query);
   }
   db.exec("UPDATE measures SET n=20001");
   const long = d1(async (sql, args) => {
@@ -420,6 +421,27 @@ test("coverage labels stay empty before validation and leave statements and answ
     assert.equal("coverageFailedStep" in logs.at(-1), false, query);
   }
   assert.doesNotMatch(JSON.stringify(logs), /private|42101|SELECT/i);
+});
+
+test("coverage mode distinguishes lists, detail pages and both CSV scopes before reading rows", async t => {
+  const { logs } = watch(t);
+  const { rows } = geographic(t);
+  const db = d1(async (sql, args) => ({ results: rows(sql, args) }));
+  const base = "unit=tract&question=measure:" + measure;
+  for (const [suffix, mode] of [
+    ["", "list"], ["&id=" + tract, "detail"], ["&format=csv", "csv"],
+    ["&format=csv&scope=all", "csv"], ["&format=csv&id=" + tract, "csv"],
+    ["&scope=all", undefined], ["&format=secret", undefined],
+  ] as const) {
+    assert.equal((await ask(db, geo(base + suffix))).status, mode ? 200 : 400, suffix);
+    assert.equal(logs.at(-1).coverageMode, mode, suffix);
+  }
+  const page = new Request(origin + "/discover/data?view=coverage&" + base + "&format=csv");
+  const result = await observeCommons(page, trace => serveCommonsPage(page, { VALLEY_DATA_DB: db },
+    origin, "nonce", Promise.resolve({}) as any, { trace }));
+  assert.equal(result.status, 200);
+  assert.equal(logs.at(-1).coverageMode, "list");
+  assert.doesNotMatch(JSON.stringify(logs), /secret|private|42101|SELECT/i);
 });
 
 test("timing adds no statements and leaves one draw in a hundred", async t => {

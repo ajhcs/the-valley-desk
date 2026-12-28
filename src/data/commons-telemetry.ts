@@ -48,6 +48,7 @@ export type CommonsTrace = {
   stage: string;
   /** One of the eight validated coverage units. Never copy the raw query here. */
   coverageUnit?: Unit;
+  coverageMode?: "list" | "detail" | "csv";
   /** Counties, municipalities and tracts only. "measure" can name an unknown measure. An unknown preset is left out. */
   coverageQuestion?: "preset" | "measure";
   snapshot?: true;
