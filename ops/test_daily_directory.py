@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import unquote
 
 import daily_d1
+import nightly_retry
 
 spec = importlib.util.spec_from_file_location("daily_directory", Path(__file__).with_name("daily-directory.py"))
 daily = importlib.util.module_from_spec(spec)
@@ -826,6 +827,7 @@ class SummaryMarkerTests(unittest.TestCase):
     """The real migrations, so a trigger change that clears the marker differently fails here."""
 
     DATASET = "regional:example"
+    GAP_FIELDS = {"gap_ms", "pace_ms", "pace_requested_ms", "read_ms", "reads", "retry_wait_ms", "retries", "other_ms"}
 
     def setUp(self):
         self.enterContext(patch("daily_summary.sleep"))
@@ -970,18 +972,238 @@ class SummaryMarkerTests(unittest.TestCase):
             self.assertTrue(daily.apply_load(d1, path, "private-revision", "live-revision"))
         self.assertEqual(d1.revision(), "private-revision")
         self.assertEqual(len(d1.summary_timings), 256)
-        events = d1.summary_timings[-d1.refreshes:]
+        *events, end = d1.summary_timings[-d1.refreshes - 1:]
+        self.assertEqual(set(end), {"phase", "summary_only", "start"} | self.GAP_FIELDS)
+        self.assertEqual((end["phase"], end["summary_only"]), ("end", False))
         self.assertEqual([e["phase"] for e in events if e["import"]], ["base", "pair-00", "publish"])
         self.assertEqual(events[2]["phase"], "pair-01")
         self.assertTrue(events[2]["acknowledged"])
         self.assertFalse(events[3]["acknowledged"])
         self.assertFalse(events[-1]["acknowledged"])
         for event in events:
-            self.assertEqual(set(event), {"phase", "summary_only", "import", "start", "acknowledged", "elapsed_ms"})
+            self.assertEqual(set(event), {"phase", "summary_only", "import", "start", "acknowledged", "elapsed_ms",
+                                          "d1_ms", "rows_read", "rows_written"} | self.GAP_FIELDS)
             self.assertFalse(event["summary_only"])
             self.assertEqual(datetime.fromisoformat(event["start"]).utcoffset().total_seconds(), 0)
             self.assertGreaterEqual(event["elapsed_ms"], 0)
-        self.assertNotRegex(json.dumps(events), r"private-revision|currently importing|SELECT|load\.sql")
+        self.assertNotRegex(json.dumps([*events, end]), r"private-revision|currently importing|SELECT|load\.sql")
+
+    class Clock:
+        """Whole milliseconds. Each sleep overruns its request by 7 ms."""
+        def __init__(self):
+            self.ms, self.slept = 5_000_000, []
+        def __call__(self):
+            return self.ms / 1000
+        def sleep(self, seconds):
+            self.slept.append(seconds)
+            self.ms += round(seconds * 1000) + 7
+
+    class TimedD1(LocalD1):
+        """Reads take 200 ms and writes 1,000 ms of fake time. `statements` keeps every call in order."""
+        def __init__(self, db, clock, *, timings=True, meta=lambda name: None, **options):
+            super().__init__(db, **options)
+            self.clock, self.meta, self.statements, self.failures = clock, meta, [], []
+            self.read_events = []
+            if timings:
+                self.summary_timings = []
+        def rows(self, sql, label):
+            def read():
+                self.statements.append(("read", sql, label))
+                self.clock.ms += 200
+                if self.failures:
+                    raise self.failures.pop(0)
+                return super(SummaryMarkerTests.TimedD1, self).rows(sql, label)
+            return nightly_retry.read_with_retry(read, label, self.read_events)
+        def execute(self, flag, value, label):
+            self.statements.append((flag, Path(value).read_text() if flag == "--file" else value, label))
+            self.clock.ms += 1000
+            result = super().execute(flag, value, label)
+            meta = self.meta(label.rsplit(" ", 1)[-1])
+            return result if meta is None else [{"success": True, "meta": item} for item in meta]
+
+    def timed(self, db, **options):
+        clock = self.Clock()
+        self.enterContext(patch("daily_summary.monotonic", clock))
+        self.enterContext(patch("daily_summary.sleep", clock.sleep))
+        self.enterContext(patch("nightly_retry.time", SimpleNamespace(sleep=clock.sleep)))
+        return clock, self.TimedD1(db, clock, **options)
+
+    def load(self, d1, revision="next", base="live-revision"):
+        """Run one load and return its fake duration in ms."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "load.sql"
+            path.write_text(daily.summary_sql(revision))
+            start = d1.clock.ms
+            try:
+                daily.apply_load(d1, path, revision, base)
+            finally:
+                self.took = d1.clock.ms - start
+        return self.took
+
+    def reconcile(self, events, took):
+        self.assertEqual(events[-1]["phase"], "end")
+        self.assertEqual([e["phase"] for e in events].count("end"), 1)
+        for event in events:
+            self.assertEqual(event["gap_ms"], event["pace_ms"] + event["read_ms"] + event["other_ms"])
+            self.assertGreaterEqual(event["other_ms"], 0)
+        self.assertEqual(sum(e["gap_ms"] + e.get("elapsed_ms", 0) for e in events), took)
+
+    def test_gap_timings_separate_pacing_and_reads_and_account_for_the_whole_load(self):
+        def meta(name):
+            # The slowest result sets the pace. The receipt sums them.
+            durations = (600, 60) if name == "pair-02" else (120,)
+            return [{"duration": d, "rows_read": 10, "rows_written": 2} for d in durations]
+
+        clock, d1 = self.timed(self.database(), meta=meta)
+        took = self.load(d1)
+        events = d1.summary_timings
+        self.reconcile(events, took)
+        shards = sum(e["phase"].startswith("pair-") and not e["phase"].endswith("-checkpoint") for e in events)
+        self.assertGreater(shards, 4)
+        self.assertEqual(clock.slept, [3, 3, 3, 5] + [3] * (shards - 3))
+        by_phase = {e["phase"]: e for e in events}
+        def gap(name):
+            return tuple(by_phase[name][k] for k in ("gap_ms", "pace_ms", "pace_requested_ms", "read_ms", "reads", "other_ms"))
+        self.assertEqual(gap("base"), (200, 0, 0, 200, 1, 0))
+        self.assertEqual(gap("pair-00"), (3407, 3007, 3000, 400, 2, 0))
+        self.assertEqual(gap("pair-02"), (3207, 3007, 3000, 200, 1, 0))
+        self.assertEqual(gap("pair-02-checkpoint"), (0, 0, 0, 0, 0, 0))
+        self.assertEqual(gap("pair-03"), (5207, 5007, 5000, 200, 1, 0))
+        self.assertEqual(gap("publish"), (3407, 3007, 3000, 400, 2, 0))
+        self.assertEqual(gap("end"), (400, 0, 0, 400, 2, 0))
+        self.assertEqual(sum(e["reads"] for e in events), sum(s[0] == "read" for s in d1.statements))
+        self.assertEqual([(by_phase[n]["d1_ms"], by_phase[n]["rows_read"], by_phase[n]["rows_written"])
+                          for n in ("pair-01", "pair-02")], [(120, 10, 2), (660, 20, 4)])
+        self.assertTrue(all((e["retry_wait_ms"], e["retries"]) == (0, 0) for e in events))
+
+    def test_missing_or_partial_result_meta_is_null(self):
+        def meta(name):
+            return {"pair-00": [{"duration": 5, "rows_read": 1}, {}], "publish": [None]}.get(name)
+
+        _, d1 = self.timed(self.database(), meta=meta)
+        self.reconcile(d1.summary_timings, self.load(d1))
+        for event in d1.summary_timings[:-1]:
+            self.assertEqual((event["d1_ms"], event["rows_read"], event["rows_written"]), (None, None, None))
+
+    def test_retry_backoff_is_nested_in_read_time_and_earlier_events_are_ignored(self):
+        clock, d1 = self.timed(self.database())
+        d1.read_events.append({"check": "earlier", "attempt": 1, "reason": "x", "wait_seconds": 45})
+        d1.failures = [nightly_retry.ReadFailure("private reason", transient=True) for _ in range(2)]
+        self.reconcile(d1.summary_timings, self.load(d1))
+        base, *rest = d1.summary_timings
+        # Three attempts at 200 ms plus sleeps of 15 and 45 s, each overrunning by 7 ms.
+        self.assertEqual((base["read_ms"], base["reads"], base["gap_ms"], base["other_ms"]), (60614, 1, 60614, 0))
+        self.assertEqual((base["retry_wait_ms"], base["retries"], base["pace_ms"]), (60000, 2, 0))
+        self.assertEqual({(e["retry_wait_ms"], e["retries"]) for e in rest}, {(0, 0)})
+        self.assertEqual(clock.slept[:3], [15, 45, 3])
+        self.assertNotIn("private reason", json.dumps(d1.summary_timings))
+
+    def test_failures_close_the_timings_and_raise_the_original_error(self):
+        def failed_read(d1):
+            d1.rows = Mock(side_effect=error)
+
+        def uncommitted(d1):
+            d1.execute = Mock(return_value=[{"success": True}])
+
+        def rejected(d1):
+            d1.execute = Mock(side_effect=error)
+
+        def staged(d1):
+            d1.db.execute("INSERT INTO research_summary_kinds SELECT 'refresh','','directory',0,'other',generation,NULL,0 "
+                          "FROM research_current_snapshot")
+
+        error = RuntimeError("private detail")
+        for prepare, message, phases, reads in (
+                (failed_read, None, ["end"], [1]),
+                (staged, "Another directory refresh is staged", ["end"], [1]),
+                (rejected, None, ["base", "end"], [1, 1]),
+                (uncommitted, "Directory summary base did not commit", ["base", "end"], [1, 1])):
+            with self.subTest(prepare.__name__):
+                _, d1 = self.timed(self.database())
+                prepare(d1)
+                with self.assertRaises(RuntimeError) as raised:
+                    self.load(d1)
+                if message is None:
+                    self.assertIs(raised.exception, error)
+                else:
+                    self.assertEqual(str(raised.exception), message)
+                self.reconcile(d1.summary_timings, self.took)
+                self.assertEqual([e["phase"] for e in d1.summary_timings], phases)
+                self.assertEqual([e["reads"] for e in d1.summary_timings], reads)
+                self.assertNotRegex(json.dumps(d1.summary_timings), "private|staged|commit")
+
+    def test_lost_acknowledgements_keep_their_time_and_a_closing_event(self):
+        _, d1 = self.timed(self.database(), lose_response=True)
+        self.reconcile(d1.summary_timings, self.load(d1))
+        self.assertEqual(d1.revision(), "next")
+        for event in d1.summary_timings[:-1]:
+            lost = event["import"] or event["phase"].endswith("-checkpoint")
+            self.assertEqual((event["acknowledged"], event["elapsed_ms"]), (not lost, 1000))
+
+    def test_resumed_load_starts_a_fresh_gap(self):
+        clock, d1 = self.timed(self.database())
+        execute = d1.execute
+
+        def interrupted(flag, value, label):
+            result = execute(flag, value, label)
+            if label.endswith(" pair-03"):
+                raise RuntimeError("storage operation timed out")
+            return result
+
+        d1.execute = interrupted
+        with self.assertRaisesRegex(RuntimeError, "storage operation timed out"):
+            self.load(d1)
+        first = list(d1.summary_timings)
+        self.reconcile(first, self.took)
+        self.assertEqual([e["phase"] for e in first[-2:]], ["pair-03", "end"])
+        d1.execute = execute
+        clock.ms += 36_000_000
+        took = self.load(d1)
+        resumed = d1.summary_timings[len(first):]
+        self.reconcile(resumed, took)
+        self.assertEqual((resumed[0]["phase"], resumed[0]["gap_ms"], resumed[0]["reads"]), ("pair-03", 3207, 1))
+
+    def test_timings_never_change_the_statements_pacing_or_result(self):
+        class Broken(list):
+            def append(self, event):
+                raise RuntimeError("receipt failure")
+
+        def meta(name):
+            return [{"duration": 600 if name == "pair-02" else 1}]
+
+        runs = []
+        for variant in ("off", "on", "no read events", "broken receipt"):
+            db = self.database()
+            clock, d1 = self.timed(db, timings=variant != "off", meta=meta)
+            if variant == "no read events":
+                rows = d1.rows
+                d1.rows = lambda sql, label: rows(sql, label)
+                d1.read_events = None
+            elif variant == "broken receipt":
+                d1.summary_timings = Broken()
+            self.load(d1)
+            self.assertEqual(d1.revision(), "next")
+            # Each database has its own random snapshot generation.
+            generation = db.execute("SELECT generation FROM research_current_snapshot").fetchone()[0]
+            runs.append(([(flag, sql.replace(generation, "generation"), label) for flag, sql, label in d1.statements],
+                         clock.slept))
+            if variant == "no read events":
+                self.assertEqual({(e["retry_wait_ms"], e["retries"]) for e in d1.summary_timings}, {(None, None)})
+        self.assertGreater(len(runs[0][0]), 20)
+        for run in runs[1:]:
+            self.assertEqual(run, runs[0])
+
+    def test_rounded_parts_always_add_up(self):
+        import daily_summary
+
+        d1 = SimpleNamespace(summary_timings=[], read_events=[])
+        with patch("daily_summary.monotonic", return_value=0):
+            gap = daily_summary.Gap(d1)
+            for paced, reading, total in ((.0005001, .0005001, .0010002), (.0016, .0016, .0032), (.0026, .0026, .0053)):
+                gap.paced, gap.reading = paced, reading
+                gap.record({"phase": "example"}, total)
+        self.assertEqual([(e["gap_ms"], e["pace_ms"], e["read_ms"], e["other_ms"]) for e in d1.summary_timings],
+                         [(1, 1, 0, 0), (3, 2, 1, 0), (5, 3, 2, 0)])
 
     def test_frozen_load_resumes_from_last_shard_and_recounts_after_membership_change(self):
         from hashlib import sha256

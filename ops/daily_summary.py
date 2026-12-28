@@ -115,8 +115,89 @@ def expect(condition):
     )
 
 
+def reported(result, key):
+    """Sum one D1 meta field, or None unless every result reports it."""
+    try:
+        values = [item["meta"][key] for item in result]
+        return round(sum(values)) if values else None
+    except Exception:
+        return None
+
+
+class Gap:
+    """Time between summary writers, kept only in the private receipt. Recording never fails a load."""
+
+    def __init__(self, d1):
+        self.d1, self.timings = d1, getattr(d1, "summary_timings", None)
+        self.open(monotonic())
+
+    def open(self, at):
+        self.start, self.paced, self.requested, self.reading, self.reads = at, 0, 0, 0, 0
+        try:
+            self.seen = len(self.d1.read_events)
+        except Exception:
+            self.seen = None
+
+    def pause(self, seconds):
+        start = monotonic()
+        self.requested += seconds
+        try:
+            sleep(seconds)
+        finally:
+            self.paced += monotonic() - start
+
+    def read(self, call, *args):
+        start = monotonic()
+        self.reads += 1
+        try:
+            return call(*args)
+        finally:
+            self.reading += monotonic() - start
+
+    def retries(self):
+        # Requested backoff, already inside read_ms. None when D1 keeps no read events.
+        try:
+            waits = [event["wait_seconds"] for event in self.d1.read_events[self.seen:] if event["wait_seconds"]]
+            return {"retry_wait_ms": round(sum(waits) * 1000), "retries": len(waits)}
+        except Exception:
+            return {"retry_wait_ms": None, "retries": None}
+
+    def record(self, event, end):
+        """Append an event with the gap that ended at `end`. Never retain SQL, IDs or error text."""
+        if self.timings is None:
+            return
+        try:
+            # Trim rounding from the parts so gap = pace + read + other holds exactly
+            # in the stored integers and other is never negative.
+            gap = round((end - self.start) * 1000)
+            pace = min(round(self.paced * 1000), gap)
+            read = min(round(self.reading * 1000), gap - pace)
+            event.update(gap_ms=gap, pace_ms=pace, pace_requested_ms=round(self.requested * 1000),
+                         read_ms=read, reads=self.reads, **self.retries(), other_ms=gap - pace - read)
+        except Exception:
+            pass  # Keep the writer's own timing.
+        try:
+            self.timings.append(event)
+            del self.timings[:-256]  # Bound history on repeated recovery.
+        except Exception:
+            pass
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
 def refresh(d1, sql, revision, base_revision, *, summary_only=False):
     """Load ordinary summaries atomically, then stage and publish facet pairs."""
+    gap = Gap(d1)
+    try:
+        return load_summary(d1, sql, revision, base_revision, gap, summary_only)
+    finally:
+        # Time after the last writer, on success or failure. As for a writer, the gap ends at "start".
+        gap.record({"phase": "end", "summary_only": summary_only, "start": utc_now()}, monotonic())
+
+
+def load_summary(d1, sql, revision, base_revision, gap, summary_only):
     label = "directory summary shard" if summary_only else "directory load and summary shard"
     base, pairs = partition(sql.read_text(encoding="utf-8"))
     recovered = False
@@ -126,7 +207,7 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
     tables = TABLES + LIST_TABLES if LIST_START in pairs else TABLES
 
     def progress():
-        rows = d1.rows(PROGRESS, "directory summary progress")
+        rows = gap.read(d1.rows, PROGRESS, "directory summary progress")
         if not rows:
             return None
         if len(rows) != 1 or rows[0]["revision"] != revision:
@@ -136,21 +217,22 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
     def submit(flag, value, name):
         # Time only the writer call, including Wrangler transport and polling.
         # Its response can be lost after commit. Keep verification independent.
-        timings = getattr(d1, "summary_timings", None)
-        if timings is None:
+        if gap.timings is None:
             return d1.execute(flag, value, f"{label} {name}")
         event = {"phase": name, "summary_only": summary_only, "import": flag == "--file",
-                 "start": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "acknowledged": False}
+                 "start": utc_now(), "acknowledged": False}
+        result = None
         start = monotonic()
         try:
             result = d1.execute(flag, value, f"{label} {name}")
             event["acknowledged"] = True
             return result
         finally:
-            event["elapsed_ms"] = round((monotonic() - start) * 1000)
-            # Bound history on repeated recovery. Never retain SQL, IDs or error text.
-            timings.append(event)
-            del timings[:-256]
+            end = monotonic()
+            event.update(elapsed_ms=round((end - start) * 1000), d1_ms=reported(result, "duration"),
+                         rows_read=reported(result, "rows_read"), rows_written=reported(result, "rows_written"))
+            gap.record(event, start)
+            gap.open(end)
 
     def execute(content, name, committed, *, command=False):
         nonlocal recovered
@@ -199,7 +281,7 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
 
     delay = 3
     for step in range(row["step"], len(batches)):
-        sleep(delay)
+        gap.pause(delay)
         name = f"pair-{step:02d}"
         condition = staged(step)
         batch = batches[step]
@@ -226,7 +308,7 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
         duration = max(item.get("meta", {}).get("duration") or 0 for item in result)
         delay = max(3, duration / 120)
         execute(checkpoint, name + "-checkpoint", lambda: step_done(step + 1), command=True)
-    sleep(delay)
+    gap.pause(delay)
 
     complete = """
        (SELECT count(*) FROM research_pair_pages_next WHERE kind='' AND block=0)
@@ -260,8 +342,8 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
         for table in tables
     )
     # Older installs may not have pair tables until the first refresh.
-    live_tables = [item["name"] for item in d1.rows(
-        "SELECT name FROM sqlite_master WHERE name IN (" + ",".join(map(quote, tables)) + ")",
+    live_tables = [item["name"] for item in gap.read(
+        d1.rows, "SELECT name FROM sqlite_master WHERE name IN (" + ",".join(map(quote, tables)) + ")",
         "directory pair table schema",
     )]
     empty_live = "".join(
@@ -271,5 +353,5 @@ def refresh(d1, sql, revision, base_revision, *, summary_only=False):
     execute(expect(staged(len(batches)) + " AND " + complete) + empty_live + swaps
             + f"UPDATE research_summary_kinds SET first={target} WHERE scope_field='data' AND scope_value='' AND kind='directory';\n"
             + "DELETE FROM research_summary_kinds WHERE scope_field='refresh' AND scope_value='' AND kind='directory';\n",
-            "publish", lambda: progress() is None and d1.revision() == revision)
+            "publish", lambda: progress() is None and gap.read(d1.revision) == revision)
     return recovered

@@ -9,6 +9,8 @@ export type ProjectionCache = {
   directoryDb?: object;
   signal?: AbortSignal;
   sharedFailure?: (fault: DataFault) => void;
+  /** Called when this caller joins another's read. The returned function is called when its wait ends, however it ends. */
+  sharedWait?: () => () => void;
   observe?: (state: "hit" | "miss" | "shared") => void;
   waitUntil?: (work: Promise<unknown>) => void;
 };
@@ -113,7 +115,12 @@ async function project<T>(
     const shared = pending.get(key.url);
     if (shared) {
       cache.observe?.("shared");
-      return receive<T>(shared, cache, format.decode);
+      const ended = cache.sharedWait?.();
+      try {
+        return await receive<T>(shared, cache, format.decode);
+      } finally {
+        ended?.();
+      }
     }
     if (pending.size < mostPending) {
       block = { until: now + longestRead };
