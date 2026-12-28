@@ -91,6 +91,9 @@ includes the whole discovery and regional suite. `npm run test:discovery` runs
 just those suites. The directory runner allows two independent test files at a
 time. Set `DISCOVERY_TEST_CONCURRENCY=1` in the shell or as a GitHub Actions
 repository variable to run files serially without changing which jobs own them.
+For discovery tests, CI uses `/dev/shm` when it can create a directory there
+and at least 128 MiB is available. Otherwise it uses the runner's usual temporary
+directory. Set the repository variable `DISCOVERY_TEST_TMPDIR=/tmp` to force disk.
 
 Add directory test files to `test:discovery:directory` in `package.json`.
 New files run serially until reviewed for isolated outputs and timing assumptions.
