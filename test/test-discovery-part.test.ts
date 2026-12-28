@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 // @ts-expect-error The CI helper is plain JavaScript.
@@ -67,6 +68,9 @@ test("the local and CI entry points run the regional suite exactly once", () => 
   assert.ok(discovery?.includes("part: [1, 2, 3, 4]"));
   assert.equal(discovery?.match(/^\s*run: node scripts\/test-discovery-part\.mjs \$\{\{ matrix\.part \}\} 4$/gm)?.length, 1);
   assert.ok(discovery?.includes("if: matrix.part == 1"));
+  // Only the discovery step keeps its temporary files in memory.
+  assert.equal(workflow.match(/TMPDIR:/g)?.length, 1);
+  assert.match(discovery!, /TMPDIR: \$\{\{ vars\.DISCOVERY_TEST_TMPDIR \|\| '\/dev\/shm' \}\}\n {8}run: node scripts\/test-discovery-part\.mjs/);
   assert.ok(discovery?.includes("python3 -B -m unittest discover -s ops -p 'test_daily*.py'"));
 });
 
@@ -125,4 +129,13 @@ test("a test:discovery script without one node --test command is refused", () =>
   assert.throws(() => commandsForPart(plan(script, 4), 0));
   assert.throws(() => commandsForPart(plan(script, 4), 5));
   assert.throws(() => commandsForPart(plan(script, 4), 1, "8"));
+});
+
+test("an unusable temporary directory fails before any test starts", () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/test-discovery-part.mjs", "4", "4"], {
+    encoding: "utf8", env: { ...process.env, TMPDIR: "/missing-discovery-tmp" },
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /ENOENT.*missing-discovery-tmp/);
+  assert.equal(stdout, "");
 });

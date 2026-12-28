@@ -1,7 +1,8 @@
 // Local discovery runs one part. CI distributes the same directory command over four jobs.
 // The regional tests run separately in both cases, via test:discovery or the CI verify job.
-import { readFileSync } from "node:fs";
+import { accessSync, constants, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 
 // Seconds each slow file took on GitHub (run 50158980482, 17 December 2026). Others count as 5.
@@ -105,6 +106,8 @@ function runCommand(command) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // The local databases wait forever, without an error, if they cannot create their files.
+  accessSync(tmpdir(), constants.W_OK | constants.X_OK);
   const [part, parts] = process.argv.slice(2).map(Number);
   const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const layout = plan(scripts["test:discovery:directory"], parts);

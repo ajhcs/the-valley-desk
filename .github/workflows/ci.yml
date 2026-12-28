@@ -83,6 +83,8 @@ jobs:
       - name: Directory and discovery tests
         env:
           DISCOVERY_TEST_CONCURRENCY: ${{ vars.DISCOVERY_TEST_CONCURRENCY || '2' }}
+          # Each test's throwaway D1 database syncs every commit. In memory, those syncs cost nothing.
+          TMPDIR: ${{ vars.DISCOVERY_TEST_TMPDIR || '/dev/shm' }}
         run: node scripts/test-discovery-part.mjs ${{ matrix.part }} 4
       - name: Verify native pipelines against R and the issued releases
         if: ${{ !cancelled() && matrix.part == 2 && steps.workspace.outcome == 'success' }}
