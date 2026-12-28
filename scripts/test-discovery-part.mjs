@@ -1,8 +1,9 @@
 // Local discovery runs one part. CI distributes the same directory command over four jobs.
 // The regional tests run separately in both cases, via test:discovery or the CI verify job.
-import { accessSync, constants, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmdirSync, statfsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Seconds each slow file took on GitHub (run 50158980482, 17 December 2026). Others count as 5.
@@ -105,9 +106,35 @@ function runCommand(command) {
   return result.status ?? 1;
 }
 
+function availableBytes(dir) {
+  // A permission check alone can succeed for a file, or on a full filesystem.
+  rmdirSync(mkdtempSync(join(dir, "discovery-probe-")));
+  const { bavail, bsize } = statfsSync(dir);
+  return bavail * bsize;
+}
+
+export function discoveryTempDir(setting, available = availableBytes) {
+  // Peak use was 56 MiB in local trials. Leave room for variation across runners.
+  const minimum = 128 * 1024 * 1024;
+  if (setting === "auto") {
+    try {
+      if (available("/dev/shm") >= minimum) return "/dev/shm";
+    } catch (error) {
+      if (!["ENOENT", "ENOTDIR", "EACCES", "EPERM", "EROFS", "ENOSPC", "EDQUOT"].includes(error.code)) throw error;
+    }
+  }
+  const dir = setting && setting !== "auto" ? setting : tmpdir();
+  const free = available(dir);
+  if (free <= 0 || (setting === "auto" && free < minimum)) {
+    throw new Error("Insufficient temporary space for discovery tests");
+  }
+  return dir;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // The local databases wait forever, without an error, if they cannot create their files.
-  accessSync(tmpdir(), constants.W_OK | constants.X_OK);
+  const setting = process.env.DISCOVERY_TEST_TMPDIR;
+  process.env.TMPDIR = discoveryTempDir(setting);
+  if (setting) console.log("Discovery scratch:", process.env.TMPDIR === "/dev/shm" ? "/dev/shm" : "other directory");
   const [part, parts] = process.argv.slice(2).map(Number);
   const { scripts } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const layout = plan(scripts["test:discovery:directory"], parts);

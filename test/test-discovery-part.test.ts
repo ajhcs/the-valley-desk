@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import test from "node:test";
 // @ts-expect-error The CI helper is plain JavaScript.
-import { runPart, plan } from "../scripts/test-discovery-part.mjs";
+import { discoveryTempDir, runPart, plan } from "../scripts/test-discovery-part.mjs";
 
 const scripts: Record<string, string> = JSON.parse(readFileSync("package.json", "utf8")).scripts;
 const script = scripts["test:discovery:directory"]!;
@@ -70,7 +71,7 @@ test("the local and CI entry points run the regional suite exactly once", () => 
   assert.ok(discovery?.includes("if: matrix.part == 1"));
   // Only the discovery step keeps its temporary files in memory.
   assert.equal(workflow.match(/TMPDIR:/g)?.length, 1);
-  assert.match(discovery!, /TMPDIR: \$\{\{ vars\.DISCOVERY_TEST_TMPDIR \|\| '\/dev\/shm' \}\}\n {8}run: node scripts\/test-discovery-part\.mjs/);
+  assert.match(discovery!, /DISCOVERY_TEST_TMPDIR: \$\{\{ vars\.DISCOVERY_TEST_TMPDIR \|\| 'auto' \}\}\n {8}run: node scripts\/test-discovery-part\.mjs/);
   assert.ok(discovery?.includes("python3 -B -m unittest discover -s ops -p 'test_daily*.py'"));
 });
 
@@ -131,9 +132,32 @@ test("a test:discovery script without one node --test command is refused", () =>
   assert.throws(() => commandsForPart(plan(script, 4), 1, "8"));
 });
 
+test("automatic discovery scratch handles unavailable or full shared memory and respects overrides", () => {
+  const room = 128 * 1024 * 1024;
+  assert.equal(discoveryTempDir("auto", () => room), "/dev/shm");
+  for (const code of ["ENOENT", "EACCES", "EROFS", "ENOSPC", "EDQUOT", "low"]) {
+    const probes: string[] = [];
+    assert.equal(discoveryTempDir("auto", (dir: string) => {
+      probes.push(dir);
+      if (probes.length === 2) return room;
+      if (code === "low") return room - 1;
+      throw Object.assign(new Error(code), { code });
+    }), tmpdir());
+    assert.deepEqual(probes, ["/dev/shm", tmpdir()]);
+  }
+  assert.throws(() => discoveryTempDir("auto", () => 0), /Insufficient/);
+  assert.throws(() => discoveryTempDir("auto", () => { throw new Error("unexpected"); }), /unexpected/);
+  assert.equal(discoveryTempDir("/tmp", (dir: string) => {
+    assert.equal(dir, "/tmp");
+    return room;
+  }), "/tmp");
+  assert.throws(() => discoveryTempDir("package.json"), /ENOTDIR/);
+});
+
 test("an unusable temporary directory fails before any test starts", () => {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/test-discovery-part.mjs", "4", "4"], {
-    encoding: "utf8", env: { ...process.env, TMPDIR: "/missing-discovery-tmp" },
+  // An invalid part prevents a real test run even if the scratch check regresses.
+  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/test-discovery-part.mjs", "0", "4"], {
+    encoding: "utf8", env: { ...process.env, DISCOVERY_TEST_TMPDIR: "/missing-discovery-tmp" },
   });
   assert.equal(status, 1);
   assert.match(stderr, /ENOENT.*missing-discovery-tmp/);
