@@ -95,8 +95,10 @@ repository variable to run files serially without changing which jobs own them.
 Add directory test files to `test:discovery:directory` in `package.json`.
 New files run serially until reviewed for isolated outputs and timing assumptions.
 CI divides that command among four discovery jobs. Part 1 runs the surrounding
-checks and daily refresh tests. The verify job runs `npm run test:regional-data`
-once alongside its existing checks.
+checks and daily refresh tests. The verify job runs the `test:regional-data`
+commands once through `scripts/test-regional-data.mjs`, which overlaps the Python
+groups with the Node tests after seed validation. Set the repository variable
+`REGIONAL_TEST_CONCURRENCY=1` to run them serially.
 
 Version-bound legislative PDF extraction, persistent review and the background
 watchlist are documented in `docs/policy-pdf-review-workflow.md`. Run
