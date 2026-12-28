@@ -3,7 +3,7 @@ import type { CommonsDb } from "./commons";
 import { count, externalLink, html } from "../ingest/public-directory-ui";
 import { countyLabel, countyNames, opensWithoutFilters, QueryError, toCsv } from "./commons-query";
 import { geographicFrame } from "./coverage-geography";
-import { timeDirectory } from "./commons-telemetry";
+import { coverageStep, timeDirectory } from "./commons-telemetry";
 import { institutionFrame, type DirectoryContext } from "./coverage-institutions";
 import { hospitalFrame } from "./coverage-hospitals";
 import { organizationFrame, serviceFrame } from "./coverage-organizations";
@@ -21,27 +21,33 @@ const api = "/api/data/v1/coverage";
 const base = "/discover/data";
 const gazetteer = "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2024.html";
 
-export async function researchCoverage(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}, exportAll = false) {
+export async function researchCoverage(db: CommonsDb, params: URLSearchParams, directory: DirectoryContext = {}, exportAll = false, isCsv = exportAll) {
   const s = selection(params);
   if ((s.period || s.find) && !geographic(s) || s.list && s.unit !== "service")
     throw new QueryError("This filter does not apply to the selected unit.");
-  if (db.trace) db.trace.coverageUnit = s.unit;
+  if (db.trace) {
+    db.trace.coverageUnit = s.unit;
+    // Record the validated selection before a read can fail. Only the API serves CSV.
+    db.trace.coverageMode = isCsv ? "csv" : s.id ? "detail" : "list";
+  }
   const frame = await (s.unit === "institution" ? timeDirectory(db.trace, institutionFrame(directory, s)) : isSite(s) ? hospitalFrame(db, s) : s.unit === "service" ? serviceFrame(db, s) :
     s.unit === "organization" ? organizationFrame(db, s) : geographicFrame(db, s, exportAll));
   const result = summarize(frame, s, exportAll);
   if (!result.rows.length) delete result.history;
   if (s.id && result.rows.length && (geographic(s) || s.unit === "organization")) {
     const county = result.rows.length === 1 ? result.rows[0]!.county : s.county || undefined;
-    result.history = await history(db, [{ subject: s.id, scope: s.unit }], county);
+    const work = history(db, [{ subject: s.id, scope: s.unit }], county);
+    result.history = await (geographic(s) ? coverageStep(db.trace, "history", work) : work);
   }
   const geoid = (s.id || s.q).replace(/^tract:/, "");
   if (s.unit === "tract" && /^\d{11}$/.test(geoid) && !result.total && !s.show &&
       countyNames[geoid.slice(0,5)] && (!s.county || s.county === geoid.slice(0,5)) &&
       !frame.rows.some(r => r.id === "tract:" + geoid)) {
     const id = "tract:" + geoid;
-    const [prior] = await all<{id: string}>(db, "SELECT id FROM geographies WHERE id=? AND county_fips=? AND type='tract'", id, geoid.slice(0,5));
+    const [prior] = await coverageStep(db.trace, "boundary",
+      all<{id: string}>(db, "SELECT id FROM geographies WHERE id=? AND county_fips=? AND type='tract'", id, geoid.slice(0,5)));
     if (prior) {
-      result.history = await history(db, [{ subject: id, scope: "tract" }], geoid.slice(0,5));
+      result.history = await coverageStep(db.trace, "history", history(db, [{ subject: id, scope: "tract" }], geoid.slice(0,5)));
       result.outside = geoid + " is outside the 2024 tract list. These records are excluded from the coverage totals. Check boundary changes before comparing years.";
     }
   }
@@ -54,7 +60,7 @@ export async function coverageApi(db: CommonsDb, params: URLSearchParams, direct
   if (!["csv", "json"].includes(format)) throw new QueryError("Choose JSON or CSV.");
   const scope = params.get("scope") || "page";
   if (scope !== "page" && (scope !== "all" || format !== "csv")) throw new QueryError("Use scope=all only for CSV exports.");
-  const data = await researchCoverage(db, params, directory, scope === "all");
+  const data = await researchCoverage(db, params, directory, scope === "all", format === "csv");
   const headers = { "access-control-allow-origin": "*", "cache-control": "no-store" };
   if (format === "json") return Response.json(data, { headers });
   const rows = data.rows.map(r => ({ ...r, unit: data.filters.unit, question: data.question.label,

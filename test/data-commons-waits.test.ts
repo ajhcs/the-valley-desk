@@ -319,6 +319,131 @@ test("directory database waits are named instead of passing for application work
   await assert.rejects(observeCommons(page, async trace => timeDirectory(trace, Promise.reject(Error("same error")))), /^Error: same error$/);
 });
 
+const measure = "acs-2024-private/b1-001", tract = "tract:42101000101";
+function geographic(t: test.TestContext) {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  for (const file of readdirSync("migrations-data").filter(f => f.endsWith(".sql")).sort())
+    db.exec(readFileSync("migrations-data/" + file, "utf8"));
+  db.exec(`INSERT INTO datasets VALUES('regional:acs-2024-private','Private title','P','https://example.org',NULL,'C','N','observations','2026-01-01',NULL,3,'r1');
+    INSERT INTO measures VALUES('${measure}','regional:acs-2024-private','Private label','estimate','T','f','["tract","county"]',NULL,NULL,3);
+    INSERT INTO geographies VALUES('tract:42101999999','tract','42101999999','Old','42101');
+    INSERT INTO observations(measure_id,geo_id,period,value,county_fips) VALUES
+      ('${measure}','${tract}','2020-2024',4,'42101'),('${measure}','${tract}','2015-2019',3,'42101'),('${measure}','county:42101','2020-2024',9,'42101')`);
+  db.exec(readFileSync("ops/refresh-geo-history.sql", "utf8"));
+  return { db, rows: (sql: string, args: unknown[]) => db.prepare(sql).all(...args as never[]) };
+}
+const geo = (query: string) => origin + "/api/data/v1/coverage?" + query;
+
+test("each geographic step is named when it fails and nothing private is logged", async t => {
+  const { logs } = watch(t, 0.75);
+  const { db, rows } = geographic(t);
+  const custom = "&question=measure:" + measure;
+  for (const [query, statement, step, question] of [
+    ["unit=tract", /FROM observations o/, "points", "preset"],
+    ["unit=municipality&question=poverty_positive_base", /m\.id AS measure_id/, "sources", "preset"],
+    ["unit=tract&id=" + tract, /tract_coverage/, "totals", "preset"],
+    ["unit=county" + custom, /m\.n FROM measures/, "measure", "measure"],
+    ["unit=tract&id=" + tract + custom, /tract_coverage/, "totals", "measure"],
+    ["unit=tract&id=" + tract + custom, /FROM observations o/, "points", "measure"],
+    ["unit=tract" + custom, /m\.id AS measure_id/, "sources", "measure"],
+    ["unit=county&find=private" + custom, /instr\(lower/, "find", "measure"],
+    ["unit=tract&id=" + tract + custom, /JOIN geo_history h/, "history", "measure"],
+    ["unit=tract&id=tract:42101999999", /FROM geographies/, "boundary", "preset"],
+  ] as const) {
+    const failing = d1(async (sql, args) => {
+      if (statement.test(sql)) throw Error("D1 DB is overloaded. private-detail");
+      return { results: rows(sql, args) };
+    });
+    assert.equal((await ask(failing, geo(query))).status, 503, query);
+    const log = logs.at(-1);
+    assert.deepEqual([log.coverageFailedStep, log.coverageQuestion], [step, question], query);
+    assert.equal(log.coverageMode, query.includes("&id=") ? "detail" : "list", query);
+  }
+  db.exec("UPDATE measures SET n=20001");
+  const long = d1(async (sql, args) => {
+    if (/DISTINCT period/.test(sql)) throw Error("D1 timed out");
+    return { results: rows(sql, args) };
+  });
+  assert.equal((await ask(long, geo("unit=tract" + custom))).status, 503);
+  assert.equal(logs.at(-1).coverageFailedStep, "periods");
+  assert.doesNotMatch(JSON.stringify(logs), /private|b1-001|42101|SELECT/i);
+});
+
+test("an open geographic step shows in the waiting event and closes with its answer", async t => {
+  const { logs, tick } = watch(t);
+  const { db, rows } = geographic(t);
+  db.exec("DROP TABLE tract_coverage");
+  const held = Promise.withResolvers<void>(), reached = Promise.withResolvers<void>();
+  const slow = d1(async (sql, args) => {
+    if (/FROM observations o|m\.id AS measure_id/.test(sql)) { reached.resolve(); await held.promise; }
+    return { results: rows(sql, args) };
+  });
+  const pending = ask(slow, geo("unit=tract&id=" + tract));
+  await reached.promise;
+  tick(5000);
+  held.resolve();
+  assert.equal((await pending).status, 200);
+  assert.deepEqual(logs.map(log => log.event), ["commons_waiting", "commons_response"]);
+  assert.deepEqual(logs[0].coverageOpenSteps, ["points", "sources"]);
+  assert.equal(logs[0].coverageQuestion, "preset");
+  assert.equal("coverageOpenSteps" in logs[1], false);
+  assert.equal("coverageFailedStep" in logs[1], false, "a missing table that the step recovers from is not its failure");
+
+  // A sibling can still be waiting when the first failure ends the request.
+  const stuck = d1(async (sql, args) => {
+    if (/m\.id AS measure_id/.test(sql)) return new Promise<Result>(() => {});
+    if (/FROM observations o/.test(sql)) throw Error("D1 DB is overloaded");
+    return { results: rows(sql, args) };
+  });
+  assert.equal((await ask(stuck, geo("unit=county"))).status, 503);
+  assert.deepEqual([logs.at(-1).coverageFailedStep, logs.at(-1).coverageOpenSteps], ["points", ["sources"]]);
+});
+
+test("coverage labels stay empty before validation and leave statements and answers alone", async t => {
+  const { logs } = watch(t);
+  const { rows } = geographic(t);
+  const answer = async (sql: string, args: unknown[]) => ({ results: rows(sql, args) });
+  for (const [query, status, question] of [
+    ["unit=nope&question=measure:" + measure, 400, undefined], ["unit=tract&question=private", 400, undefined],
+    ["unit=tract&question=measure:private", 400, "measure"], ["unit=county&find=a+the", 400, "preset"],
+    ["unit=organization", 200, undefined], ["unit=tract&id=" + tract + "&question=measure:" + measure, 200, "measure"],
+    ["unit=county&format=csv&scope=all", 200, "preset"],
+  ] as const) {
+    const plain = d1(answer), traced = d1(answer);
+    const request = new Request(geo(query));
+    const expected = await serveCommonsApi(request, { VALLEY_DATA_DB: plain, CF_VERSION_METADATA: { id: "build" } }, origin, {});
+    const response = await ask(traced, geo(query));
+    assert.equal(response.status, status, query);
+    assert.equal(await response.text(), await expected.text());
+    assert.deepEqual(traced.statements, plain.statements);
+    assert.equal(logs.at(-1).coverageQuestion, question, query);
+    assert.equal("coverageFailedStep" in logs.at(-1), false, query);
+  }
+  assert.doesNotMatch(JSON.stringify(logs), /private|42101|SELECT/i);
+});
+
+test("coverage mode distinguishes lists, detail pages and both CSV scopes before reading rows", async t => {
+  const { logs } = watch(t);
+  const { rows } = geographic(t);
+  const db = d1(async (sql, args) => ({ results: rows(sql, args) }));
+  const base = "unit=tract&question=measure:" + measure;
+  for (const [suffix, mode] of [
+    ["", "list"], ["&id=" + tract, "detail"], ["&format=csv", "csv"],
+    ["&format=csv&scope=all", "csv"], ["&format=csv&id=" + tract, "csv"],
+    ["&scope=all", undefined], ["&format=secret", undefined],
+  ] as const) {
+    assert.equal((await ask(db, geo(base + suffix))).status, mode ? 200 : 400, suffix);
+    assert.equal(logs.at(-1).coverageMode, mode, suffix);
+  }
+  const page = new Request(origin + "/discover/data?view=coverage&" + base + "&format=csv");
+  const result = await observeCommons(page, trace => serveCommonsPage(page, { VALLEY_DATA_DB: db },
+    origin, "nonce", Promise.resolve({}) as any, { trace }));
+  assert.equal(result.status, 200);
+  assert.equal(logs.at(-1).coverageMode, "list");
+  assert.doesNotMatch(JSON.stringify(logs), /secret|private|42101|SELECT/i);
+});
+
 test("timing adds no statements and leaves one draw in a hundred", async t => {
   const rows = fixture(t);
   const { logs } = watch(t);
