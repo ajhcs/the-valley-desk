@@ -1,6 +1,8 @@
 import csv
+import gzip
 import hashlib
 import json
+import re
 import runpy
 import sqlite3
 import subprocess
@@ -862,11 +864,11 @@ class WaterSamples(unittest.TestCase):
         mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-water-quality-samples.json').read_text())
         self.assertEqual(mapping['key'], 'SAMPLE_SID')
         self.assertIn('SAMPLE_SID', mapping['required_fields'])
-        sample = {'SAMPLE_SID': '19990119-0940-CKUBA-00000000000000-LCHEM-UNKNOWN-255980', 'COUNTY_NAME': 'Bucks', 'COLLECTION_DATE': '19990119',
+        sample = {'SAMPLE_SID': '20200102-0940-XTESTER-00000000000000-LCHEM-UNKNOWN-255980', 'SIS_ID': 255980, 'COUNTY_NAME': 'Bucks', 'COLLECTION_DATE': '20200102',
                   'SAMPLE_TYPE': 'Lab Chem', 'LOCATION_DESCRIPTION': 'QUARRY SUMP', 'WATERBODY_NAME': 'QUARRY SUMP'}
         # The publisher repeats a sample under a new OBJECTID; it is one sample.
         sites = c.places(mapping, [{**sample, 'OBJECTID': 129011599}, {**sample, 'OBJECTID': 129011600}], mapping['id'])
-        self.assertEqual([s['id'] for s in sites], [sample['SAMPLE_SID']])
+        self.assertEqual([s['id'] for s in sites], ['20200102-0940-00000000000000-LCHEM-UNKNOWN-255980'])
         self.assertEqual(sites[0]['attributes']['Publisher object ID (reassigned between releases)'], '129011599')
         # The publisher's two rows differ in MONITORING_POINT_VALUE, which is not loaded; the lower OBJECTID is kept
         # whatever order they arrive in, and a different monitoring point never shows.
@@ -884,6 +886,191 @@ class WaterSamples(unittest.TestCase):
         # A later release regenerates OBJECTID; the sample keeps its ID.
         again = c.places(mapping, [{**sample, 'OBJECTID': 140000001}], mapping['id'])
         self.assertEqual(again[0]['id'], sites[0]['id'])
+
+    WATER, BLOCK, START = 'scripts/regional-data/commons/pa-water-quality-samples.json', '00000000000000', '20200102-0930'
+
+    def water(self, paired=None):
+        """The real settings; `paired` replaces the reviewed pairs with an invented one."""
+        mapping = json.loads((ROOT / self.WATER).read_text())
+        if paired:
+            mapping['private_key_part']['reviewed_pairs']['members'] = {
+                short: {c.pair_evidence(short, record): name for record, name in members.items()} for short, members in paired.items()}
+        return mapping
+
+    def sample(self, sid, n, record=None, **more):
+        ending = re.search('-([0-9]{5,7})$', sid)
+        return {'SAMPLE_SID': sid, 'OBJECTID': n, 'COLLECTION_ID': record, 'SIS_ID': ending and ending[1], 'COUNTY_NAME': 'Bucks', 'COLLECTION_DATE': '20200102',
+                'WATERBODY_NAME': 'Test Creek', 'SAMPLE_TYPE': 'Lab Chem', 'COLLECTOR_FULL_NAME': 'Xavier Tester', **more}
+
+    def refused(self, mapping, rows):
+        with self.assertRaises(c.CommonsError) as stopped:
+            c.places(mapping, rows, mapping['id'])
+        self.assertNotRegex(str(stopped.exception).upper(), 'TESTER|20200102')
+
+    def test_water_sample_ids_leave_out_the_collectors_login(self):
+        mapping, start, block = self.water(), self.START, self.BLOCK
+        forms = {
+            f'{start}-XTESTER-{block}-LCHEM-UNKNOWN-1234567': f'{start}-{block}-LCHEM-UNKNOWN-1234567',
+            f'{start}-XTESTER-0123-{block}-FCHEM-GRAB-1234567': f'{start}-{block}-FCHEM-GRAB-1234567',
+            f'{start}-X-TESTER-{block}-BACT-LOCAL': f'{start}-{block}-BACT-LOCAL',
+            f'{start}-X_TESTER-{block}-MI-REACH': f'{start}-{block}-MI-REACH',
+            f'{start}-X TESTER-{block}-MSSL-MICRO': f'{start}-{block}-MSSL-MICRO',
+            f'{start}-XTESTER2-{block}-SED': f'{start}-{block}-SED',
+            f'{start}--{block}-HABT-GRAB-123456': f'{start}-{block}-HABT-GRAB-123456',
+            f'{start}-XTESTER-MI-REACH': f'{start}-MI-REACH',
+        }
+        self.assertEqual(c.without_private_part(mapping, forms), forms)
+        self.assertEqual(c.without_private_part(mapping, forms.values()), {v: v for v in forms.values()})
+        sites = c.places(mapping, [self.sample(sid, n) for n, sid in enumerate(forms)], mapping['id'])
+        self.assertEqual({s['id'] for s in sites}, set(forms.values()))
+        self.assertTrue(all(s['attributes']['Sample ID'] == s['id'] for s in sites))
+        self.assertNotIn('TESTER', json.dumps(sites).upper())
+        # A form, kind or qualifier we have not reviewed stops the load, and the message does not repeat the ID.
+        for odd in ('XTESTER-20200102-LCHEM', f'{start}-XTESTER-GRAB', f'{start}-ZZ-{block}-LCHEM-XTESTER', f'{start}-{block}-XTESTER-UNKNOWN',
+                    f'{start}-{block}-LCHEM-GRAB-XTESTER-12', f'{start}-ZZ-{block}-lchem-UNKNOWN', f'{start}-MI-XTESTER',
+                    f'{start}-ZZ-{block}-LCHEM-UNKNOWN-1', f'{start}-ZZ-{block}-LCHEM-UNKNOWN~10',
+                    f'{start}-XTESTER-{block[1:]}-MI-UNKNOWN', f'{start}-XTESTER-0{block}-MI-UNKNOWN', f'{start}-{block}-ZZZ-MI-UNKNOWN',
+                    f'{start}-{block}-LCHEM-MI-UNKNOWN', f'{start}-ZZ-LCHEM-{block}-MI-UNKNOWN', f'{start}-ZZ-' + '\u0661' * 14 + '-MI-UNKNOWN'):
+            self.refused(mapping, [self.sample(odd, 1)])
+
+    def test_a_water_sample_keeps_its_id_when_its_pair_changes(self):
+        start, block = self.START, self.BLOCK
+        short = f'{start}-{block}-LCHEM-UNKNOWN'
+        mapping = self.water({short: {501: short, 502: short + '~2'}})
+        first, second = (lambda n=1, r=501: self.sample(f'{start}-ATESTER-{block}-LCHEM-UNKNOWN', n, r, PROTOCOL='one')), \
+                        (lambda n=2, r=502: self.sample(f'{start}-BTESTER-{block}-LCHEM-UNKNOWN', n, r, PROTOCOL='two'))
+        def named(*rows):
+            return {s['attributes']['Protocol']: s['id'] for s in c.places(mapping, rows, mapping['id'])}
+        both = {'one': short, 'two': short + '~2'}
+        self.assertEqual(named(first(), second()), both)
+        self.assertEqual(named(second(), first()), both)
+        self.assertEqual(named(second()), {'two': short + '~2'})  # The first is withdrawn.
+        self.assertEqual(named(first()), {'one': short})  # The second is withdrawn.
+        self.assertEqual(named(second(7001), first(7002)), both)  # Reinstated under new object IDs.
+        self.assertEqual(named(first(9), first(3), second(), first(5)), both)  # Repeated rows of one sample.
+        kept = c.places(mapping, [first(9), {**first(3), 'WATERBODY_NAME': 'Lowest Creek'}, second()], mapping['id'])
+        self.assertEqual({s['name'] for s in kept}, {'Lowest Creek', 'Test Creek'})
+        # The record number decides, not the login: a corrected login keeps the ID.
+        self.assertEqual(named({**second(), 'SAMPLE_SID': f'{start}-0TESTER-{block}-LCHEM-UNKNOWN'}, first()), both)
+        # What cannot be settled stops: a third or replaced member, a changed or missing number, two claims, one claim twice.
+        third = self.sample(f'{start}-0TESTER-{block}-LCHEM-UNKNOWN', 3, 503)
+        for rows in ([first(), second(), third], [third, second()], [third], [first(1, 599), second()], [first(1, None)], [first(1, 501.4)], [first(1, -1), second()],
+                     [first(1, 502), second()], [first(1, 501), first(4, 502)], [first(), {**third, 'COLLECTION_ID': 501}],
+                     [{**first(), 'SAMPLE_SID': short + '~2'}]):
+            self.refused(mapping, rows)
+        # The state may start to send IDs in our form; the evidence still decides, and one sample in both forms stops.
+        self.assertEqual(named({**first(), 'SAMPLE_SID': short}, second()), both)
+        self.refused(mapping, [first(), {**first(8), 'SAMPLE_SID': short}])
+        # Outside the reviewed pairs, one sample has the ID to itself. A second one, in any form, stops the load.
+        other = self.water({'none': {}})
+        self.assertEqual(len(c.places(other, [second()], other['id'])), 1)
+        for rows in ([second(), first()], [first(), {**second(), 'SAMPLE_SID': short}], [{**second(), 'SAMPLE_SID': short + '~2'}]):
+            self.refused(other, rows)
+        # IDs without their rows cannot show which member is missing.
+        ids = [first()['SAMPLE_SID'], second()['SAMPLE_SID']]
+        self.assertEqual(list(c.without_private_part(mapping, ids).values()), [short, short + '~2'])
+        for part in (ids[:1], ids[1:], [ids[0], short]):
+            with self.assertRaises(c.CommonsError):
+                c.without_private_part(mapping, part)
+
+    def test_another_sample_under_a_published_id_stops_the_load(self):
+        start, short = self.START, f'{self.START}-{self.BLOCK}-LCHEM-UNKNOWN'
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'records.csv.gz'
+            with gzip.open(path, 'wt') as file:
+                file.write(f'sample_sid,record_check\n{short},{c.pair_evidence(short, 501)[:8]}\n')
+            mapping = self.water()
+            mapping['private_key_part']['records'] = str(path)
+            row = lambda login, record: self.sample(f'{start}-{login}-{self.BLOCK}-LCHEM-UNKNOWN', 1, record)
+            for same in (row('ATESTER', 501), row('BTESTER', 501.0), row('ATESTER', '501')):
+                self.assertEqual([s['id'] for s in c.places(mapping, [same], mapping['id'])], [short])
+            for other in (row('BTESTER', 502), row('ATESTER', 502), row('ATESTER', None)):
+                self.refused(mapping, [other])
+            # A damaged record file must not switch the check off.
+            good = path.read_bytes()
+            for bad in (b'', b'not gzip', good[:-12], gzip.compress(b'sample_sid,record_check\n'), gzip.compress(b'a,b\n1,2\n'),
+                        gzip.compress(gzip.decompress(good) + gzip.decompress(good).split(b'\n')[1] + b'\n')):
+                path.write_bytes(bad)
+                self.refused(mapping, [row('ATESTER', 501)])
+            path.unlink()
+            self.refused(mapping, [row('ATESTER', 501)])
+        # Where the ID ends in the state's sample number, that number must be the row's own.
+        numbered = self.sample(f'{short}-1234567'.replace('-0000', '-ATESTER-0000', 1), 1, -1)
+        self.assertEqual([s['id'] for s in c.places(self.water(), [numbered], 'x')], [f'{short}-1234567'])
+        for number in ('7654321', '', None):
+            self.refused(self.water(), [{**numbered, 'SIS_ID': number}])
+
+    def test_text_that_only_repeats_the_login_is_left_out(self):
+        mapping, start, block = self.water(), self.START, self.BLOCK
+        def shown(login, place, field='LOCATION_DESCRIPTION'):
+            site, = c.places(mapping, [self.sample(f'{start}-{login}-{block}-LCHEM-UNKNOWN', 1, **{field: place})], mapping['id'])
+            return site['attributes'].get('Location') if field == 'LOCATION_DESCRIPTION' else site['name']
+        for login, place in (('XTESTER', 'XTester'), ('XTESTER', f'{start}-XTESTER'), ('XTESTER', f'{start} x.tester'), ('XTESTER2', 'XTESTER2'),
+                             ('XTESTER2', 'xtester'), ('X TESTER', 'X TESTER'), ('X_TESTER', 'X-Tester'), ('XTESTER', ' (X Tester) '), ('ABC-0123', 'ABC 0123'),
+                             ('ABC-0123', 'abc'), ('XTÉSTER', 'xte\u0301ster'), ('XTÉSTER', 'XTESTER'), ('ZZ', 'Xavier Tester'), ('ZZ', 'TESTER, XAVIER'), ('ZZ', 'Tester Xavier')):
+            self.assertIsNone(shown(login, place), (login, place))
+        for login, place in (('XTESTER', 'XTESTER12'), ('XTESTER2', 'XTESTER12'), ('ABC-0123', 'ABC12'), ('TESTER', 'Tester Road bridge'),
+                             ('TESTER', 'TESTER BRIDGE'), ('TESTER', f'{start}-Tester Road'), ('TESTER', 'North Tester'), ('', 'Test Creek'), ('XTESTER', start), ('ZZ', 'Xavier Tester Park')):
+            self.assertEqual(shown(login, place), place)
+        # An unnamed water shows our ID, and so does one named only by the login.
+        for name in ('', 'X Tester'):
+            self.assertEqual(shown('XTESTER', name, 'WATERBODY_NAME'), f'{start}-{block}-LCHEM-UNKNOWN')
+        self.assertEqual(shown('TESTER', 'Tester Run', 'WATERBODY_NAME'), 'Tester Run')
+        for field in ('PROTOCOL', 'LABEL1', 'LABEL2', 'LABEL3', 'LABEL4'):
+            site, = c.places(mapping, [self.sample(f'{start}-XTESTER-{block}-SED', 1, **{field: 'x tester'})], mapping['id'])
+            self.assertNotIn('tester', json.dumps(site))
+        site, = c.places(mapping, [self.sample(f'{start}-ZZ-{block}-SED', 1, COLLECTOR_FULL_NAME='Xavier Q Tester', LOCATION_DESCRIPTION='Xavier Tester')], mapping['id'])
+        self.assertNotIn('Location', site['attributes'])
+        # A full ID quoted in any loaded text stops the load.
+        for field in ('LOCATION_DESCRIPTION', 'WATERBODY_NAME', 'PROTOCOL', 'LABEL1', 'VALUE4', 'SAMPLE_TYPE'):
+            self.refused(mapping, [self.sample(f'{start}-ZZ-{block}-SED', 1, **{field: f'see {start}-X TESTER-{block}-LCHEM-UNKNOWN'})])
+            self.refused(mapping, [self.sample(f'{start}-ZZ-{block}-SED', 1, **{field: f'{start}-XTESTER-MI-REACH'})])
+            self.refused(mapping, [self.sample(f'{start}-ZZ-{block}-SED', 1, **{field: f'{start}-{"X" * 90}TESTER-{block}'})])
+        site, = c.places(mapping, [self.sample(f'{start}-ZZ-{block}-SED', 1, LOCATION_DESCRIPTION=f'{start}-{block}-SED')], mapping['id'])
+        self.assertEqual(site['attributes']['Location'], f'{start}-{block}-SED')
+
+    def test_the_reviewed_water_pairs_are_whole_and_hold_no_name(self):
+        mapping = self.water()
+        rule = mapping['private_key_part']
+        self.assertIn(rule['reviewed_pairs']['field'], mapping['required_fields'])
+        members = rule['reviewed_pairs']['members']
+        self.assertEqual(len(members), 11)
+        with gzip.open(ROOT / 'scripts/regional-data' / mapping['sidecar']['table'], 'rt', newline='') as file:
+            flags = {r['sample_sid'] for r in csv.DictReader(file)}
+        for short, digests in members.items():
+            self.assertRegex(short, rule['published'])
+            self.assertEqual(sorted(digests.values()), [short, short + '~2'])
+            self.assertTrue(all(re.fullmatch('[0-9a-f]{16}', d) for d in digests))
+            self.assertLessEqual(set(digests.values()), flags)
+        # The record file was made from the state's rows, not from the settings, so each checks the other.
+        with gzip.open(ROOT / 'scripts/regional-data' / rule['records'], 'rt', newline='') as file:
+            records = {r['sample_sid']: r['record_check'] for r in csv.DictReader(file)}
+        self.assertEqual(records.keys(), flags)
+        # Every sample has one kind of evidence: its own number in the ID, or a record digest.
+        self.assertTrue(all(bool(re.search('-[0-9]{5,7}$', name)) != bool(check) for name, check in records.items()))
+        self.assertEqual(sum(map(bool, records.values())), 5307)
+        self.assertLessEqual({rule['sample_number'], rule['person']}, set(mapping['required_fields']))
+        self.assertEqual({name: digest[:8] for digests in members.values() for digest, name in digests.items()},
+                         {name: records[name] for digests in members.values() for name in digests.values()})
+        self.assertEqual({i for i in flags if '~' in i}, {short + '~2' for short in members})
+        source = (ROOT / 'graphics/water-sampling/data.js').read_text()
+        self.assertEqual(sorted(re.findall(r'"([^"]+)"', re.search(r'PAIRED = new Set\(\[(.*?)\]\)', source)[1])), sorted(members))
+
+    def test_no_file_we_publish_holds_a_full_state_sample_id(self):
+        mapping = json.loads((ROOT / 'scripts/regional-data/commons/pa-water-quality-samples.json').read_text())
+        with gzip.open(ROOT / 'scripts/regional-data' / mapping['sidecar']['table'], 'rt', newline='') as file:
+            flags = [r['sample_sid'] for r in csv.DictReader(file)]
+        records = json.loads((ROOT / 'graphics/water-sampling/edition.json').read_text())['tables']['records']
+        drawn = [r[records['columns'].index('id')] for r in records['rows']]
+        with gzip.open(ROOT / 'scripts/regional-data' / mapping['private_key_part']['records'], 'rt', newline='') as file:
+            records = [r['sample_sid'] for r in csv.DictReader(file)]
+        for ids in (flags, drawn, records):
+            self.assertEqual(len(set(ids)), len(ids))
+            self.assertEqual(sum(not re.fullmatch(mapping['private_key_part']['published'], i) for i in ids), 0)
+        self.assertLessEqual(set(drawn), set(flags))
+        # An unnamed water takes its sample's ID as its name, so the whole file is read, not only the ID column.
+        whole = (ROOT / 'graphics/water-sampling/edition.json').read_text()
+        self.assertIsNone(re.search(r'\d{8}-\d{4}-(?!\d{14}-)[^"]*\d{14}-', whole))
 
 
 def cleanup_sql():

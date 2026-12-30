@@ -5,6 +5,78 @@
   "notice": "Source: Pennsylvania Department of Environmental Protection. Not for commercial use or resale. Provided as is; the Commonwealth is held harmless for any use.",
   "kind": "places",
   "key": "SAMPLE_SID",
+  "private_key_part": {
+    "source": [
+      "([0-9]{8}-[0-9]{4})-(?:(?:(?!(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-)(?![^-]*\\d{5})[^-]{1,60}-){1,4}|-)([0-9]{14}-(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)(?:-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB)(?:-[0-9]{5,7})?)?)",
+      "([0-9]{8}-[0-9]{4})-(?:(?!(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-)(?![^-]*\\d{5})[^-]{1,60}-){1,4}((?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB))"
+    ],
+    "published": "[0-9]{8}-[0-9]{4}-(?:[0-9]{14}-(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)(?:-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB)(?:-[0-9]{5,7})?)?|(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB))(?:~[2-9])?",
+    "inside_text": "[0-9]{8}-[0-9]{4}-(?!(?:[0-9]{14}-(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)|(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB))\\b).+?(?:[0-9]{14}|-(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)-(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB)\\b)",
+    "sample_number": "SIS_ID",
+    "person": "COLLECTOR_FULL_NAME",
+    "blank_when_only_that": [
+      "LOCATION_DESCRIPTION",
+      "WATERBODY_NAME",
+      "PROTOCOL",
+      "LABEL1",
+      "LABEL2",
+      "LABEL3",
+      "LABEL4"
+    ],
+    "records": "environment/sidecars/pa-water-quality-sample-records.csv.gz",
+    "reviewed_pairs": {
+      "field": "COLLECTION_ID",
+      "members": {
+        "19950720-0000-02040105000350-HABT-UNKNOWN": {
+          "09c2d853ed2360c1": "19950720-0000-02040105000350-HABT-UNKNOWN",
+          "8e6d7e84ffd5fdd3": "19950720-0000-02040105000350-HABT-UNKNOWN~2"
+        },
+        "19950720-0000-02040105000350-MI-UNKNOWN": {
+          "1812e9ee83f8e93e": "19950720-0000-02040105000350-MI-UNKNOWN",
+          "c9d258e532867beb": "19950720-0000-02040105000350-MI-UNKNOWN~2"
+        },
+        "19991123-1200-02040205000137-MI-UNKNOWN": {
+          "8686b5f6fdb30f14": "19991123-1200-02040205000137-MI-UNKNOWN",
+          "70572fe75a93708d": "19991123-1200-02040205000137-MI-UNKNOWN~2"
+        },
+        "20000509-1045-02040202000186-HABT-UNKNOWN": {
+          "cd11f12122e184ea": "20000509-1045-02040202000186-HABT-UNKNOWN",
+          "bef976ff71756d77": "20000509-1045-02040202000186-HABT-UNKNOWN~2"
+        },
+        "20000509-1045-02040202000186-MI-UNKNOWN": {
+          "460c185420a33480": "20000509-1045-02040202000186-MI-UNKNOWN",
+          "4afcded7feda5a38": "20000509-1045-02040202000186-MI-UNKNOWN~2"
+        },
+        "20000510-0156-02040203000262-MI-UNKNOWN": {
+          "e37bca3094d4dd2c": "20000510-0156-02040203000262-MI-UNKNOWN",
+          "076ebff40678a171": "20000510-0156-02040203000262-MI-UNKNOWN~2"
+        },
+        "20000801-1200-02040105000346-MI-UNKNOWN": {
+          "17b6a8f0725d479f": "20000801-1200-02040105000346-MI-UNKNOWN",
+          "02400ba7d05e5dcd": "20000801-1200-02040105000346-MI-UNKNOWN~2"
+        },
+        "20000822-0156-02040203000262-MI-UNKNOWN": {
+          "e0c232b079ddbaee": "20000822-0156-02040203000262-MI-UNKNOWN",
+          "3d5f23de3f8baca4": "20000822-0156-02040203000262-MI-UNKNOWN~2"
+        },
+        "20001227-1200-02040105000346-MI-UNKNOWN": {
+          "b9bc4fec2fe9d610": "20001227-1200-02040105000346-MI-UNKNOWN",
+          "190dc6343438108f": "20001227-1200-02040105000346-MI-UNKNOWN~2"
+        },
+        "20011219-0156-02040203000262-MI-UNKNOWN": {
+          "4a8f4c8b05b9a46a": "20011219-0156-02040203000262-MI-UNKNOWN",
+          "f36c2499d7c3c375": "20011219-0156-02040203000262-MI-UNKNOWN~2"
+        },
+        "20011219-1200-02040105000346-MI-UNKNOWN": {
+          "1fdebe3c25bb5c50": "20011219-1200-02040105000346-MI-UNKNOWN",
+          "fe063979d5f430ce": "20011219-1200-02040105000346-MI-UNKNOWN~2"
+        }
+      }
+    },
+    "reason": "The state's sample ID holds the collector's login, usually an initial and surname, between the time and the 14-digit block. We publish the ID without it. Kinds and qualifiers are a closed list from the 2026-12-13 and 2026-12-23 files, plus GRAB, which only our tests use; anything else stops the load.",
+    "records_reason": "Shows when the state puts another sample under an ID we already published, so the load stops and the earlier sample's notes never move to it. In the 2026-12-23 file 16,005 of 21,312 samples have no record number (COLLECTION_ID is -1), but their IDs end in the state's own sample number (SIS_ID), which the loader compares with the row. The other 5,307, including both members of every pair, have a record number; the file keeps the start of a digest made from it and our ID. The digest is a check, not a secret. Samples new since that file are covered once build_pa_sample_flags.py writes it again, which is due with each reviewed edition.",
+    "pairs_reason": "Eleven pairs of samples differ only in the login. Each member keeps the ID first given to it on 2026-12-30. The digests are made from our short ID and the state's COLLECTION_ID, a record number, and not from a name. All 22 samples have a real record number. It differs in all 11 pairs and is the same in both files, as it is for every sample that has one. If a digest no longer matches, or a new sample would share an ID, the load stops and the last release stays up. To settle it, compare the rows in the state's file, then add or correct the entry here. Never move an ID to another sample."
+  },
   "repeated_key": {
     "keep_lowest": "OBJECTID",
     "reason": "The publisher lists some samples twice. Checked 2026-12-13: 47 SAMPLE_SIDs, two rows each, differing only in MONITORING_POINT_VALUE (the monitoring point's name, which the Commons does not load) and OBJECTID; every loaded field is the same in both rows. One row per sample is kept, the one with the lower OBJECTID in that release, so the choice does not depend on the order rows are read."
@@ -77,6 +149,9 @@
   ],
   "required_fields": [
     "SAMPLE_SID",
+    "COLLECTION_ID",
+    "SIS_ID",
+    "COLLECTOR_FULL_NAME",
     "COUNTY_NAME",
     "COLLECTION_DATE"
   ],
@@ -89,7 +164,7 @@
     "Measured results for the region's lakes, streams and wells, including Pennsylvania DEP's own, are summarised by county and year in regional:wqp-water-quality-results (Water Quality Portal).",
     "Dates are year-month-day. 150 samples carry January 1 as a stand-in for an unknown day, and one has the impossible date 0125-08-08 (probably 2025-08-08; the state has not confirmed).",
     "352 samples have a map position more than one mile outside the county they are filed under (144 filed under Philadelphia lie in Chester County); they are listed with a note and left off the map.",
-    "The collector's name is in the source and is not loaded."
+    "The collector's name is in the source and is not loaded. The state's sample IDs contain the collector's login, so ours leave that part out. In 11 pairs the rest of the ID is the same, so one sample of each pair ends in ~2."
   ],
   "sidecar": {
     "table": "environment/sidecars/pa-water-quality-sample-flags.csv.gz",

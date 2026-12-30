@@ -378,8 +378,8 @@
      "note": "32 fewer rows. The loader changed on 2026-12-13 (pull request 144) to identify each sample by its sample ID and keep one row for each of the 47 sample IDs the publisher lists twice (the repeated rows differ only in the monitoring point's name and object ID). That alone removes 47 rows if all 47 were in the earlier file; the other change, 15 more rows, would then be the publisher's, and the 2026-12-08 load kept no copy of the publisher's file, so this is not confirmed and the 15 are not individually identified."
     },
     {
-     "mapping_sha256": "0539ff48053b53de16db1fc8b7b1f032143d5d70c1dff29a9ef168dee402dbbf",
-     "note": "The new settings only add notes on dates and positions. Any difference in rows is the publisher's."
+     "mapping_sha256": "d0fefca67cd9a18c41a1d3f3df49cdd5e6b94130397b69b998a6e37d24b43fbf",
+     "note": "The new settings add notes on dates and positions and take the collector's login out of each sample ID and 27 locations. They remove no samples. Any difference in rows is the publisher's."
     }
    ]
   },
