@@ -21,6 +21,9 @@ from institutions import load_reference
 import trial_detail
 import trial_sites
 from trial_sites import SiteNames, clean_city, normal as site_normal
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ops"))
+from study_records import preserve_study_masks
+sys.path.pop(0)
 
 API = "https://clinicaltrials.gov/api/v2"
 CENSUS = "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt"
@@ -445,10 +448,13 @@ def main():
     census = county_sets(fetch(CENSUS, metadata, reuse=True))
     refs = facility_refs(load_reference())
     existing = {}
+    previous = {}
     if args.previous:
-        for line in args.previous.open():
-            row = json.loads(line)
-            existing[row["id"]] = row["added"]
+        with args.previous.open(encoding="utf-8") as stream:
+            for line in stream:
+                row = json.loads(line)
+                existing[row["id"]] = row["added"]
+                previous[row["id"]] = row
     version_url = API + "/version"
     before = json.loads(fetch(version_url, metadata, reuse=args.replay))
     inventory = {}
@@ -472,8 +478,10 @@ def main():
         row, more = build(study, census, refs, args.date.isoformat(), existing, matcher=matcher, places=places, as_of=as_of,
                           conflicts=conflicts)
         if row:
-            data.append(row)
-            extended.append(more)
+            # Flat exports and manual reimports read these files directly.
+            prior = previous.get(row["id"])
+            data.append(preserve_study_masks(row, prior))
+            extended.append(preserve_study_masks(more, prior))
     eligibility = [{"id": more["id"], "eligibility": trial_detail.eligibility_text(inventory[more["id"]]["protocolSection"])}
                    for more in extended]
     review = site_review(extended, matcher) + conflicts

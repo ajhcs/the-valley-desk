@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from daily_summary import PROGRESS, refresh as refresh_summary
+from daily_summary import PROGRESS, expect, refresh as refresh_summary
 from daily_d1 import (
     D1, INBOX, KINDS, LISTINGS, PROJECTS, REMOVALS, command, compact, live_checks, quote, save, snapshot,
 )
@@ -34,6 +34,10 @@ SUMMARY_MARKER = "SELECT count(*) AS n FROM research_current_snapshot"
 STUDY_TABLES = "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('research_study_details','research_study_places')"
 # More study rows than this changing in one run is held, not loaded, until the run is started with --allow-study-update.
 STUDY_CHANGE_LIMIT = 2000
+# Independent of the listing schema. Staged SQL already contains the projected
+# labels and search text, so a retry cannot pick up a new privacy policy.
+STUDY_LABEL_POLICY = "preserve-masks-2"
+STUDY_REVISION = "SELECT study_revision FROM directory_project_revision WHERE id=1"
 INBOX_TABLE = "SELECT name FROM sqlite_master WHERE type='table' AND name='reader_inbox'"
 GITHUB = re.compile(r"/([A-Za-z0-9-]{1,39})/([A-Za-z0-9_.-]{1,100})/?")
 NCT = re.compile(r"/study/(NCT[0-9]{8})/?", re.I)
@@ -241,7 +245,7 @@ def summary_sql(revision):
         "WHERE scope_field='data' AND scope_value='' AND kind='directory';\n")
 
 
-def prepare_load(run_dir, deltas, decisions, revision, removals=None):
+def prepare_load(run_dir, deltas, decisions, revision, removals=None, *, study_revision=None):
     projects = run_dir / "projects.json"
     pubs = run_dir / "publications.jsonl"
     trials = run_dir / "studies.jsonl"
@@ -263,6 +267,10 @@ def prepare_load(run_dir, deltas, decisions, revision, removals=None):
                   *removal_args,
                   "--alias-reference", "src/content/public-directory-institutions.json", label="Research loader")
     with (run_dir / "load.sql").open("w", encoding="utf-8") as output:
+        if study_revision is not None:
+            # Only the first base write uses this frozen condition. A committed
+            # base resumes with the recount and never reapplies old listings.
+            output.write(expect(f"({STUDY_REVISION}) IS {quote(study_revision)}"))
         output.write(sql)
         for row_id, status, note, match in decisions:
             if match:
@@ -355,6 +363,8 @@ def collect(d1, state, run_dir, day, first, last, receipt, allow_study_update=Fa
     receipt["study_detail_tables"] = detail
     registry, skipped, outside, missing = studies(run_dir, baseline["study"], day, detail)
     receipt["registry_unresolved"] = missing
+    # The same protected input must feed both the comparison and load.sql.
+    registry = [study_records.preserve_study_masks(row, baseline["study"].get(row["id"])) for row in registry]
     # Compare what the listing stores. The detail fields have no stored copy to compare with, and the registry's
     # update date moves with any of them.
     stored = [study_records.split(row)[0] for row in registry]
@@ -697,8 +707,15 @@ def run(state, d1, *, plan, scheduled, allow_study_update=False):
     resuming = not plan and pending.exists()
     receipt = json.loads(pending.read_text()) if resuming else {
         "day": day, "revision": uuid4().hex, "stage": "preflight", "counts": {}, "bookmarks": [],
+        "study_label_policy": STUDY_LABEL_POLICY,
         "loaded_through": last.isoformat(), "rows_read": {}, "scheduled": scheduled, "publication_window": previous < last,
     }
+    if resuming and receipt.get("study_label_policy") != STUDY_LABEL_POLICY:
+        # A previous writer may have committed the listings but not the final
+        # revision. Keep the intent and its recovery evidence exactly as found.
+        print("Pending directory load has a different study label policy. "
+              "Reconcile its revision and refresh progress before retrying.", file=sys.stderr)
+        return 1
     prior_reads = Counter(receipt["rows_read"])
     prior_unmeasured = set(receipt.get("unmeasured", []))
     run_dir = state / "runs" / (receipt["day"] + "-" + receipt["revision"])
@@ -739,11 +756,17 @@ def run(state, d1, *, plan, scheduled, allow_study_update=False):
                 raise StopRun("Production inbox or study visibility is unavailable")
         if not resuming:
             receipt["base_revision"] = d1.revision()
+            study_version = d1.rows(STUDY_REVISION, "study projection revision")
             deltas, decisions, removals = collect(d1, state, run_dir, day, previous + timedelta(days=1), last, receipt,
                                                 **({"allow_study_update": True} if allow_study_update else {}))
             receipt["stage"] = "staged date validation"
             check_staged_dates(deltas, day)
-            prepare_load(run_dir, deltas, decisions, receipt["revision"], removals)
+            token = None
+            if deltas["study"]:
+                token = study_version[0].get("study_revision") if len(study_version) == 1 else None
+                if not token:
+                    raise StopRun("Missing study projection revision. Check directory migration 0065.")
+            prepare_load(run_dir, deltas, decisions, receipt["revision"], removals, study_revision=token)
             receipt["sql_sha256"] = sha256((run_dir / "load.sql").read_bytes()).hexdigest()
             # A changed publisher date invalidates the stored counts. Keep that
             # write adjacent to the load that regenerates them, after collection.

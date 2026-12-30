@@ -88,6 +88,12 @@ def personal_prefix(label, matcher):
     return False
 
 
+def place_evidence(site, label):
+    """Why a label shaped like a person's name is a place, a placeholder, or None when that is not proven."""
+    matcher = legacy_names()
+    return matcher.place_evidence(label, site.get("city") or "") if label and matcher.person_candidate(label) else None
+
+
 def public_site_name(site):
     kind = site.get("kind")
     if kind == "person":
@@ -95,17 +101,27 @@ def public_site_name(site):
     if kind == "placeholder":
         return "Site name not published"
     label = site.get("display_name") or site["facility"]
+    # A stored override is authoritative for imports, flat exports and search.
+    # Only a full label refresh can restore a previously masked place.
     if not label or CONTACT.search(label):
         return "Site not named"
-    if kind == "office" or label in ("Site not named", "Site name not published"):
+    if label in MASKED_LABELS:
         return label
     matcher = legacy_names()
+    # Test the owner before any exemption for an office or a place beginning with "The".
+    owner = re.sub(r"^(?:the\s+)?offices?(?:\s+of\s+|\s*:\s*)", "", label, flags=re.I)
+    if owner != label and (re.fullmatch(r"[A-Z][A-Za-z'-]+,\s*[A-Z][A-Za-z]?\.?", owner)
+                           or matcher.person_candidate(owner) and not place_evidence(site, owner)):
+        return "Site not named"
     if CREDENTIAL.search(label) or matcher.kind(label) == "person" or personal_prefix(label, matcher):
         return "Site not named"
+    if kind == "office" and re.search(r"\boffice$", label, re.I):
+        return label
     if matcher.person_candidate(label):
         normal, reviewed = reviewed_sites()
         if normal(label) not in reviewed:
-            return "Site not named"
+            evidence = place_evidence(site, label)
+            return {"placeholder": "Site name not published", None: "Site not named"}.get(evidence, label)
     return label
 
 
@@ -114,10 +130,53 @@ def extended_site(site):
     label = public_site_name(site)
     if site.get("kind") in ("person", "placeholder") and not site.get("display_name"):
         return site
-    return {**site, "display_name": label} if label != site["facility"] else site
+    if label != site["facility"]:
+        return {**site, "display_name": label}
+    return {key: value for key, value in site.items() if key != "display_name"}
 
 
 SITE_LABELS_VERSION = 1
+MASKED_LABELS = ("Site not named", "Site name not published")
+
+
+def preserve_study_masks(row, previous):
+    """A registry refresh is not authorization to publish a withheld site."""
+    if not previous:
+        return row
+    normal, _ = reviewed_sites()
+
+    def identity(label):
+        # Site order, case, punctuation and surname order can change. When two
+        # sites in the same study collide, retain the more restrictive choice.
+        return tuple(sorted(normal(label).split())) or (label.strip().casefold(),)
+
+    masks = {}
+    alternatives = {}
+    for site in previous.get("sites", []):
+        label = site.get("display_name")
+        if site.get("kind") == "person":
+            label = "Site not named"
+        elif site.get("kind") == "placeholder":
+            label = "Site name not published"
+        elif previous.get("site_labels_version") != SITE_LABELS_VERSION and label not in MASKED_LABELS:
+            label = "Site not named"
+        if label in MASKED_LABELS:
+            masks[identity(site["facility"])] = label
+        elif label and label != site["facility"]:
+            alternatives.setdefault(identity(site["facility"]), set()).add(label)
+    if not masks and not alternatives:
+        return row
+    sites = []
+    for site in row["sites"]:
+        key = identity(site["facility"])
+        mask = masks.get(key)
+        if not mask and key in alternatives and alternatives[key] != {site.get("display_name")}:
+            # An approved alternate does not clear the underlying registry text.
+            mask = "Site not named"
+        if mask and site.get("kind") not in ("person", "placeholder"):
+            site = {**site, "display_name": mask}
+        sites.append(site)
+    return {**row, "sites": sites}
 
 
 def listing_keywords(listing, headings=()):
@@ -241,11 +300,15 @@ def check(r):
         raise ValueError("Unexpected study fields or identity")
     if r["source"] != "https://clinicaltrials.gov/study/" + identity or r["url"] != r["source"]:
         raise ValueError("Invalid registry evidence for " + identity)
-    allowed = SITE | SITE_EXTRA if extended else SITE
+    # A scheduled legacy reimport can carry forward an existing hold. It may
+    # supply only a mask, never a new public name or a classification.
+    allowed = SITE | (SITE_EXTRA if extended else {"display_name"})
     if any(not SITE <= set(site) or set(site) - allowed for site in r["sites"]):
         raise ValueError("Invalid registry evidence for " + identity)
     if extended:
         check_extended(r)
+    elif any("display_name" in site and site["display_name"] not in MASKED_LABELS for site in r["sites"]):
+        raise ValueError("Invalid legacy site mask for " + identity)
     return extended
 
 

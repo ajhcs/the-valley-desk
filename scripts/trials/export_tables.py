@@ -25,12 +25,17 @@ def write(path, rows):
             stream.write((json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode())
 
 
+def records(run):
+    with (Path(run) / "clinical-studies-extended.jsonl").open(encoding="utf-8") as stream:
+        for line in stream:
+            yield json.loads(line)
+
+
 def main(run, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     sites, pairs, headings = [], [], collections.defaultdict(collections.Counter)
-    for line in (Path(run) / "clinical-studies-extended.jsonl").open(encoding="utf-8"):
-        row = json.loads(line)
+    for row in records(run):
         for position, site in enumerate(row["sites"]):
             label = public_site_name(site)
             # Match evidence can repeat the original label even after the public

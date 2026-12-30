@@ -42,8 +42,44 @@ PRACTICE = re.compile(r"\b\w*(olog\w*|iatrics|ery|ics)\b|\b(research|clinical|st
 PLACES = {"philadelphia", "delaware", "bucks", "jersey", "main", "line", "valley", "mid", "atlantic", "south", "north", "east", "west",
           "central", "new", "city", "society", "hill", "red", "lion", "abington", "windsor", "yardley", "lawrenceville", "cherry",
           "mercer", "camden", "burlington", "gloucester", "chester", "montgomery", "pennsylvania", "bryn", "mawr", "lansdale",
-          "plymouth", "meeting", "keystone", "brandywine", "paddington", "pearl", "radiant", "premier", "tristar", "founders"}
-PERSON_SHAPE = re.compile(r"^[A-Z][a-z'\-]+( [A-Z]\.?)?( [A-Z][a-z'\-]+)+$")
+          "plymouth", "meeting", "keystone", "brandywine", "paddington", "pearl", "radiant", "premier", "tristar", "founders", "davita"}
+# Words that name a service, a department or a building and are not family names. House, Hall, Place, Church and Temple
+# are left out on purpose: they are family names, so a label that rests on one of them needs a reviewed entry.
+SERVICE_WORDS = set("""apartments avenue behavioral council counseling ctr dental department gyn healthcare hosp hospice housing inpatient
+internists living med nursing outpatient physicans program registry rehab rehabilitation service spine surg telemedicine therapy
+treatment unit univ wellness worldwide""".split())
+# Ordinary words that may stand beside one of those. None is a given or family name.
+PLAIN_WORDS = set("""adult after and associated centers children community contract county dependent device district donor drug evaluations family for
+homebased in investigational management marketing national northeast ob occupational of outreach pain pediatric physical planning
+pregnancy presbyterian prevention recovery senior services the through training womens""".split())
+ROLE_WORDS = set("""administrator assistant chief coordinator counselor director doctor fellow investigator lead leader manager md nurse
+officer physician professor specialist staff supervisor therapist""".split())
+COUNTED_BUILDING = re.compile(r"^(one|two|three|four|five|six|seven|eight|nine|ten) .*\b(place|plaza|square|tower|avenue|street)$")
+# One name word, with the capitals inside O'Brien, McDonald, DeLuca and Smith-Jones.
+NAME_WORD = r"(?:(?:O'|D'|Mc|Mac|De|Del|Di|Du|Da|La|Le|Van|Von|Fitz)?[A-Z][a-z'\-]+(?:-[A-Z][a-z']+)?)"
+PERSON_SHAPE = re.compile(rf"^{NAME_WORD}( [A-Z]\.?)?( {NAME_WORD})+$")
+
+
+def person_shape(plain):
+    """Recognize equivalent spellings without title-casing mixed-case brands."""
+    if PERSON_SHAPE.fullmatch(plain):
+        return True
+    if re.fullmatch(r"[A-Za-z]\.?\s+[A-Za-z'-]+", plain):
+        return True
+    # A professional corporation can end in initials that are not a surname.
+    if re.search(r"\b(?:llc|pllc|llp|pc|inc|ltd)\.?$", plain, re.I):
+        return False
+    if plain.count(",") == 1:
+        family, given = plain.split(",")
+        plain = given.strip() + " " + family.strip()
+        if re.fullmatch(r"[A-Za-z]\.? [A-Za-z'-]+", plain):
+            return True
+    # Do not turn institutional phrases such as "Center for ..." into a string
+    # of names just because their connecting words are in lower case.
+    if re.search(r"\b(?:of|for|and|at|in|with|from|the|on|to|by)\b", plain):
+        return False
+    folded = " ".join(w.capitalize() if w.isupper() or w.islower() else w for w in plain.split())
+    return bool(PERSON_SHAPE.fullmatch(folded))
 
 
 def normal(value):
@@ -66,6 +102,7 @@ class SiteNames:
         self.reviewed = data["reviewed"]
         self.placeholders = set(data["placeholder_texts"])
         self.persons = set(data["person_texts"])
+        self.places = {k: set(v) for k, v in data["reviewed_places"].items()}
         self.offices = [re.compile(p) for p in data["office_patterns"]]
         self.classified = {k: set(v) for k, v in data["classified_unresolved"].items()}
         self.by_len = {}
@@ -99,11 +136,31 @@ class SiteNames:
         return "named"
 
     def person_candidate(self, facility):
-        """A text shaped like a person's name that no list classifies: for review, never acted on."""
+        """A possible personal name. The public projection requires independent evidence of a place."""
         words = set(normal(facility).split())
-        return bool(PERSON_SHAPE.match(facility.strip())) and not words & ORG_HEADS and not PRACTICE.search(normal(facility)) \
+        plain = "".join(c for c in unicodedata.normalize("NFKD", facility.strip().replace("’", "'")) if not unicodedata.combining(c))
+        return person_shape(plain) and not words & ORG_HEADS and not PRACTICE.search(normal(facility)) \
             and not words & PLACES \
             and normal(facility) not in self.exact and not self.phrase_hits(normal(facility).split())
+
+    def place_evidence(self, facility, city=""):
+        """Why a text shaped like a person's name is a place all the same, or None. A guess is never enough.
+
+        "Site" and "study" endings stand for a clinic nobody named. How often a text repeats is not evidence: doctors'
+        names repeat across studies as often as clinics' names do."""
+        key = normal(facility)
+        words = key.split()
+        if key in self.places:
+            return "reviewed" if normal(city) in self.places[key] else None
+        if len(words) < 2 or set(words) & ROLE_WORDS or any(len(w) == 1 for w in words):
+            return None
+        if words[-1] in ("site", "study"):
+            return "placeholder"
+        if words[0] == "the" or COUNTED_BUILDING.match(key):
+            return "words"
+        # A full name takes two words. With one unexplained word at most, there is no full name in the text.
+        unexplained = [w for w in words if w not in SERVICE_WORDS and w not in PLAIN_WORDS]
+        return "words" if set(words) & SERVICE_WORDS and len(unexplained) <= 1 else None
 
     # --- institution match ---------------------------------------------------------------------------------
     def phrase_hits(self, words):

@@ -131,6 +131,10 @@ items and retains their publisher links for review.
 
 ### Directory runner
 
+This writer requires directory migration `0065_study_response_revision.sql`. It captures the study revision before collection. A batch containing studies checks it inside the first write transaction. A study change during collection or before a retry stops stale writes. A batch whose base already committed resumes the summary without replaying its listings.
+
+Before changing writer policy or performing a [site label correction](clinical-studies.md#site-label-refresh), account for the daily lock, private `pending.json`, the live data revision, the refresh marker and the cursor. The runner refuses to resume an older policy. Keep the receipt, staged files and bookmarks. If the base never committed, reconcile and regenerate from current inputs. If the base committed, reconcile the inbox and listings, complete the interrupted summary and verify the cursor exactly once. An unchanged data revision alone cannot distinguish those cases. Do not clear pending state, replay old SQL or run a standalone recount over a partial import.
+
 Use a clean checkout of the reviewed code at
 `/workspace/build/builderbob/tvd-daily-directory/checkout` with its locked npm
 dependencies. The private state directory uses mode 0700. Provision the existing

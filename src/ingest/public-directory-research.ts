@@ -1611,7 +1611,8 @@ export function studyListing(study: ClinicalStudy, filter?: URLSearchParams) {
 function studyRecord(study: ClinicalStudy, words?: string[], filter?: URLSearchParams, selected?: ReadonlySet<string>) {
   const local = regionalRecruitment(study);
   const recruitingOnly = filter?.get("local_recruiting") === "1";
-  const matches = filter ? studyListing(publicStudy(study), filter).matching_sites ?? [] : [];
+  // The listing reader has already projected these sites and stripped its private version.
+  const matches = filter ? studyListing(study, filter).matching_sites ?? [] : [];
   const first = matches[0];
   const location = first && [first.facility, first.city, first.state, first.zip].filter(Boolean).join(", ");
   return `<li class="record record-study">
@@ -1992,9 +1993,8 @@ export function similarSection(items: Listing[], catalog: DirectoryCatalog, head
 export function publicSiteSql(row: string) {
   return `CASE WHEN json_extract(s.value,'$.kind')='person' THEN 'Site not named'
     WHEN json_extract(s.value,'$.kind')='placeholder' THEN 'Site name not published'
-    WHEN json_extract(s.value,'$.display_name') IS NOT NULL THEN json_extract(s.value,'$.display_name')
     WHEN json_extract(${row},'$.site_labels_version') IS 1
-      THEN coalesce(json_extract(s.value,'$.facility'),'Site not named')
+      THEN coalesce(nullif(json_extract(s.value,'$.display_name'),''),json_extract(s.value,'$.facility'),'Site not named')
     ELSE 'Site not named' END`;
 }
 
@@ -2009,7 +2009,9 @@ export function publicStudy(study: ClinicalStudy & { site_labels_version?: numbe
   if (!study.sites?.length) return study;
   const { site_labels_version: _version, ...record } = study;
   return { ...record, sites: study.sites.map(site => {
-    const facility = siteName(site, _version === 1);
+    // Legacy display_name values could be copies of the raw registry text.
+    const facility = _version === 1 ? siteName(site, true)
+      : site.kind === "placeholder" ? "Site name not published" : "Site not named";
     const { city, state, county, zip, kind } = site;
     return { facility, display_name: facility, city, state, county, zip, ...(kind ? { kind } : {}), status: site.status || null };
   }) };

@@ -41,7 +41,7 @@ PERSON_TEXTS = """1c6dc4259a2dd781 1d2916b8e6812232 2abfaf6a3f01953d 2e4a81c9164
 4448df959814eead 58aa9f5db658ad47 60948aac86c8971c 62a750d3e7d0e7b3 696512b6f7b5d730 699e52594a4d20a8
 6b01cecd595455ad 740bf1ee685dc715 8261733061e25ae8 94a3c9c1686a0abd a123fb10231bd9c8 a2dc620594023d41
 a7958a71476ef959 b0793c110d5c213c b4a20d22f0ed97bd bf023519cf13cc6d bf77421236a0c998 dcdcf1a9b6b1ee25
-e7362335fb4bf911 e79054031cec7c1c e9634a9324647246 f7bd60213fb44dce""".split()
+e7362335fb4bf911 e79054031cec7c1c e9634a9324647246 f7bd60213fb44dce d8fd53349807f3f5""".split()
 # Coordinating offices of research groups: not a place that treats patients.
 OFFICE_PATTERNS = [
     r"\becog acrin\b", r"\balliance for clinical trials in oncology\b", r"\bnrg oncology\b", r"\bswog\b",
@@ -55,6 +55,27 @@ OFFICE_PATTERNS = [
 REVIEWED = {
     "Christiana Care Health System-Concord Health Center": "christianacare",
     "St. Luke's University Health Network - Upper Bucks": "st-lukes-upper-bucks",
+}
+
+
+# Real places whose registry label has the shape of a person's name, read by hand with the city each was checked for.
+# A label is public only in its own city. Source for each: another registry label for the same place, or its own page.
+REVIEWED_PLACES = {
+    "Blockley Hall": ["Philadelphia"],               # facilities.upenn.edu/maps/locations/blockley-hall
+    "Bo De Temple": ["Philadelphia"],                # Chua Bo De, 1114 S 13th St, 19147
+    "Bristol-Meyers Squibb": ["Lawrenceville"],      # drug maker's own campus, spelled so in the registry
+    "Camilla Hall": ["Malvern"],                     # ihmimmaculata.org/mission-ministry/camilla-hall
+    "Casa Carmen Aponte": ["Philadelphia"],          # HUD property 800058932, 2121 N Howard St, 19122
+    "Cenexel Marlton": ["Marlton"],                  # registry: "CenExel Marlton NJ", "CenExel HRI Marlton"
+    "Cri Lifetree": ["Philadelphia", "Marlton"],     # registry: "CRI Lifetree - Philadelphia Unit"
+    "Heart House": ["Haddon Heights", "Sewell"],     # registry: "Cooper University - Heart House", "Heart House - Sewell"
+    "Horizon House": ["Philadelphia"],               # registry: "PEACE Program, Horizon House, Inc."
+    "Jackson Place": ["Philadelphia"],               # humangood.org/jackson-place, 501 Jackson St, 19148
+    "Journey's Way": ["Philadelphia"],               # pa211.org, The Center at Journey's Way, 19128
+    "Luitpold Pharmaceutials": ["Norristown"],       # drug maker, now American Regent; spelled so in the registry
+    "Pfizer Inc": ["Collegeville"],                  # drug maker's own campus
+    "Self-Help Movement": ["Philadelphia"],          # selfhelpmovement.org, 2600 Southampton Rd
+    "Turks Head Surg Ctr": ["West Chester"],         # Turk's Head Surgery Center, NPI 1881687614
 }
 
 
@@ -155,6 +176,7 @@ def main(names_path, unresolved_path, out_path):
         "source": {"names_sha": None},
         "entities": table, "exact": exact, "anchors": final, "ambiguous_anchors": ambiguous,
         "reviewed": {normal(k): v for k, v in REVIEWED.items() if v in table},
+        "reviewed_places": {normal(k): sorted(normal(c) for c in v) for k, v in REVIEWED_PLACES.items()},
         "placeholder_texts": sponsor_placeholders,
         "person_texts": sorted(PERSON_TEXTS),
         "office_patterns": OFFICE_PATTERNS,

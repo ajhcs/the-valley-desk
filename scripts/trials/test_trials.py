@@ -1,5 +1,6 @@
 import sys
 import unittest
+from unittest.mock import patch
 from datetime import date
 from pathlib import Path
 
@@ -28,6 +29,36 @@ def study(facility, city="Philadelphia", zip_code="19104", state="Pennsylvania",
 
 
 class TrialDetailTests(unittest.TestCase):
+    def test_previous_mask_reaches_both_collector_outputs_and_the_flat_export(self):
+        import gzip
+        import json
+        from tempfile import TemporaryDirectory
+        from export_tables import main as export
+        source = study("Example Dental")
+        # The collector requires three observations for city/ZIP support.
+        source["protocolSection"]["contactsLocationsModule"]["locations"] *= 3
+        previous = {"id": "NCT12345678", "added": "2026-10-01", "site_labels_version": 1,
+                    "sites": [{"facility": "Example Dental", "display_name": "Site not named"}]}
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            prior = root / "previous.jsonl"
+            prior.write_text(json.dumps(previous) + "\n")
+            with patch.object(sys, "argv", ["collect", directory, "--previous", str(prior), "--date", "2026-12-23"]), \
+                    patch.object(collect, "fetch", return_value=b"{}"), \
+                    patch.object(collect, "county_sets", return_value={"19104": {"42101"}}), \
+                    patch.object(collect, "studies", return_value=[(previous["id"], source)]), patch("builtins.print"):
+                collect.main()
+            for path in ("clinical-studies.jsonl", "clinical-studies-extended.jsonl"):
+                row = json.loads((root / path).read_text())
+                self.assertEqual(row["added"], previous["added"])
+                self.assertEqual(row["sites"][0]["facility"], "Example Dental")
+                self.assertEqual(row["sites"][0]["display_name"], "Site not named")
+            export(root, root)
+            with gzip.open(root / "study-sites.jsonl.gz", "rt") as stream:
+                site = json.load(stream)
+            self.assertEqual(site["facility"], "Site not named")
+            self.assertNotIn("Example Dental", str(site))
+
     def build(self, *args, **kwargs):
         facilities = collect.facility_refs(collect.load_reference())
         return collect.build(study(*args, **kwargs), {"19104": {"42101"}}, facilities, "2026-12-23", {},
