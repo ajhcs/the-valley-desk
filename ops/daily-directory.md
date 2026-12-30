@@ -174,6 +174,20 @@ listings before creating blobs on `data/directory-snapshots`. A verified import
 can fast-forward it again on the same day when a retry adds public changes.
 Identical same-day snapshots are reused.
 
+Every writer, including a manual hold or site correction, must coordinate
+through the same state directory's `daily.lock`. Immediately before reading
+the public inventory, the runner checks the committed batch revision and
+captures the response revision, study revision and current summary generation
+in one D1 query. It checks them again just before a push or same-day reuse
+and after a successful push. A missing, invalid or changed value stops
+completion and leaves the pending receipt and cursor in place.
+
+D1 and Git have no shared transaction. If a push may have completed, inspect
+the remote tip immediately and treat the new commit as potentially public.
+Reconcile the pending receipt and live revision under the lock. A retry of an
+already committed batch reads a fresh inventory without replaying its import.
+Verify the corrected tip and review any earlier exposure separately.
+
 In `studys.jsonl` the writer places the safe site label in both `facility` and
 `display_name`. It withholds unclassified and malformed names, checks older
 classified labels against the current rules, and omits matching evidence and the

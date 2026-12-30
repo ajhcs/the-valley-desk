@@ -20,6 +20,8 @@ REMOVALS = {
 }
 INBOX = "SELECT id,kind,item_type,url FROM reader_inbox WHERE status='new' AND id > {after} ORDER BY id LIMIT 500"
 VERSION = "SELECT first FROM research_summary_kinds WHERE scope_field='data' AND scope_value='' AND kind='directory'"
+SNAPSHOT_VERSION = f"""SELECT ({VERSION}) AS revision,r.response_revision,r.study_revision,s.generation
+FROM directory_project_revision r CROSS JOIN research_current_snapshot s WHERE r.id=1"""
 PROJECTS = "SELECT id,record FROM research_listings WHERE kind='project'"
 PROBE = "SELECT id FROM research_visible WHERE kind='project' ORDER BY id LIMIT 1"
 LISTINGS = "SELECT id,record FROM research_visible WHERE kind={kind} AND id>{after} ORDER BY id LIMIT 2000"
@@ -208,7 +210,27 @@ def snapshot_study(record):
     return listing
 
 
-def snapshot(root, run_dir, day, records):
+def snapshot_guard(d1, revision):
+    """Bind this inventory to the committed batch and its public projection in one D1 read."""
+    def read():
+        rows = d1.rows(SNAPSHOT_VERSION, "snapshot projection")
+        if len(rows) != 1 or not isinstance(rows[0], dict):
+            raise RuntimeError("Missing or ambiguous directory snapshot projection")
+        token = tuple(rows[0].get(key) for key in ("revision", "response_revision", "study_revision", "generation"))
+        if token[0] != revision or not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{32}", v) for v in token):
+            raise RuntimeError("Invalid directory snapshot projection or different committed batch")
+        return token
+
+    before = read()
+
+    def verify():
+        if read() != before:
+            raise RuntimeError("Directory projection changed after snapshot inventory began")
+
+    return verify
+
+
+def snapshot(root, run_dir, day, records, *, guard):
     """Push a public-data-only commit using an isolated index and a normal fast-forward push."""
     latest = git(root, "ls-remote", "origin", SNAPSHOT_REF)
     parent = latest.split()[0] if latest else None
@@ -235,10 +257,17 @@ def snapshot(root, run_dir, day, records):
     git(root, "update-index", "--index-info", input="".join(index), env=env)
     tree = git(root, "write-tree", env=env)
     if parent and git(root, "show", "-s", "--format=%T%n%s", parent) == f"{tree}\n{stamp}":
+        guard()
         return parent
     args = ("-p", parent) if parent else ()
     commit = git(root, "commit-tree", tree, *args, "-m", stamp)
+    guard()
     git(root, "push", "--quiet", "origin", f"{commit}:{SNAPSHOT_REF}")
+    try:
+        guard()
+    except Exception as error:
+        # D1 and Git cannot commit together. Keep the cursor pending for readback and repair.
+        raise RuntimeError("Snapshot pushed but projection unconfirmed. Inspect the published ref.") from error
     return commit
 
 

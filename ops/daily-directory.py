@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from daily_summary import PROGRESS, expect, refresh as refresh_summary
 from daily_d1 import (
-    D1, INBOX, KINDS, LISTINGS, PROJECTS, REMOVALS, command, compact, live_checks, quote, save, snapshot,
+    D1, INBOX, KINDS, LISTINGS, PROJECTS, REMOVALS, command, compact, live_checks, quote, save, snapshot, snapshot_guard,
 )
 from daily_public_sources import collect_publications, discover_projects, qualify_repository, refresh_projects, roster_from_public
 from daily_notify import queue
@@ -795,6 +795,7 @@ def run(state, d1, *, plan, scheduled, allow_study_update=False):
             if receipt["summary"] == "failed":
                 raise StopRun("Directory counts could not be verified before snapshot")
         receipt["stage"] = "public inventory readback"
+        guard = snapshot_guard(d1, receipt["revision"])
         records = {kind: d1.listings(kind) for kind in (*KINDS, "dataset", "regional-data")}
         receipt["public_counts"] = {kind: len(rows) for kind, rows in records.items()}
         receipt["stage"] = "live checks"
@@ -802,7 +803,7 @@ def run(state, d1, *, plan, scheduled, allow_study_update=False):
         if d1.revision() != receipt["revision"] or d1.rows(SUMMARY_MARKER, "summary marker") != [{"n": 1}]:
             raise StopRun("Directory changed during public inventory readback")
         receipt["stage"] = "snapshot"
-        receipt["snapshot"] = snapshot(ROOT, run_dir, receipt["day"], records)
+        receipt["snapshot"] = snapshot(ROOT, run_dir, receipt["day"], records, guard=guard)
         completed_today = datetime.now(NY).date().isoformat() == receipt["day"]
         nightly = scheduled and receipt["scheduled"] and completed_today
         if nightly:
