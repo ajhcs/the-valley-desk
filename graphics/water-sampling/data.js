@@ -61,7 +61,16 @@ export function record(id, test) {
 }
 /** The samples behind the days, one row for each day. */
 const kept = new Map();
-export async function samples(id) { if (!kept.has(id)) { const w = byId.get(id); kept.set(id, q("records", { names: w.raw }).then((rows) => (w.split ? rows.filter((r) => near(w, r)) : rows)).catch((e) => { kept.delete(id); throw e; })); } return kept.get(id); }
+export async function samples(id) { if (!kept.has(id)) { const w = byId.get(id); kept.set(id, q("records", { names: w.raw }).then((rows) => (w.split ? rows.filter((r) => near(w, r)) : rows).map(clean)).catch((e) => { kept.delete(id); throw e; })); } return kept.get(id); }
+const KIND = "(?:LCHEM|FCHEM|BACT|MI|HABT|FTISS|CYANO|SED|PLANK|CHLA|FCOMM|PCOMM|MSSL)", MORE = "(?:UNKNOWN|REACH|LOCAL|MICRO|GRAB)", FULL = new RegExp(`^(\\d{8}-\\d{4})-(.*?)-?(\\d{14}-${KIND}(?:-${MORE}(?:-\\d{5,7})?)?(?:~[2-9])?|${KIND}-${MORE})$`);
+/** A browser may still hold an earlier table, whose IDs name the collector. Those are cut to our form before anything is shown; an ID in any other form is left out. */
+export const shortId = (id) => { const m = FULL.exec(id); return m ? `${m[1]}-${m[3]}` : ""; };
+const plain = (t) => t.toLowerCase().replace(/^\d{8}-\d{4}/, "").replace(/[^a-z0-9]/g, ""), letters = (t) => plain(t).replace(/\d/g, "");
+export const clean = (r) => { if (!shortId(r.id)) return { ...r, id: "", loc: "" }; const login = FULL.exec(r.id)[2], said = plain(r.loc ?? ""); return { ...r, id: shortId(r.id), loc: login && said && (said === plain(login) || said === letters(login)) ? "" : r.loc }; };
 const near = (w, r) => r.lat === null ? w.lost.has(r.county) : w.spots.includes(`${r.x}|${r.y}`);
 export const placeOf = (r) => (r.loc || r.name).replace(/^[A-Z ]*MIGRATED SITE-/, "").replace(/^primarySITE-/, "Site ").trim();
-export const recordUrl = (id) => `https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_WaterSamples/MapServer/1/query?where=${encodeURIComponent(`SAMPLE_SID='${id.replaceAll("'", "''")}'`)}&outFields=*&returnGeometry=false&f=html`;
+/** Our sample IDs leave out the part of the state's that names the collector, so the link asks for any ID that has the rest. */
+export const recordUrl = (id) => shortId(id) && `https://gis.dep.pa.gov/depgisprd/rest/services/CleanWater/WQDS_WaterSamples/MapServer/1/query?where=${encodeURIComponent(`SAMPLE_SID LIKE '${shortId(id).replace(/~\d+$/, "").replace(/^(\d{8}-\d{4})-/, "$1-%-").replaceAll("'", "''")}'`)}&outFields=*&returnGeometry=false&f=html`;
+/** Eleven pairs of samples differ only in that part, so the state's page lists both. Same list as reviewed_pairs in the dataset's settings; a test compares them. */
+const PAIRED = new Set(["19950720-0000-02040105000350-HABT-UNKNOWN", "19950720-0000-02040105000350-MI-UNKNOWN", "19991123-1200-02040205000137-MI-UNKNOWN", "20000509-1045-02040202000186-HABT-UNKNOWN", "20000509-1045-02040202000186-MI-UNKNOWN", "20000510-0156-02040203000262-MI-UNKNOWN", "20000801-1200-02040105000346-MI-UNKNOWN", "20000822-0156-02040203000262-MI-UNKNOWN", "20001227-1200-02040105000346-MI-UNKNOWN", "20011219-0156-02040203000262-MI-UNKNOWN", "20011219-1200-02040105000346-MI-UNKNOWN"]);
+export const opensTwo = (id) => PAIRED.has(shortId(id).replace(/~\d+$/, ""));

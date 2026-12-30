@@ -24,6 +24,8 @@ import re
 import socket
 import subprocess
 import sys
+import unicodedata
+import zlib
 from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -728,8 +730,181 @@ def place_key(mapping, value):
     return key
 
 
+def split_private_id(mapping, value):
+    """A publisher ID as (the ID without its private part, the private part), or None for a form nobody has reviewed."""
+    rule = mapping['private_key_part']
+    if re.fullmatch(rule['published'], value):
+        return value, ''
+    for form in rule['source']:
+        if found := re.fullmatch(form, value):
+            return '-'.join(found.groups()), value[found.end(1):found.start(2)].strip('-')
+    return None
+
+
+def pair_evidence(short, value):
+    """The digest that stands for one sample. Made from a whole record number, never from a name.
+
+    The state writes -1 where it has no record number, so only a positive one is evidence.
+    """
+    found = number(value)
+    if found is None or found != int(found) or found <= 0:
+        return ''
+    return hashlib.sha256(f'{short}|{found:.0f}'.encode()).hexdigest()[:16]
+
+
+def record_checks(rule):
+    """The digest kept for each sample already published; blank where its ID ends in the state's own sample number."""
+    try:
+        with gzip.open(ROOT / 'scripts/regional-data' / rule['records'], 'rt', encoding='utf-8', newline='') as file:
+            entries = [(entry['sample_sid'], entry['record_check']) for entry in csv.DictReader(file)]
+    except (OSError, EOFError, KeyError, ValueError, zlib.error) as error:
+        raise CommonsError(f'the sample record file cannot be read ({type(error).__name__})') from None
+    if not entries or len(dict(entries)) != len(entries):
+        raise CommonsError('the sample record file is empty or lists a sample twice')
+    return dict(entries)
+
+
+def published_ids(mapping, rows, *, check_records=True):
+    """Each publisher ID in the batch as the one we publish, without the part that names a person.
+
+    Some samples differ only in that part. `reviewed_pairs` ties each of them to its own published ID by
+    a publisher record number that does not name anyone, so an ID never depends on which other samples
+    are present. Anything else that would share an ID stops the load: the last release stays up, and no
+    raw ID is published in its place. Errors give counts and never the IDs, which may hold a name.
+    """
+    rule = mapping['private_key_part']
+    field, pairs = rule['reviewed_pairs']['field'], rule['reviewed_pairs']['members']
+    groups, unread = {}, 0
+    seen, numbers = {}, {}
+    for row in rows:
+        if value := text(row.get(mapping['key'])):
+            seen.setdefault(value, []).append(row.get(field))
+            numbers.setdefault(value, set()).add(text(row.get(rule['sample_number'])))
+    for value, marks in seen.items():
+        split = split_private_id(mapping, value)
+        if split is None:
+            unread += 1
+            continue
+        groups.setdefault(split[0].split('~')[0], {})[value] = (split[0], marks)
+    if unread:
+        raise CommonsError(f'{unread} publisher IDs are in a form private_key_part does not know; review them before loading')
+    kept, unsettled = {}, 0
+    for short, members in groups.items():
+        if short not in pairs:
+            if len(members) == 1 and '~' not in next(iter(members.values()))[0]:
+                kept[next(iter(members))] = short
+            else:
+                unsettled += 1
+            continue
+        named = {}
+        for value, (own, marks) in members.items():
+            found = {pairs[short].get(pair_evidence(short, mark)) for mark in marks}
+            named[value] = next(iter(found)) if len(found) == 1 else None
+            if '~' in own and own != named[value]:
+                named[value] = None
+        if None in named.values() or len(set(named.values())) != len(named):
+            unsettled += 1
+        else:
+            kept.update(named)
+    # Under an ID we already published, another number is another sample. Most IDs end in the state's own
+    # sample number, which must be the row's. The others have a record number, kept as a short digest.
+    known, replaced = record_checks(rule) if check_records else {}, 0
+    for value, name in kept.items():
+        short = name.split('~')[0]
+        if ending := re.search('-([0-9]{5,7})$', short):
+            replaced += numbers[value] != {ending[1]}
+        elif known.get(name):
+            replaced += any(pair_evidence(short, mark)[:8] != known[name] for mark in seen[value])
+    if replaced:
+        raise CommonsError(f'{replaced} published IDs now have another record number at the publisher, so they may be other samples; '
+                           'compare the rows before loading, and rebuild the record file only if they are the same samples')
+    if unsettled:
+        raise CommonsError(f'{unsettled} published IDs could belong to more than one sample; compare the publisher\'s rows '
+                           'with reviewed_pairs in the mapping before loading')
+    return kept
+
+
+def without_private_part(mapping, values):
+    """Published IDs for a saved list that has only IDs, such as an earlier edition.
+
+    IDs alone cannot show which member of a pair is missing, so a pair must be complete. The loader does
+    not use this: it reads the evidence in each row (published_ids).
+    """
+    pairs = mapping['private_key_part']['reviewed_pairs']['members']
+    groups, unread = {}, 0
+    for value in {text(v) for v in values} - {''}:
+        split = split_private_id(mapping, value)
+        if split is None:
+            unread += 1
+        else:
+            groups.setdefault(split[0].split('~')[0], {})[value] = split
+    kept, unsettled = {}, 0
+    for short, members in groups.items():
+        own = {value: split[0] for value, split in members.items()}
+        if short in pairs and len(members) == len(pairs[short]) and all(split[1] for split in members.values()):
+            kept.update(zip(sorted(members), sorted(pairs[short].values())))
+        elif len(set(own.values())) == len(own) and all(not split[1] for split in members.values()):
+            kept.update(own)  # Already in our form.
+        elif len(members) == 1 and short not in pairs:
+            kept.update(own)
+        else:
+            unsettled += 1
+    if unread or unsettled:
+        raise CommonsError(f'{unread} publisher IDs are in an unknown form and {unsettled} could belong to more than one sample')
+    return kept
+
+
+def plain_text(value):
+    """Letters and digits only, without case or accents."""
+    return re.sub(r'[\W_]', '', ''.join(ch for ch in unicodedata.normalize('NFKD', text(value)) if not unicodedata.combining(ch))).casefold()
+
+
+def is_persons_name(person, words):
+    """Whether a text field says nothing but this person's name, in either order."""
+    parts = [plain_text(part) for part in re.split(r'[\s,]+', text(person)) if plain_text(part)]
+    return len(parts) > 1 and plain_text(words) in {''.join(parts), ''.join(parts[1:] + parts[:1]), ''.join(parts[-1:] + parts[:-1]),
+                                                       parts[0] + parts[-1], parts[-1] + parts[0]}
+
+
+def is_private_part(mapping, value, words):
+    """Whether a text field says nothing but the private part of this row's ID.
+
+    Case, spaces, punctuation and a leading date and time do not matter. A site code with its own number
+    is a real place label, so it stays even when it starts with the same letters.
+    """
+    split = split_private_id(mapping, text(value))
+    words = re.sub(r'^\d{8}-\d{4}(?!\d)', '', text(words))
+    plain = plain_text
+    if not split or not plain(split[1]) or not plain(words):
+        return False
+    letters = lambda s: re.sub(r'\d', '', plain(s))
+    return plain(words) == plain(split[1]) or (letters(words) == plain(words) and letters(words) == letters(split[1]))
+
+
+def without_private_text(mapping, rows):
+    """The rows with published IDs, and without a text field that only repeats the private part."""
+    rule, key, rows = mapping['private_key_part'], mapping['key'], list(rows)
+    kept = published_ids(mapping, rows)
+    loaded = [a if isinstance(a, str) else a.get('field') for a in mapping.get('attributes', [])]
+    loaded = {field for field in [*loaded, *(mapping.get(k) for k in ('name', 'category', 'address', 'city'))] if field} - {key}
+    result, repeated = [], 0
+    for row in rows:
+        clean = {**row, key: kept.get(text(row.get(key)), '')}
+        for field in rule['blank_when_only_that']:
+            if is_private_part(mapping, row.get(key), row.get(field)) or is_persons_name(row.get(rule['person']), row.get(field)):
+                clean[field] = ''
+        # A full publisher ID inside a sentence would carry the name with it.
+        repeated += any(re.search(rule['inside_text'], text(clean.get(field))) for field in loaded)
+        result.append(clean)
+    if repeated:
+        raise CommonsError(f'{repeated} rows repeat a full publisher ID in a text field; review them before loading')
+    return result
+
+
 def places(mapping, rows, dataset_id):
     result, rank = {}, {}
+    if mapping.get('private_key_part'):
+        rows = without_private_text(mapping, rows)
     # A key the publisher repeats keeps one row: by default the first read; with repeated_key.keep_lowest,
     # the row with the lowest value of that field, whatever order the rows arrive in.
     lowest = (mapping.get('repeated_key') or {}).get('keep_lowest')
