@@ -78,8 +78,9 @@ function directory(t: test.TestContext) {
     const response = await worker.fetch(new Request("https://example.org" + path), warm ? env : { ...env, VALLEY_DESK_DB: { ...env.VALLEY_DESK_DB } }, {});
     return { status: response.status, body: (await response.text()).replace(/nonce="[^"]+"/g, "nonce") };
   };
-  const get = (path: string) => worker.fetch(new Request("https://example.org" + path), env, {}).then((response: Response) => response.status);
-  return { sqlite, env, calls, fail, render, get };
+  const cached = (path: string) => worker.fetch(new Request("https://example.org" + path), env, {});
+  const get = (path: string) => cached(path).then((response: Response) => response.status);
+  return { sqlite, env, calls, fail, render, get, cached, entries };
 }
 
 const records = [
@@ -506,6 +507,46 @@ test("an old index cannot answer site-only queries until the matching labels and
   assert.deepEqual(await ask("q=Hiddenperson"),[]);
 });
 
+test("a masked study disappears from warm responses and search before the directory recount", async t => {
+  const { sqlite, cached, entries } = directory(t);
+  const site = { ...study.sites[0], facility: "Synthetic Withheldlabel" };
+  const put = (label: string) => sqlite.prepare("UPDATE research_listings SET record=?, keywords=? WHERE id=?").run(
+    JSON.stringify({ ...study, status: "RECRUITING", first_posted: "2001-08-31",
+      site_labels_version: 1, sites: [{ ...site, display_name: label }] }), label, study.id);
+  put(site.facility);
+  sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+  const revision = () => sqlite.prepare("SELECT response_revision AS r FROM directory_project_revision").get()!.r;
+  const before = revision();
+  const paths = ["/discover/study/" + study.id, "/api/directory/studies/" + study.id,
+    "/api/directory/studies", "/api/directory/drawings/studies",
+    "/api/directory/studies?site=Withheldlabel", "/api/directory/studies?q=Withheldlabel"];
+  for (const path of paths) {
+    const response = await cached(path);
+    assert.equal(response.status, 200, path);
+    assert.match(await response.text(), /Withheldlabel/, path);
+    const again = await cached(path);
+    assert.equal(again.headers.get("x-directory-cache"), "hit", path);
+    assert.match(await again.text(), /Withheldlabel/, path);
+  }
+  assert.ok(entries.size > 0);
+  put("Site not named");
+  for (const recount of [false, true]) {
+    if (recount) sqlite.exec(readFileSync("ops/research-summary.sql", "utf8"));
+    for (const path of paths) {
+      const response = await cached(path);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get("x-directory-cache"), "miss", path);
+      const text = await response.text();
+      if (path.includes("?")) assert.equal(JSON.parse(text).studies.length, 0);
+      else {
+        assert.doesNotMatch(text, /Withheldlabel/, path);
+        assert.match(text, /Site not named/, path);
+      }
+    }
+    assert.notEqual(revision(), before);
+  }
+});
+
 test("extended study imports cannot use a raw site name until the loader certifies its public labels", async t => {
   const { sqlite, render } = directory(t);
   const update = sqlite.prepare("UPDATE research_listings SET record=?, keywords=? WHERE id=?");
@@ -534,6 +575,10 @@ test("extended study imports cannot use a raw site name until the loader certifi
     assert.equal(await search("site=19104"), 1);
   };
   update.run(JSON.stringify(record), "Example Hiddenperson MD Example Hiddenoffice Example Clinic", study.id);
+  await verify();
+  assert.equal(await search("site=Clinic"), 0);
+  update.run(JSON.stringify({ ...record, sites: sites.map(site => ({ ...site, display_name: site.facility })) }),
+    "Example Hiddenperson MD Example Hiddenoffice Example Clinic", study.id);
   await verify();
   assert.equal(await search("site=Clinic"), 0);
   update.run(JSON.stringify({ ...record, site_labels_version: 1,

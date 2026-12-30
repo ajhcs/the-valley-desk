@@ -131,6 +131,10 @@ items and retains their publisher links for review.
 
 ### Directory runner
 
+This writer requires directory migration `0065_study_response_revision.sql`. It captures the study revision before collection. A batch containing studies checks it inside the first write transaction. A study change during collection or before a retry stops stale writes. A batch whose base already committed resumes the summary without replaying its listings.
+
+Before changing writer policy or performing a [site label correction](clinical-studies.md#site-label-refresh), account for the daily lock, private `pending.json`, the live data revision, the refresh marker and the cursor. The runner refuses to resume an older policy. Keep the receipt, staged files and bookmarks. If the base never committed, reconcile and regenerate from current inputs. If the base committed, reconcile the inbox and listings, complete the interrupted summary and verify the cursor exactly once. An unchanged data revision alone cannot distinguish those cases. Do not clear pending state, replay old SQL or run a standalone recount over a partial import.
+
 Use a clean checkout of the reviewed code at
 `/workspace/build/builderbob/tvd-daily-directory/checkout` with its locked npm
 dependencies. The private state directory uses mode 0700. Provision the existing
@@ -165,10 +169,21 @@ removal or visibility change invalidates the staged generation, the runner
 recounts the updated directory and restarts the pair fill without replaying the
 listing or inbox decisions. A lost import response is accepted only after
 reading its committed checkpoint from D1. The cursor and verified snapshot
-advance after final publication and live readback. The snapshot branch
-`data/directory-snapshots` contains public listing projections only. A verified
-import can fast-forward it again on the same day when a retry adds changes.
+advance after final publication and live readback. The writer projects public
+listings before creating blobs on `data/directory-snapshots`. A verified import
+can fast-forward it again on the same day when a retry adds public changes.
 Identical same-day snapshots are reused.
+
+In `studys.jsonl` the writer places the safe site label in both `facility` and
+`display_name`. It withholds unclassified and malformed names, checks older
+classified labels against the current rules, and omits matching evidence and the
+private label version. Invalid site structures stop publication. The source
+inventory remains private and unchanged for collection. After a
+[label correction](clinical-studies.md#site-label-refresh), compare the new
+branch tip with the corrected study API, including both fields for a masked
+site and a public clinic. Never print registry labels in the receipt.
+Replacing the tip does not remove older blobs. Review prior access and history
+privately and retain recovery evidence for any separately authorized remediation.
 
 GitHub requests retry a server error, abuse throttle, timeout or dropped
 connection twice, after 10 and 30 seconds. A GraphQL batch that GitHub returns

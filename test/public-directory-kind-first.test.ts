@@ -285,7 +285,7 @@ test("registry status and local site filters agree across text search, county, f
   try {
     const env = { DIRECTORY_PUBLIC_ENABLED: "true", PUBLICATIONS_PUBLIC_ENABLED: "true", VALLEY_DESK_DB: db(true) };
     const read = async (query: string) => (await worker.fetch(new Request("https://thevalleydesk.org/discover/works?" + query), env, {})).text();
-    sqlite.exec(`UPDATE research_listings SET record=json_set(record,'$.sites',json('[
+    sqlite.exec(`UPDATE research_listings SET record=json_set(record,'$.site_labels_version',1,'$.sites',json('[
       {"facility":"Bay Research Center","display_name":"Bay Research Center","city":"Camden","county":"Camden","zip":"08103","status":"NOT_YET_RECRUITING"},
       {"facility":"River Hospital","display_name":"River Hospital","city":"Philadelphia","county":"Philadelphia","zip":"19104","status":"RECRUITING"}
     ]')) WHERE id='study:0000'`);

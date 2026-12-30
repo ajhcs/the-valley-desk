@@ -83,7 +83,17 @@ test("the drawing of shared papers counts a preprint and its article once, befor
       ...studyFields, sites: [...named.map(site => ({ display_name: site.facility })), { facility: "Private unversioned label" }],
     }));
     sqlite.exec("UPDATE study_visibility SET enabled=1"); refresh();
-    const both = "cooper-health~temple-health"; assert.equal((await ask("trials")).asked, 2); assert.equal((await ask("trials", both)).studies.length, 2);
+    const both = "cooper-health~temple-health";
+    assert.equal((await ask("trials")).asked, 2);
+    assert.deepEqual((await ask("trials", both)).studies.map((s: string[]) => s[0]), ["NCT05000001"],
+      "unreviewed display names cannot establish a hospital pair");
+    // A review can approve the two hospitals while withholding a third site.
+    sqlite.prepare("UPDATE research_listings SET record=? WHERE id='NCT05000002'").run(JSON.stringify({
+      ...studyFields, site_labels_version: 1, sites: [...named.map(site => ({ display_name: site.facility })),
+        { kind: "person", facility: "Private unversioned label", display_name: "Site not named" }],
+    }));
+    refresh();
+    assert.equal((await ask("trials", both)).studies.length, 2);
     const linked = await ask("trials", both);
     assert.doesNotMatch(JSON.stringify(linked), /Private/);
     const labels = linked.studies.map((s: any[]) => s[6].map(([name]: string[]) => name));

@@ -138,6 +138,8 @@ class DailyDirectoryTests(unittest.TestCase):
         import refresh_study_labels as refresh
         row = extended_study(1)
         sensitive = ["Example Person MD", "Example Q. Person D.O.", "Example Person",
+                     "EXAMPLE PERSON", "example person", "Example PERSON", "Person, Example",
+                     "PERSON, EXAMPLE Q.", "person, example", "Person, E.", "E. Person",
                      "Example Person, M.D., MPH", "Example Person MD, FACS", "Example Person, MD (PI)",
                      "Example Person MD, PhD (Principal Investigator)", "Example Clinic 215/555/0199",
                      "Example Person, MD - Example Clinic LLC", "Example Person, MD - Example Clinic", "Example Person APRN", "Example Person, CRNP",
@@ -145,6 +147,7 @@ class DailyDirectoryTests(unittest.TestCase):
                      "Example Q. Person, Principal Investigator at Example Hospital",
                      "Example Clinic (215) 555-0199", "Example Clinic user@example.org"]
         allowed = ["Example Clinic", "Example Office", "CHOP", "Fox Chase", "MD Anderson Cancer Center",
+                   "EXAMPLE CLINIC", "EXAMPLE DENTAL", "Example Practice, LLC", "ABC Worldwide",
                    "Sample Practice, MD, LLC", "Sample Donor, D.O., P.C.", "Sample Donor MD LLC",
                    "Example Study Investigator 1234", "Example Hospital, Inc.", "Example Pediatric Associates", "Sample Donor Jr. Children's Hospital",
                    "Sample Donor Sr. Memorial Hospital", "Example Pediatrics, Medical Director Office",
@@ -154,7 +157,10 @@ class DailyDirectoryTests(unittest.TestCase):
                         for label in sensitive + allowed]
         for label in sensitive:
             self.assertEqual(daily.study_records.legacy_site({"facility": label})["display_name"], "Site not named")
-        office = {"facility": "Example Person, MD - Coordinating Office", "kind": "office"}
+        # Office classification alone does not make the owner's credentials safe.
+        for label in ("Example Person, MD - Coordinating Office", "The Office of EXAMPLE PERSON", "Example Person"):
+            self.assertEqual(daily.study_records.public_site_name({"facility": label, "kind": "office"}), "Site not named")
+        office = {"facility": "Regional Coordinating Office", "kind": "office"}
         self.assertEqual(daily.study_records.public_site_name(office), office["facility"])
         listing, detail, places = daily.study_records.split(row)
         before = {**listing, "sites": [{k: v for k, v in s.items() if k != "display_name"} for s in listing["sites"]]}
@@ -187,6 +193,127 @@ class DailyDirectoryTests(unittest.TestCase):
             for raw in sensitive:
                 self.assertNotIn(raw, keys)
                 self.assertNotIn(raw, str(sites))
+
+    def test_study_import_and_export_preserve_explicit_masks_even_for_place_words(self):
+        import gzip
+        row = extended_study(1)
+        labels = ["Example Dental", "Example Surgery"]
+        masks = ["Site not named", "Site name not published"]
+        row["sites"] = [{**row["sites"][0], "facility": name, "display_name": mask, "match": {"evidence": name}}
+                        for name, mask in zip(labels, masks)]
+        old = {k: row[k] for k in daily.study_records.ORIGINAL}
+        old["sites"] = [{k: site[k] for k in daily.study_records.SITE | {"display_name"}} for site in row["sites"]]
+        for source in (old, row):
+            db = self.study_database()
+            self.addCleanup(db.close)
+            self.load_studies(db, [source])
+            stored, keys = db.execute("SELECT record,keywords FROM research_listings").fetchone()
+            sites = json.loads(stored)["sites"]
+            self.assertEqual([s["facility"] for s in sites], labels)
+            self.assertEqual([s["display_name"] for s in sites], masks)
+            for name in labels:
+                self.assertNotIn(name, keys)
+        with tempfile.TemporaryDirectory() as directory:
+            daily.write_rows(Path(directory) / "clinical-studies-extended.jsonl", [row])
+            subprocess.run([sys.executable, "scripts/trials/export_tables.py", directory, directory],
+                           cwd=daily.ROOT, check=True, capture_output=True)
+            with gzip.open(Path(directory) / "study-sites.jsonl.gz", "rt") as stream:
+                sites = [json.loads(line) for line in stream]
+            self.assertEqual([s["facility"] for s in sites], masks)
+            self.assertEqual([s["display_name"] for s in sites], masks)
+            self.assertTrue(all(s["match"] is None for s in sites))
+            for name in labels:
+                self.assertNotIn(name, str(sites))
+        for unsupported in ("Example Clinic", "", None):
+            with self.assertRaisesRegex(ValueError, "Invalid legacy site mask"):
+                daily.study_records.split({**old, "sites": [{**old["sites"][0], "display_name": unsupported}]})
+
+    def test_study_hide_only_correction_keeps_existing_overrides_and_search_private(self):
+        import refresh_study_labels as refresh
+        row = extended_study(1)
+        labels = ["Example Dental", "Example Surgery", "Example Clinic", "EXAMPLE PERSON", "Person, Example"]
+        row["sites"] = [{**row["sites"][0], "facility": name, "display_name": name} for name in labels]
+        old = {k: row[k] for k in daily.study_records.ORIGINAL}
+        old["sites"] = [{k: s[k] for k in daily.study_records.SITE} for s in row["sites"]]
+        for source in (old, row):
+            db = self.study_database()
+            self.addCleanup(db.close)
+            self.load_studies(db, [source])
+            stored, = db.execute("SELECT record FROM research_listings").fetchone()
+            prior = json.loads(stored)
+            sites = prior["sites"]
+            sites[0]["display_name"] = "Site not named"
+            sites[1]["display_name"] = "Site name not published"
+            sites[3].pop("display_name", None)
+            sites[4]["display_name"] = labels[4]
+            db.execute("UPDATE research_listings SET record=?, keywords=?", (json.dumps(prior), " ".join(labels)))
+            statement, = refresh.plan(db, hide_only=True)
+            self.assertEqual(db.execute(statement).rowcount, 1)
+            self.assertEqual(db.execute(statement).rowcount, 0)
+            self.assertFalse(any(refresh.plan(db, hide_only=True)))
+            stored, keywords = db.execute("SELECT record,keywords FROM research_listings").fetchone()
+            sites = json.loads(stored)["sites"]
+            self.assertEqual([s["facility"] for s in sites], labels)
+            self.assertEqual([s.get("display_name", s["facility"]) for s in sites],
+                             ["Site not named", "Site name not published", "Example Clinic", "Site not named", "Site not named"])
+            self.assertIn("Example Clinic", keywords)
+            for term in ("dental", "surgery", "person"):
+                self.assertNotIn(term, keywords.lower())
+                self.assertEqual(db.execute("SELECT count(*) FROM research_search WHERE research_search MATCH ?", (term,)).fetchone(), (0,))
+            # Never turn an unclassified, previously invisible facility into a public one by adding the version marker.
+            prior.pop("site_labels_version")
+            prior["sites"][2].pop("display_name", None)
+            _, detail, _ = daily.study_records.split(source)
+            updated, text = refresh.refreshed(json.dumps(prior), json.dumps(detail), hide_only=True)
+            self.assertEqual(json.loads(updated)["sites"][2]["display_name"], "Site not named")
+            self.assertNotIn("Example Clinic", text)
+            self.assertEqual(refresh.refreshed(updated, json.dumps(detail), hide_only=True), (updated, text))
+            prior["sites"][2]["display_name"] = "Example Clinic"
+            self.assertEqual(refresh.refreshed(json.dumps(prior), json.dumps(detail), hide_only=True), (updated, text))
+
+    def test_real_places_shaped_like_names_are_public_and_people_are_not(self):
+        import refresh_study_labels as refresh
+        hidden, unpublished = "Site not named", "Site name not published"
+        # Registry labels and cities as filed. NCT03072927, NCT07112924 and NCT00032981 are the first three.
+        places = [("Turks Head Surg Ctr", "West Chester"), ("Heart House", "Haddon Heights"), ("Rehab After Work", "Philadelphia"),
+                  ("The Heart House Haddon Heights", "Haddon Heights"), ("Action Wellness", "Philadelphia"),
+                  ("Genesis Counseling Centers", "Collingswood"), ("Detweiler Family Med", "Lansdale"),
+                  ("Camilla Hall", "Malvern"), ("Casa Carmen Aponte", "Philadelphia"), ("Blockley Hall", "Philadelphia"),
+                  ("Two Liberty Place", "Philadelphia"), ("Bordentown Family Dental", "Bordentown"),
+                  ("Self-Help Movement", "Philadelphia")]
+        people = [(label, "Philadelphia") for label in (
+            "Office of Example Person", "The Office of Example Person", "Example Person Program Director", "Example Q Person Dental",
+            "Example Person Counseling", "Example Hall", "Example House", "Example Place", "Example Temple", "Office: Example, Pe")]
+        # Made-up names, with family names that are also words for places.
+        people += [(f"{first} {last}", "Malvern") for first in ("Camille", "Horace", "Blakely", "Mary Ann", "Jean-Paul", "Rosa M.")
+                   for last in ("Hall", "House", "Place", "Way", "Temple", "Church", "Heart", "Worker", "Wells", "Programme",
+                                "O'Example", "McExample", "DeExample", "Example-Sample", "Exámple")]
+        # A checked name is public only in the city it was checked for, and a repeated name proves nothing.
+        people += [("Camilla Hall", "Trenton"), ("Jackson Place", "Camden"), ("Heart House", "Camden")] + [("Example Person", "Media")] * 4
+        blanks = [("Relmada Site", "Philadelphia"), ("Example Device Study", "Philadelphia")]
+        cases = [(p, c, p) for p, c in places] + [(p, c, hidden) for p, c in people] + [(p, c, unpublished) for p, c in blanks]
+        row = extended_study(1)
+        template = row["sites"][0]
+        for label, city, wanted in cases:
+            with self.subTest(label=label, city=city):
+                site = {**template, "facility": label, "display_name": label, "city": city, "kind": "named"}
+                self.assertEqual(daily.study_records.public_site_name(site), wanted)
+                self.assertEqual(daily.study_records.legacy_site({"facility": label, "city": city})["display_name"], wanted)
+        # Capitals inside a word do not make a clinic a person.
+        for label in ("NorthEast Treatment Centers", "Willow Grove DaVita", "GoodNature Tempe"):
+            self.assertEqual(daily.study_records.public_site_name({"facility": label, "city": "Philadelphia"}), label)
+        # What an earlier load stored: every one of these masked. The refresh lifts the mask for places alone.
+        row["sites"] = [{**template, "facility": label, "display_name": label, "city": city, "kind": "named"} for label, city, _ in cases]
+        listing, detail, _ = daily.study_records.split(row)
+        masked = {**listing, "sites": [{**{k: v for k, v in s.items()}, "display_name": hidden} for s in listing["sites"]]}
+        updated, keys = refresh.refreshed(json.dumps(masked), json.dumps(detail))
+        self.assertEqual([s.get("display_name", s["facility"]) for s in json.loads(updated)["sites"]], [wanted for _, _, wanted in cases])
+        self.assertEqual(json.loads(updated), listing)
+        self.assertIn("Turks Head Surg Ctr", keys)
+        self.assertNotIn("Example Person", keys)
+        # A label masked by hand stays masked when the rule never hid it.
+        by_hand = {**listing, "sites": [{**listing["sites"][0], "facility": "Example Clinic", "display_name": hidden}]}
+        self.assertEqual(json.loads(refresh.refreshed(json.dumps(by_hand), json.dumps(detail))[0])["sites"][0]["display_name"], hidden)
 
     def test_extended_study_rows_split_into_listing_details_and_places(self):
         db = self.study_database()
@@ -256,6 +383,83 @@ class DailyDirectoryTests(unittest.TestCase):
                 deltas, _, _ = daily.collect(d1, stage, stage, "2026-12-24", date(2026, 12, 24), date(2026, 12, 23),
                                              receipt, **flags)
         return deltas, receipt, read
+
+    def test_daily_study_reload_keeps_prior_masks_through_comparison_and_actual_load(self):
+        row = extended_study(1)
+        labels = ["Example Dental", "Other Clinic", "Example Therapy", "Example Surgical"]
+        row["sites"] = [{**row["sites"][0], "facility": label, "display_name": label} for label in labels]
+        legacy = {k: row[k] for k in daily.study_records.ORIGINAL}
+        legacy["sites"] = [{k: s[k] for k in daily.study_records.SITE} for s in row["sites"]]
+        for source in (row, legacy):
+            old = daily.study_records.split(source)[0]
+            old["sites"][0]["display_name"] = "Site not named"
+            old["sites"][2]["display_name"] = "Site name not published"
+            old["sites"][3] = {**old["sites"][3], "kind": "person"}
+            old["sites"][3].pop("display_name", None)
+            raw = {**source, "last_updated": "2026-12-22", "sites": list(reversed(source["sites"]))}
+            raw["sites"][-1] = {**raw["sites"][-1], "facility": "EXAMPLE DENTAL"}
+            delta, _, _ = self.study_collect([raw], {row["id"]: old})
+            protected = delta["study"][row["id"]]
+            db = self.study_database()
+            self.addCleanup(db.close)
+            self.load_studies(db, [protected])
+            record, keys = db.execute("SELECT record,keywords FROM research_listings").fetchone()
+            updated = json.loads(record)
+            self.assertEqual(updated["last_updated"], raw["last_updated"])
+            self.assertEqual([daily.study_records.public_site_name(site) for site in updated["sites"]],
+                             ["Site not named", "Site name not published", "Other Clinic", "Site not named"])
+            self.assertIn("Other Clinic", keys)
+            self.assertNotRegex(keys.lower(), "dental|therapy|surgical")
+            self.assertEqual(self.study_collect([raw], {row["id"]: updated})[0]["study"], {})
+            self.assertNotEqual(protected["sites"], raw["sites"])
+            self.assertEqual(daily.study_records.preserve_study_masks(raw, None), raw)
+
+    def test_daily_reload_cannot_replace_an_approved_alternate_with_its_source(self):
+        row = extended_study(1)
+        prior = daily.study_records.split(row)[0]
+        self.assertNotEqual(prior["sites"][0]["facility"], prior["sites"][0]["display_name"])
+        self.assertEqual(self.study_collect([row], {row["id"]: prior})[0]["study"], {})
+        raw = {**row, "sites": [{**site, "display_name": site["facility"]} for site in row["sites"]]}
+        delta, _, _ = self.study_collect([raw], {row["id"]: prior})
+        public = daily.study_records.split(delta["study"][row["id"]])[0]
+        self.assertEqual(public["sites"][0]["display_name"], "Site not named")
+        self.assertNotIn(raw["sites"][0]["facility"], daily.study_records.listing_keywords(public))
+
+    def test_study_correction_invalidates_a_prepared_import_inside_its_base_transaction(self):
+        db = self.study_database()
+        self.addCleanup(db.close)
+        row = extended_study(1)
+        self.load_studies(db, [row])
+        db.executescript("CREATE TABLE directory_project_revision(id INTEGER PRIMARY KEY, response_revision TEXT);"
+                         "INSERT INTO directory_project_revision VALUES(1,'base');")
+        db.executescript((daily.ROOT / "migrations/0065_study_response_revision.sql").read_text())
+        token, = db.execute(daily.STUDY_REVISION).fetchone()
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            daily.prepare_load(stage, {"project": {}, "publication": {}, "study": {row["id"]: row}},
+                               [], "next", study_revision=token)
+            statements = (stage / "load.sql").read_text()
+        # Replay just the data phase. A response change unrelated to studies cannot stall a writer.
+        base, _ = statements.split((daily.ROOT / "ops/research-summary.sql").read_text(), 1)
+        db.execute("UPDATE directory_project_revision SET response_revision='other'")
+        db.executescript("BEGIN;" + base + "ROLLBACK;")
+        db.execute("UPDATE research_listings SET keywords='Site not named', "
+                   "record=json_set(record,'$.sites[0].display_name','Site not named') WHERE kind='study'")
+        db.commit()
+        self.assertNotEqual(db.execute(daily.STUDY_REVISION).fetchone()[0], token)
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.executescript("BEGIN;" + base + "COMMIT;")
+        db.rollback()
+        self.assertEqual(db.execute("SELECT keywords FROM research_listings WHERE kind='study'").fetchone()[0],
+                         "Site not named")
+        protected, = db.execute(daily.STUDY_REVISION).fetchone()
+        db.execute("DELETE FROM research_listings WHERE kind='study'")
+        empty, = db.execute(daily.STUDY_REVISION).fetchone()
+        self.assertNotEqual(empty, protected)
+        self.load_studies(db, [row])
+        self.assertNotEqual(db.execute(daily.STUDY_REVISION).fetchone()[0], empty)
+        self.load_studies(db, [extended_study(1, title="Changed registration")])
+        self.assertNotEqual(db.execute(daily.STUDY_REVISION).fetchone()[0], token)
 
     def test_first_extended_night_is_held_above_the_study_change_limit(self):
         count = daily.STUDY_CHANGE_LIMIT + 1
@@ -422,16 +626,88 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual(receipt["counts"]["project"]["removed"], 1)
             self.assertIn("Publications held 2026-11-25 through 2026-11-25", daily.daily_line(receipt))
 
+    def snapshot_checkout(self, root):
+        remote = root / "remote.git"
+        checkout = root / "checkout"
+        subprocess.run(["git", "init", "--bare", "--quiet", remote], check=True)
+        subprocess.run(["git", "init", "--quiet", checkout], check=True)
+        for key, value in (("user.name", "Directory test"), ("user.email", "directory@example.test")):
+            subprocess.run(["git", "-C", checkout, "config", key, value], check=True)
+        subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
+        return checkout
+
+    def test_snapshot_projects_study_sites_before_writing_blobs_and_keeps_source_private(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = self.snapshot_checkout(root)
+            site = {"facility": "PRIVATE registry text", "city": "Example", "state": "PA", "zip": "19104",
+                    "county": "Philadelphia", "status": "RECRUITING", "match": "PRIVATE evidence"}
+            current = extended_study(1, site_labels_version=1, matching_sites=[site], keywords="PRIVATE index",
+                                     sites=[{**site, "kind": "person", "display_name": "PRIVATE copy"},
+                                            {**site, "kind": "placeholder"},
+                                            {**site, "display_name": "Site not named"},
+                                            {**site, "display_name": "Example Research Hospital"},
+                                            {**site, "facility": "Example Regional Clinic"},
+                                            {**site, "facility": "Example Tester, MD"},
+                                            {**site, "kind": "office", "display_name": {"raw": "PRIVATE"}},
+                                            {**site, "display_name": ""},
+                                            {**site, "kind": ["PRIVATE"]}])
+            current["sponsor"]["match"] = site
+            current["enrollment"]["evidence"] = site
+            legacy = extended_study(2, enrollment=None, topic=None, sites=[{**site, "display_name": "PRIVATE legacy copy"},
+                                              {**site, "kind": "placeholder"}])
+            invalid = extended_study(3, site_labels_version=True, sites=[site])
+            records = {"study": {r["id"]: r for r in (current, legacy, invalid)}}
+            original = daily_d1.compact(records)
+            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            self.assertEqual(daily_d1.compact(records), original)
+            blob = daily_d1.git(root / "remote.git", "show", first + ":studys.jsonl")
+            for private in ("PRIVATE", "Example Tester", "site_labels_version", "matching_sites", "topic_basis"):
+                self.assertNotIn(private, blob)
+            rows = [json.loads(line) for line in blob.splitlines()]
+            hidden, placeholder = "Site not named", "Site name not published"
+            labels = [[hidden, placeholder, hidden, "Example Research Hospital", "Example Regional Clinic",
+                       hidden, hidden, hidden, hidden], [hidden, placeholder], [hidden]]
+            self.assertEqual([r["id"] for r in rows], list(records["study"]))
+            for row, expected in zip(rows, labels):
+                for field in ("facility", "display_name"):
+                    self.assertEqual([s[field] for s in row["sites"]], expected)
+            self.assertEqual(rows[0]["sites"][0], {"kind": "person", "city": "Example", "state": "PA",
+                             "county": "Philadelphia", "zip": "19104", "status": "RECRUITING",
+                             "facility": hidden, "display_name": hidden})
+            self.assertEqual(rows[0]["sponsor"], {"name": "Example University", "class": "OTHER"})
+            self.assertEqual(rows[0]["enrollment"], {"count": 120, "type": "ESTIMATED"})
+            self.assertIsNone(rows[1]["enrollment"])
+            self.assertIsNone(rows[1]["topic"])
+            current["sites"][0]["facility"] = "PRIVATE changed source"
+            self.assertEqual(daily_d1.snapshot(checkout, root, "2026-12-03", records), first)
+            current["sites"][3]["display_name"] = hidden
+            second = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            self.assertNotEqual(second, first)
+            updated = daily_d1.git(root / "remote.git", "show", daily_d1.SNAPSHOT_REF + ":studys.jsonl")
+            self.assertNotIn("Example Research Hospital", updated)
+            self.assertNotIn("PRIVATE", updated)
+
+    def test_malformed_study_snapshot_cannot_publish_a_partial_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = self.snapshot_checkout(root)
+            records = {"project": {"1": {"id": "1"}}}
+            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            private = {"facility": "PRIVATE"}
+            for changes in ({"sites": None}, {"sites": []}, {"sites": private}, {"sites": ["PRIVATE"]},
+                            {"sites": [{"city": private}]}, {"conditions": [private]}, {"title": private},
+                            {"sponsor": {"name": private, "class": "OTHER"}},
+                            {"enrollment": {"count": 2, "type": private}}, {"sites_total": private}):
+                records["study"] = {"NCT00000001": extended_study(1, **changes)}
+                with self.assertRaisesRegex(ValueError, "^Invalid study snapshot "):
+                    daily_d1.snapshot(checkout, root, "2026-12-03", records)
+                self.assertEqual(daily_d1.git(root / "remote.git", "rev-parse", daily_d1.SNAPSHOT_REF), first)
+
     def test_retry_replaces_a_same_day_partial_snapshot_only_when_the_tree_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            remote = root / "remote.git"
-            checkout = root / "checkout"
-            subprocess.run(["git", "init", "--bare", "--quiet", remote], check=True)
-            subprocess.run(["git", "init", "--quiet", checkout], check=True)
-            for key, value in (("user.name", "Directory test"), ("user.email", "directory@example.test")):
-                subprocess.run(["git", "-C", checkout, "config", key, value], check=True)
-            subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
+            checkout = self.snapshot_checkout(root)
             partial = {"project": {"1": {"id": "1"}}, "publication": {}}
             complete = {**partial, "publication": {"pmid:1": {"id": "pmid:1", "published": "2026"}}}
             first = daily_d1.snapshot(checkout, root, "2026-12-03", partial)
@@ -1463,3 +1739,21 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
                 self.assertEqual(code, 0 if committed else 1)
                 cursor = json.loads((state / "datasets-cursor.json").read_text())["datacite_through"]
                 self.assertEqual(cursor, "2026-11-23T00:00:00Z" if committed else "2026-11-20T00:00:00Z")
+
+    def test_old_staged_writer_stops_before_probes_or_retry_and_keeps_the_pending_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "cursor.json").write_text('{"loaded_through":"2026-12-22"}')
+            for policy in ({}, {"study_label_policy": "different-policy"}):
+                pending = state / "pending.json"
+                original = json.dumps({"revision": "private-revision", **policy})
+                pending.write_text(original)
+                db = Mock()
+                with patch.object(daily, "apply_load") as apply, patch("sys.stderr") as err:
+                    self.assertEqual(daily.run(state, db, plan=False, scheduled=True), 1)
+                self.assertIn("study label policy", str(err.write.call_args_list))
+                self.assertNotIn("private-revision", str(err.write.call_args_list))
+                apply.assert_not_called()
+                self.assertFalse(db.mock_calls)
+                self.assertEqual(pending.read_text(), original)
+                self.assertFalse((state / "runs").exists())

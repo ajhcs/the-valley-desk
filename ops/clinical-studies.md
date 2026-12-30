@@ -42,26 +42,40 @@ The importer and refresh also withhold contact information, trailing clinician c
 
 `status` on a study covers the entire registration. Each `sites[].status` belongs to that site alone. A null value means the site status is unknown. For study lists filtered by county, site text or `local_recruiting=1`, `matching_sites` contains the sites meeting those conditions together. `sites` still contains all Delaware Valley sites. An institution filter selects studies and cannot establish that a particular recruiting site belongs to that institution. The flat export calls the two fields `overall_status` and `status`. In both formats `last_updated` dates the registry record and `checked` dates the Desk source check. Neither establishes current local availability. There is no separate site verification date.
 
+A label is hidden because it is a person's name or stands for a clinic nobody named, and for no other reason. Some real places are shaped like a name: Camilla Hall, Heart House, Rehab After Work. A name-shaped label is shown only on proof (`SiteNames.place_evidence`):
+
+- a word that names a service or a building and is no family name (counseling, dental, outpatient, apartments), with at most one other unexplained word beside it, since a full name takes two;
+- "The" in front, or a numbered building such as Two Liberty Place;
+- an entry in `REVIEWED_PLACES` in `build_site_names.py`, read by hand with its source, and only in the city it was checked for.
+
+How often a label repeats across studies proves nothing: doctors' names repeat as often as clinics' names. A name-shaped label ending in "Site" or "Study" shows as "Site name not published". Anything else stays hidden. Names with a capital inside (O'Brien, McDonald, Smith-Jones), accented names and "Office of" before a name are treated as names.
+
 ### Site label refresh
 
-The original collector format lacks site classifications. The current loader writes an explicit display label for each legacy site. It uses the collector’s name rules and withholds uncertain person-like labels without assigning an identity. A private `site_labels_version` in the listing JSON marks a completed keyword and label refresh. No table migration is required.
+For a privacy correction, apply directory migration `0065` before switching the writer. It invalidates cached responses and outstanding study writes in the transaction that changes a study. Keep readers on the last verified safe projection or withhold affected views until the correction passes. Version 1 alone cannot distinguish an earlier classification from a corrected one.
+
+Before any write, reconcile the [daily runner](daily-directory.md#directory-runner), active imports, pending receipt, refresh progress and directory revision. Keep the writer lock through verification. Retain the bookmark and private recovery evidence. A recount can erase progress needed to finish a committed batch.
+
+The original collector format lacks site classifications. The current loader writes an explicit display label for each legacy site. It uses the collector’s name rules and withholds uncertain person-like labels without assigning an identity. A private `site_labels_version` in the listing JSON marks a completed keyword and label refresh. This field lives in the existing record. Migration `0065` is still required for cache invalidation and the daily writer’s revision check.
 
 Refresh **every stored study**, including those with unchanged registry dates. Daily deltas can skip unchanged listings or hold a large batch. Before the refresh the new Worker withholds unclassified facility names, including real clinics. Its text queries require separate evidence for every term in the title, identifier, topic, conditions, counties or institutions of each unrefreshed study. City and ZIP filters continue to work. Do not treat this interim behavior as the final index.
 
 1. Use a private, consistent SQLite export of the target directory with listings and study details. Retain the prior state for rollback. The command reads the export only. Its output contains raw source labels, must stay private and must have a new filename.
 
    ```sh
-   python3 -B ops/refresh_study_labels.py "$snapshot" --emit "$private_dir/study-labels.sql"
+   python3 -B ops/refresh_study_labels.py "$snapshot" --hide-only --emit "$private_dir/study-labels.sql"
    ```
 
-2. Rehearse the SQL on an isolated migrated copy. Each statement updates one listing’s record and keywords together. The existing trigger updates full-text search. A changed record, keyword set or extended detail skips the stale update. No removal or visibility setting changes. Use the reviewed chunked SQL import procedure only within an authorized rollout. If the tool reports an oversized row, use its original, current collector input and the existing chunked loader.
+2. Rehearse the SQL on an isolated migrated copy. Each statement updates one listing’s record and keywords together. The existing trigger updates full-text search. A changed record, keyword set or extended detail skips the stale update. No removal or visibility setting changes. The default `--hide-only` preserves existing masks. Reserve `--restore-places` for a separate review of each proposed disclosure. If an oversized row needs the chunked loader, reconcile its collector input with the protected listings first. A raw reimport can undo a mask.
 3. Audit a fresh post-import SQLite copy. The command exits nonzero on pending changes. Regenerate a plan from that copy if any optimistic guards skipped changed records.
 
    ```sh
-   python3 -B ops/refresh_study_labels.py "$after"
+   python3 -B ops/refresh_study_labels.py "$after" --hide-only
    ```
 
 4. Require zero pending changes, stable study and site counts, unchanged source dates and status fields, and preserved removals. On an isolated writable copy, run `INSERT INTO research_search(research_search,rank) VALUES('integrity-check',1);` to compare the FTS index against stored content. Check a named clinic, a person label and a placeholder in both text and site searches. Then complete the [full directory recount](research-rollout.md#journal-and-study-refresh) before accepting the release.
+
+5. Replay the collector with `--previous` pointing to the current protected listing records. The collector keeps restrictions for matching site labels within each study. Review changed or returning facilities separately. Generate flat exports from that reconciled run and compare the public label, site filter, text search and export. Retire stale copies. Keep the corrected projection, writer protections and cache invalidation through rollback.
 
 ### Site rules (`trial_sites.py`, `site_names.json`)
 
