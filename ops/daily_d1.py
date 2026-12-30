@@ -139,6 +139,75 @@ def git(root, *args, **kwargs):
     return command(root, "git", *args, label="Git snapshot " + args[0], **kwargs).strip()
 
 
+def snapshot_study_fields(record):
+    """Copy only typed listing values. Public fields must not carry nested source evidence."""
+    import study_records as studies
+
+    listing = {}
+    fields = (studies.ORIGINAL | studies.LISTING) - {"sites"}
+    for key in record.keys() & fields:
+        value = record[key]
+        if value is None and key in ("first_posted", "last_updated", "topic", "enrollment"):
+            listing[key] = None
+            continue
+        if key in ("phases", "conditions", "institutions", "counties"):
+            if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+                raise ValueError("Invalid study snapshot list")
+            value = list(value)
+        elif key == "sponsor":
+            if (not isinstance(value, dict) or not studies.is_str(value.get("name"), 300)
+                    or not isinstance(value.get("class"), str) or value["class"] not in studies.SPONSOR_CLASSES):
+                raise ValueError("Invalid study snapshot sponsor")
+            value = {"name": value["name"], "class": value["class"]}
+        elif key == "enrollment":
+            if (not isinstance(value, dict) or type(value.get("count")) is not int or value["count"] < 0
+                    or "type" not in value or value["type"] not in (None, "ACTUAL", "ESTIMATED")):
+                raise ValueError("Invalid study snapshot enrollment")
+            value = {"count": value["count"], "type": value["type"]}
+        elif key in ("sites_total", "countries_total"):
+            if type(value) is not int or value < 0:
+                raise ValueError("Invalid study snapshot total")
+        elif not isinstance(value, str):
+            raise ValueError("Invalid study snapshot text")
+        listing[key] = value
+    return listing
+
+
+def snapshot_study(record):
+    """Mirror publicStudy at the Git boundary. The collector still needs the original D1 evidence."""
+    import study_records as studies
+
+    sites = record.get("sites")
+    if not isinstance(sites, list) or not sites:
+        raise ValueError("Invalid study snapshot sites")
+    version = record.get("site_labels_version")
+    classified = type(version) is int and version == studies.SITE_LABELS_VERSION
+    listing = snapshot_study_fields(record)
+    listing["sites"] = []
+    for site in sites:
+        if not isinstance(site, dict):
+            raise ValueError("Invalid study snapshot site")
+        public = {key: site[key] for key in ("city", "state", "zip", "county") if key in site}
+        public["status"] = site.get("status")
+        if any(value is not None and not isinstance(value, str) for value in public.values()):
+            raise ValueError("Invalid study snapshot site fields")
+        public["status"] = public["status"] or None
+        kind = site.get("kind", "named")
+        if "kind" in site and kind in studies.KINDS:
+            public["kind"] = kind
+        label = "Site not named"
+        if kind == "placeholder":
+            label = "Site name not published"
+        elif classified and kind in ("named", "office"):
+            # Never fall back to the registry text behind an invalid override.
+            # Older v1 rows also need today's name checks before permanent export.
+            name = site.get("display_name", site.get("facility"))
+            if studies.is_str(name, 300) and name.strip():
+                label = studies.public_site_name(site)
+        listing["sites"].append({**public, "facility": label, "display_name": label})
+    return listing
+
+
 def snapshot(root, run_dir, day, records):
     """Push a public-data-only commit using an isolated index and a normal fast-forward push."""
     latest = git(root, "ls-remote", "origin", SNAPSHOT_REF)
@@ -156,6 +225,8 @@ def snapshot(root, run_dir, day, records):
             if kind == "publication":
                 year = (record.get("published") or "")[:4]
                 name = f"publications/{year if year.isdigit() else 'undated'}.jsonl"
+            elif kind == "study":
+                record = snapshot_study(record)
             files[name].append(compact(record))
     index = []
     for name, lines in sorted(files.items()):

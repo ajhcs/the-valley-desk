@@ -626,16 +626,88 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertEqual(receipt["counts"]["project"]["removed"], 1)
             self.assertIn("Publications held 2026-11-25 through 2026-11-25", daily.daily_line(receipt))
 
+    def snapshot_checkout(self, root):
+        remote = root / "remote.git"
+        checkout = root / "checkout"
+        subprocess.run(["git", "init", "--bare", "--quiet", remote], check=True)
+        subprocess.run(["git", "init", "--quiet", checkout], check=True)
+        for key, value in (("user.name", "Directory test"), ("user.email", "directory@example.test")):
+            subprocess.run(["git", "-C", checkout, "config", key, value], check=True)
+        subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
+        return checkout
+
+    def test_snapshot_projects_study_sites_before_writing_blobs_and_keeps_source_private(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = self.snapshot_checkout(root)
+            site = {"facility": "PRIVATE registry text", "city": "Example", "state": "PA", "zip": "19104",
+                    "county": "Philadelphia", "status": "RECRUITING", "match": "PRIVATE evidence"}
+            current = extended_study(1, site_labels_version=1, matching_sites=[site], keywords="PRIVATE index",
+                                     sites=[{**site, "kind": "person", "display_name": "PRIVATE copy"},
+                                            {**site, "kind": "placeholder"},
+                                            {**site, "display_name": "Site not named"},
+                                            {**site, "display_name": "Example Research Hospital"},
+                                            {**site, "facility": "Example Regional Clinic"},
+                                            {**site, "facility": "Example Tester, MD"},
+                                            {**site, "kind": "office", "display_name": {"raw": "PRIVATE"}},
+                                            {**site, "display_name": ""},
+                                            {**site, "kind": ["PRIVATE"]}])
+            current["sponsor"]["match"] = site
+            current["enrollment"]["evidence"] = site
+            legacy = extended_study(2, enrollment=None, topic=None, sites=[{**site, "display_name": "PRIVATE legacy copy"},
+                                              {**site, "kind": "placeholder"}])
+            invalid = extended_study(3, site_labels_version=True, sites=[site])
+            records = {"study": {r["id"]: r for r in (current, legacy, invalid)}}
+            original = daily_d1.compact(records)
+            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            self.assertEqual(daily_d1.compact(records), original)
+            blob = daily_d1.git(root / "remote.git", "show", first + ":studys.jsonl")
+            for private in ("PRIVATE", "Example Tester", "site_labels_version", "matching_sites", "topic_basis"):
+                self.assertNotIn(private, blob)
+            rows = [json.loads(line) for line in blob.splitlines()]
+            hidden, placeholder = "Site not named", "Site name not published"
+            labels = [[hidden, placeholder, hidden, "Example Research Hospital", "Example Regional Clinic",
+                       hidden, hidden, hidden, hidden], [hidden, placeholder], [hidden]]
+            self.assertEqual([r["id"] for r in rows], list(records["study"]))
+            for row, expected in zip(rows, labels):
+                for field in ("facility", "display_name"):
+                    self.assertEqual([s[field] for s in row["sites"]], expected)
+            self.assertEqual(rows[0]["sites"][0], {"kind": "person", "city": "Example", "state": "PA",
+                             "county": "Philadelphia", "zip": "19104", "status": "RECRUITING",
+                             "facility": hidden, "display_name": hidden})
+            self.assertEqual(rows[0]["sponsor"], {"name": "Example University", "class": "OTHER"})
+            self.assertEqual(rows[0]["enrollment"], {"count": 120, "type": "ESTIMATED"})
+            self.assertIsNone(rows[1]["enrollment"])
+            self.assertIsNone(rows[1]["topic"])
+            current["sites"][0]["facility"] = "PRIVATE changed source"
+            self.assertEqual(daily_d1.snapshot(checkout, root, "2026-12-03", records), first)
+            current["sites"][3]["display_name"] = hidden
+            second = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            self.assertNotEqual(second, first)
+            updated = daily_d1.git(root / "remote.git", "show", daily_d1.SNAPSHOT_REF + ":studys.jsonl")
+            self.assertNotIn("Example Research Hospital", updated)
+            self.assertNotIn("PRIVATE", updated)
+
+    def test_malformed_study_snapshot_cannot_publish_a_partial_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout = self.snapshot_checkout(root)
+            records = {"project": {"1": {"id": "1"}}}
+            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            private = {"facility": "PRIVATE"}
+            for changes in ({"sites": None}, {"sites": []}, {"sites": private}, {"sites": ["PRIVATE"]},
+                            {"sites": [{"city": private}]}, {"conditions": [private]}, {"title": private},
+                            {"sponsor": {"name": private, "class": "OTHER"}},
+                            {"enrollment": {"count": 2, "type": private}}, {"sites_total": private}):
+                records["study"] = {"NCT00000001": extended_study(1, **changes)}
+                with self.assertRaisesRegex(ValueError, "^Invalid study snapshot "):
+                    daily_d1.snapshot(checkout, root, "2026-12-03", records)
+                self.assertEqual(daily_d1.git(root / "remote.git", "rev-parse", daily_d1.SNAPSHOT_REF), first)
+
     def test_retry_replaces_a_same_day_partial_snapshot_only_when_the_tree_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            remote = root / "remote.git"
-            checkout = root / "checkout"
-            subprocess.run(["git", "init", "--bare", "--quiet", remote], check=True)
-            subprocess.run(["git", "init", "--quiet", checkout], check=True)
-            for key, value in (("user.name", "Directory test"), ("user.email", "directory@example.test")):
-                subprocess.run(["git", "-C", checkout, "config", key, value], check=True)
-            subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
+            checkout = self.snapshot_checkout(root)
             partial = {"project": {"1": {"id": "1"}}, "publication": {}}
             complete = {**partial, "publication": {"pmid:1": {"id": "pmid:1", "published": "2026"}}}
             first = daily_d1.snapshot(checkout, root, "2026-12-03", partial)

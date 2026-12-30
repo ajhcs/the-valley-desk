@@ -169,10 +169,21 @@ removal or visibility change invalidates the staged generation, the runner
 recounts the updated directory and restarts the pair fill without replaying the
 listing or inbox decisions. A lost import response is accepted only after
 reading its committed checkpoint from D1. The cursor and verified snapshot
-advance after final publication and live readback. The snapshot branch
-`data/directory-snapshots` contains public listing projections only. A verified
-import can fast-forward it again on the same day when a retry adds changes.
+advance after final publication and live readback. The writer projects public
+listings before creating blobs on `data/directory-snapshots`. A verified import
+can fast-forward it again on the same day when a retry adds public changes.
 Identical same-day snapshots are reused.
+
+In `studys.jsonl` the writer places the safe site label in both `facility` and
+`display_name`. It withholds unclassified and malformed names, checks older
+classified labels against the current rules, and omits matching evidence and the
+private label version. Invalid site structures stop publication. The source
+inventory remains private and unchanged for collection. After a
+[label correction](clinical-studies.md#site-label-refresh), compare the new
+branch tip with the corrected study API, including both fields for a masked
+site and a public clinic. Never print registry labels in the receipt.
+Replacing the tip does not remove older blobs. Review prior access and history
+privately and retain recovery evidence for any separately authorized remediation.
 
 GitHub requests retry a server error, abuse throttle, timeout or dropped
 connection twice, after 10 and 30 seconds. A GraphQL batch that GitHub returns
