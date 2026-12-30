@@ -20,6 +20,10 @@ daily = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(daily)
 
 
+def projection_rows(revision):
+    return [{"revision": revision, "response_revision": "a" * 32, "study_revision": "b" * 32, "generation": "c" * 32}]
+
+
 def extended_study(number, **changes):
     """One study row in the extended shape of scripts/trials/collect.py."""
     identifier = f"NCT{number:08d}"
@@ -579,7 +583,8 @@ class DailyDirectoryTests(unittest.TestCase):
             kept = {identifier: row for identifier, row in projects.items() if identifier != old_id}
             d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", bookmark=lambda: "bookmark",
                                  listings=lambda kind: projects if kind == "project" else {},
-                                 rows=lambda _, label: [{"n": 1}] if label == "summary marker" else
+                                 rows=lambda _, label: projection_rows(d1.current) if label == "snapshot projection" else
+                                 [{"n": 1}] if label == "summary marker" else
                                  [] if label.endswith("removals") or label == "directory summary progress" else [{"enabled": 1}],
                                  inbox=lambda: iter([{"id": 5, "kind": "suggestion", "item_type": "publication",
                                                       "url": "https://pubmed.ncbi.nlm.nih.gov/12345678/"}]),
@@ -636,6 +641,87 @@ class DailyDirectoryTests(unittest.TestCase):
         subprocess.run(["git", "-C", checkout, "remote", "add", "origin", remote], check=True)
         return checkout
 
+    def publish_snapshot(self, checkout, root, records):
+        revision = "d" * 32
+        guard = daily_d1.snapshot_guard(SimpleNamespace(rows=lambda *_: projection_rows(revision)), revision)
+        return daily_d1.snapshot(checkout, root, "2026-12-03", records, guard=guard)
+
+    def test_snapshot_guard_requires_one_valid_projection_for_the_committed_batch(self):
+        revision = "d" * 32
+        valid = projection_rows(revision)
+        d1 = Mock()
+        for invalid in ([], valid * 2, [{}], [{**valid[0], "revision": "e" * 32}],
+                        [{**valid[0], "study_revision": None}], [{**valid[0], "response_revision": "x" * 32}],
+                        [{**valid[0], "generation": "123"}]):
+            d1.rows.side_effect = [invalid, valid, invalid]
+            with self.assertRaises(RuntimeError):
+                daily_d1.snapshot_guard(d1, revision)
+            guard = daily_d1.snapshot_guard(d1, revision)
+            with self.assertRaises(RuntimeError):
+                guard()
+
+    def test_snapshot_guard_blocks_stale_push_and_preserves_committed_retry_after_push_race(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            checkout = self.snapshot_checkout(state)
+            day, revision = "2026-12-03", "d" * 32
+            first = self.publish_snapshot(checkout, state, {"project": {"1": {"id": "1"}}})
+            run_dir = state / "runs" / (day + "-" + revision)
+            run_dir.mkdir(parents=True)
+            (run_dir / "load.sql").write_bytes(b"")
+            cursor, pending = state / "cursor.json", state / "pending.json"
+            daily.save(cursor, {"loaded_through": "2026-12-01"})
+            daily.save(state / "production-rows-read.json", {"inbox_available": True})
+            daily.save(pending, {"revision": revision, "base_revision": "e" * 32, "day": day,
+                                "study_label_policy": daily.STUDY_LABEL_POLICY, "rows_read": {}, "counts": {},
+                                "scheduled": False, "loaded_through": "2026-12-02", "sql_sha256": daily.sha256(b"").hexdigest()})
+            projection = projection_rows(revision)
+            git = daily_d1.git
+
+            def tip():
+                return git(state / "remote.git", "rev-parse", daily_d1.SNAPSHOT_REF)
+
+            def rows(sql, label):
+                if sql == daily_d1.SNAPSHOT_VERSION:
+                    return projection
+                return [{"n": 1}] if sql == daily.SUMMARY_MARKER else [{"enabled": 1}]
+
+            def listings(kind):
+                if boundary == "inventory":
+                    projection[0][field] = "f" * 32
+                return {identifier: {"id": identifier}} if kind == "project" else {}
+
+            def change_at_git_boundary(root, action, *args, **kwargs):
+                result = git(root, action, *args, **kwargs)
+                if action == boundary:
+                    projection[0][field] = "f" * 32
+                return result
+
+            d1 = SimpleNamespace(reads={}, unmeasured=set(), probe=lambda: "123", revision=lambda: revision,
+                                 rows=rows, listings=listings)
+            with patch.object(daily, "ROOT", checkout), patch.object(daily, "live_checks", return_value={}), \
+                    patch.object(daily, "report"), patch.object(daily, "keep_summary_current"), \
+                    patch.object(daily, "similar_lists"), patch.object(daily, "apply_load") as load, \
+                    patch.object(daily_d1, "git", side_effect=change_at_git_boundary):
+                # Same-day reuse, a late hold, a re-mask and a race during the push itself.
+                for identifier, boundary, field in (("2", "inventory", "study_revision"), ("1", "show", "generation"),
+                                                    ("2", "commit-tree", "response_revision"),
+                                                    ("2", "commit-tree", "study_revision"), ("2", "push", "generation")):
+                    projection = projection_rows(revision)
+                    self.assertEqual(daily.run(state, d1, plan=False, scheduled=False), 1)
+                    failed = json.loads(pending.read_text())
+                    self.assertEqual((failed["outcome"], failed["stage"]), ("failed", "snapshot"))
+                    self.assertNotIn("snapshot", failed)
+                    self.assertEqual(json.loads(cursor.read_text())["loaded_through"], "2026-12-01")
+                    self.assertEqual(tip() == first, boundary != "push")
+                # Recapture the new projection and inventory without replaying the import.
+                identifier, boundary = "3", None
+                self.assertEqual(daily.run(state, d1, plan=False, scheduled=False), 0)
+                load.assert_not_called()
+                self.assertFalse(pending.exists())
+                self.assertEqual(json.loads(cursor.read_text())["loaded_through"], "2026-12-02")
+                self.assertEqual(json.loads(git(checkout, "show", tip() + ":projects.jsonl")), {"id": "3"})
+
     def test_snapshot_projects_study_sites_before_writing_blobs_and_keeps_source_private(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -659,7 +745,7 @@ class DailyDirectoryTests(unittest.TestCase):
             invalid = extended_study(3, site_labels_version=True, sites=[site])
             records = {"study": {r["id"]: r for r in (current, legacy, invalid)}}
             original = daily_d1.compact(records)
-            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            first = self.publish_snapshot(checkout, root, records)
             self.assertEqual(daily_d1.compact(records), original)
             blob = daily_d1.git(root / "remote.git", "show", first + ":studys.jsonl")
             for private in ("PRIVATE", "Example Tester", "site_labels_version", "matching_sites", "topic_basis"):
@@ -680,9 +766,9 @@ class DailyDirectoryTests(unittest.TestCase):
             self.assertIsNone(rows[1]["enrollment"])
             self.assertIsNone(rows[1]["topic"])
             current["sites"][0]["facility"] = "PRIVATE changed source"
-            self.assertEqual(daily_d1.snapshot(checkout, root, "2026-12-03", records), first)
+            self.assertEqual(self.publish_snapshot(checkout, root, records), first)
             current["sites"][3]["display_name"] = hidden
-            second = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            second = self.publish_snapshot(checkout, root, records)
             self.assertNotEqual(second, first)
             updated = daily_d1.git(root / "remote.git", "show", daily_d1.SNAPSHOT_REF + ":studys.jsonl")
             self.assertNotIn("Example Research Hospital", updated)
@@ -693,7 +779,7 @@ class DailyDirectoryTests(unittest.TestCase):
             root = Path(directory)
             checkout = self.snapshot_checkout(root)
             records = {"project": {"1": {"id": "1"}}}
-            first = daily_d1.snapshot(checkout, root, "2026-12-03", records)
+            first = self.publish_snapshot(checkout, root, records)
             private = {"facility": "PRIVATE"}
             for changes in ({"sites": None}, {"sites": []}, {"sites": private}, {"sites": ["PRIVATE"]},
                             {"sites": [{"city": private}]}, {"conditions": [private]}, {"title": private},
@@ -701,7 +787,7 @@ class DailyDirectoryTests(unittest.TestCase):
                             {"enrollment": {"count": 2, "type": private}}, {"sites_total": private}):
                 records["study"] = {"NCT00000001": extended_study(1, **changes)}
                 with self.assertRaisesRegex(ValueError, "^Invalid study snapshot "):
-                    daily_d1.snapshot(checkout, root, "2026-12-03", records)
+                    self.publish_snapshot(checkout, root, records)
                 self.assertEqual(daily_d1.git(root / "remote.git", "rev-parse", daily_d1.SNAPSHOT_REF), first)
 
     def test_retry_replaces_a_same_day_partial_snapshot_only_when_the_tree_changes(self):
@@ -710,11 +796,11 @@ class DailyDirectoryTests(unittest.TestCase):
             checkout = self.snapshot_checkout(root)
             partial = {"project": {"1": {"id": "1"}}, "publication": {}}
             complete = {**partial, "publication": {"pmid:1": {"id": "pmid:1", "published": "2026"}}}
-            first = daily_d1.snapshot(checkout, root, "2026-12-03", partial)
-            second = daily_d1.snapshot(checkout, root, "2026-12-03", complete)
+            first = self.publish_snapshot(checkout, root, partial)
+            second = self.publish_snapshot(checkout, root, complete)
             self.assertNotEqual(first, second)
             self.assertEqual(daily_d1.git(checkout, "rev-parse", second + "^"), first)
-            self.assertEqual(daily_d1.snapshot(checkout, root, "2026-12-03", complete), second)
+            self.assertEqual(self.publish_snapshot(checkout, root, complete), second)
 
     def test_inbox_publication_source_failure_defers_only_unresolved_suggestions(self):
         existing = {"id": "pmid:12345678", "pmid": "12345678"}
@@ -819,6 +905,8 @@ class DailyDirectoryTests(unittest.TestCase):
             def bookmark(self): return "bookmark"
             def listings(self, kind): return {}
             def rows(self, sql, label):
+                if sql == daily_d1.SNAPSHOT_VERSION:
+                    return projection_rows(self.current)
                 return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}], "directory summary progress": []}.get(label, [{"name": "reader_inbox"}])
             def execute(self, flag, path, label):
                 self.current = re.findall(r"UPDATE research_summary_kinds SET first='([^']+)'", Path(path).read_text())[-1]
@@ -1703,6 +1791,8 @@ class DatasetDailyIntegrationTests(unittest.TestCase):
             def revision(self): return self.current
             def bookmark(self): return "bookmark"
             def rows(self, sql, label):
+                if sql == daily_d1.SNAPSHOT_VERSION:
+                    return projection_rows(self.current)
                 return {"study visibility": [{"enabled": 1}], "summary marker": [{"n": 1}], "directory summary progress": []}.get(label, [{"name": "reader_inbox"}])
             def listings(self, kind): return {}
             def execute(self, flag, path, label):
